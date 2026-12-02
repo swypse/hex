@@ -536,7 +536,7 @@ describe('HudSelected connected village income bonus', () => {
   it('shows the income line as result (raw - upkeep) when connected', () => {
     boot(true);
     const all = texts().join('\n');
-    expect(all).toContain('6 (6 - 0)');
+    expect(all).toContain('8 (8 - 0)');
     const width16 = findSprites((hud as unknown as { el: Container }).el!)
       .map((s) => s.width)
       .filter((w) => w === 16);
@@ -546,7 +546,7 @@ describe('HudSelected connected village income bonus', () => {
   it('shows base income with no connection bonus when not connected', () => {
     boot(false);
     const all = texts().join('\n');
-    expect(all).toContain('5 (5 - 0)');
+    expect(all).toContain('7 (7 - 0)');
   });
 });
 

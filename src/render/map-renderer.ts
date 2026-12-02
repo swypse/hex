@@ -247,6 +247,8 @@ export class MapView {
   private readonly pool = new ObjectPool();
   private hpOverrides = new Map<string, number>();
   /** Height of the hp `hp/maxHp` label, measured when the first bar is drawn. */
+  /** Farms kept gray until the thaw wave reaches them (see holdIdleFarms). */
+  private farmsHeldIdle = new Set<string>();
   private unitOverrides: Map<string, Unit | null> = new Map();
   /** Staged buildings (a tower mid-fight): shown instead of the sim's, `null` = none. */
   private buildingOverrides: Map<string, Building | null> = new Map();
@@ -464,7 +466,8 @@ export class MapView {
       const tv = this.tileViews.get(axialKey(tile))!;
       tv.el.visible = tileInView(tile, this.hexSize, viewport);
       const sig = tileSignature(tile, map, localPlayerIndex, hiddenUnitIds, this.knownOwners, this.tileIndex, this.waterRouteNeighbors, players)
-        + (this.fireTrailHeld.has(axialKey(tile)) ? 'fh' : '');
+        + (this.fireTrailHeld.has(axialKey(tile)) ? 'fh' : '')
+        + (this.farmsHeldIdle.has(axialKey(tile)) ? 'fi' : '');
       if (sig !== tv.signature) {
         tv.signature = sig;
         this.applyTile(tv, tile, players, localPlayerIndex, hiddenUnitIds);
@@ -1035,15 +1038,17 @@ export class MapView {
     const edgeMidY = (seg: { ay: number; by: number }): number =>
       (seg.ay + seg.by) / 2 - tileElevation(tile, this.hexSize);
 
+    const hasRoad = (t?: MapTile): boolean => t?.roadOwner !== undefined && t.roadOwner !== null;
     const orangeEdges: { x: number; y: number; edge: number; far?: { x: number; y: number } }[] = [];
     if (owner !== undefined && owner !== null && !isBridge && !isPort && explored) {
       for (let e = 0; e < 6; e++) {
         const n = this.tileIndex.get(axialKey(hexEdgeNeighbor(tile, e)));
+        // Roads of any owner connect (a captured village keeps its ex-foreign roads).
         const connected = isVillage
-          ? n?.roadOwner === owner
-          : (n?.settlement && n.settlement.owner === owner) ||
-            n?.roadOwner === owner ||
-            (n?.building && n.building.kind === BuildingKind.PORT && n.ownedBy === owner);
+          ? hasRoad(n)
+          : hasRoad(n) ||
+            (n?.settlement && n.settlement.owner !== null) ||
+            (n?.building && n.building.kind === BuildingKind.PORT && n.ownedBy !== null);
         if (!connected) continue;
         const seg = hexEdge(tile, e, this.hexSize);
         // A port or bridge cell draws no road itself: the strip runs on through the
@@ -1115,7 +1120,7 @@ export class MapView {
         return tx.sawmillTexture;
       case BuildingKind.FARM:
         // A farm that yields nothing uses the pre-baked black-and-white texture.
-        return this.map && farmIsIdle(this.map, tile, players) ? tx.farmIdleTexture : tx.farmTexture;
+        return this.farmsHeldIdle.has(axialKey(tile)) || (this.map && farmIsIdle(this.map, tile, players)) ? tx.farmIdleTexture : tx.farmTexture;
       case BuildingKind.GRANARY:
         return tx.granaryTextures[granaryFarmCount(this.map!, tile)]!;
       case BuildingKind.TEMPLE:
@@ -1542,6 +1547,27 @@ export class MapView {
    * the sim map itself is never mutated. Call with null/empty to stop staging. */
   setBuildingOverrides(overrides: Map<string, Building | null> | null): void {
     this.buildingOverrides = overrides ? new Map(overrides) : new Map();
+  }
+
+  /** Keeps the farms drawn gray right now gray until `releaseHeldFarms` (winter ends: they turn green with the ice wave). */
+  holdIdleFarms(): void {
+    for (const [key, tv] of this.tileViews) {
+      if (tv.signature.split('|').includes('idle')) this.farmsHeldIdle.add(key);
+    }
+  }
+
+  /** Turns held farms green: those on rows up to `throughRow`, or all without it. */
+  releaseHeldFarms(throughRow?: number): void {
+    for (const key of [...this.farmsHeldIdle]) {
+      const tv = this.tileViews.get(key);
+      const tile = this.tileIndex.get(key);
+      if (throughRow !== undefined && tile && tile.r > throughRow) continue;
+      this.farmsHeldIdle.delete(key);
+      if (tv) tv.signature = '';
+      if (tv?.buildingSprite && !tv.buildingSprite.destroyed) {
+        tv.buildingSprite.texture = this.textures.farmTexture.texture;
+      }
+    }
   }
 
   setUnitOverrides(overrides: Map<string, Unit | null> | null): void {

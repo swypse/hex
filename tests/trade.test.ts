@@ -82,7 +82,7 @@ describe('trading', () => {
     expect(readStock(s.buyerVillage).stone).toBe(5);
     expect(readStock(s.buyerVillage).ore).toBe(0);
     expect(s.players[0]!.resources.money).toBe(0);
-    expect(s.players[1]!.resources.money).toBe(20 + 5 + 12); // start + round income + payment
+    expect(s.players[1]!.resources.money).toBe(20 + 7 + 12); // start + round income + payment
     expect(readStock(s.sellerVillage).ore).toBe(1);
     expect(s.players[0]!.score).toBe(TRADE_SCORE);
     expect(s.players[1]!.score).toBe(TRADE_SCORE);
@@ -184,7 +184,7 @@ describe('trading', () => {
     expect(s.run({ type: CommandType.DECLINE_PROPOSAL, orderId: id, seller: 1 })).toBe(true);
     expect(readStock(s.sellerVillage).stone).toBe(5);
     expect(s.run({ type: CommandType.CANCEL_ORDER, orderId: id })).toBe(true);
-    expect(s.players[0]!.resources.money).toBe(20 - 5 + 5); // fee kept, round income paid
+    expect(s.players[0]!.resources.money).toBe(20 - 5 + 7); // fee kept, round income paid
   });
 
   it('survives a snapshot round trip', () => {

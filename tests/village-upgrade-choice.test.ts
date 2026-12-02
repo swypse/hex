@@ -60,7 +60,7 @@ describe('upgradeVillage bonuses', () => {
     upgradeVillage(map, v, () => 0, VillageUpgradeBonus.VETERAN_SWORDSMAN);
     expect(v.settlement!.level).toBe(11);
     expect(settlementIncomeLevel(v.settlement!)).toBe(10);
-    expect(villageIncomeBreakdown(map, v).raw).toBe(3 + 10 * 2);
+    expect(villageIncomeBreakdown(map, v).raw).toBe(5 + 10 * 2);
     upgradeVillage(map, v, () => 0, VillageUpgradeBonus.INCOME);
     expect(settlementIncomeLevel(v.settlement!)).toBe(11);
   });

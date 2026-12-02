@@ -699,7 +699,7 @@ export default {
   'help.ship.upgrade': 'Upgrade to level 2 costs {m2} money + {w2} wood; to level 3: {m3} money + {w3} wood + {o3} ore (on an owned cell).',
   'help.ship.land': 'May land only on coast tiles; landing turns it back into the land unit and consumes the whole turn.',
   'help.settlement.level': 'Village level {level}; holds {held}/{capacity} units.',
-  'help.settlement.claim': 'Claims territory up to {radius} hexes away and produces {income} money income per round (base 3 + level × 2, minus upkeep for the units raised here). Each road tile, sawmill, farm, granary and mine it pays for costs 1 more.',
+  'help.settlement.claim': 'Claims territory up to {radius} hexes away and produces {income} money income per round (base 5 + level × 2, minus upkeep for the units raised here). Each road tile, sawmill, farm, granary and mine it pays for costs 1 more.',
   'help.settlement.upgrade': 'Upgrade to level {level} costs {wood} wood, {stone} stone and {money} money, and expands its claim and income, and adds unit capacity every second level.',
   'help.settlement.slots': 'Supports {l1}/{l2}/{l3}/{l4} buildings at levels 1-4 (upgrade to allow more).',
   'help.settlement.neutral': 'Neutral village: standing on it with a unit makes it capturable (red marker), then capture to claim it for 50 points.',

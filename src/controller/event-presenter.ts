@@ -589,6 +589,8 @@ export class EventPresenter {
               }
             }
             if (stagedShips.size > 0) this.host.mapView()?.setUnitOverrides(stagedShips);
+            // Winter ends: farms stay gray until the thaw wave passes them.
+            if (e.thawed.length > 0) this.host.mapView()?.holdIdleFarms();
             this.host.render();
             const store = useGameStore.getState();
             // Water that froze and ice that thawed bounce top row to bottom.
@@ -599,6 +601,7 @@ export class EventPresenter {
               return ct && isExploredFor(ct, local);
             });
             await this.host.runSeasonTransition(changed);
+            this.host.mapView()?.releaseHeldFarms();
             if (stagedShips.size > 0) {
               this.host.mapView()?.setUnitOverrides(this.presenceOverrides(events, i + 1));
               this.host.render();

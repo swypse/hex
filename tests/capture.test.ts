@@ -125,11 +125,11 @@ describe('villageIncome', () => {
     return { map, village };
   }
 
-  it('pays a base of 3 + 2 × level with no units', () => {
+  it('pays a base of 5 + 2 × level with no units', () => {
     const l1 = mapWithVillage(1);
-    expect(villageIncome(l1.map, l1.village)).toBe(5);
+    expect(villageIncome(l1.map, l1.village)).toBe(7);
     const l3 = mapWithVillage(3);
-    expect(villageIncome(l3.map, l3.village)).toBe(9);
+    expect(villageIncome(l3.map, l3.village)).toBe(11);
   });
 
   it('subtracts the upkeep of the units the village raised', () => {
@@ -140,7 +140,7 @@ describe('villageIncome', () => {
       t.unit!.spawnVillage = { q: 0, r: 0 };
       map.tiles.push(t);
     }
-    expect(villageIncome(map, village)).toBe(7 - 1 - 2);
+    expect(villageIncome(map, village)).toBe(9 - 1 - 2);
   });
 
   it('clamps income to zero when upkeep exceeds the base', () => {
@@ -166,7 +166,7 @@ describe('villageIncome', () => {
       map.tiles.push(t);
     }
     // ship upkeep 2 + 4 = 6
-    expect(villageIncome(map, village)).toBe(9 - 6);
+    expect(villageIncome(map, village)).toBe(11 - 6);
   });
 
   it('ignores units that do not belong to the village owner', () => {
@@ -177,7 +177,7 @@ describe('villageIncome', () => {
     const foreign = makeTile(2, 0, null, makeUnit('f', 0, 2, 0));
     foreign.unit!.spawnVillage = { q: 9, r: 9 }; // ours, raised elsewhere
     map.tiles.push(foreign);
-    expect(villageIncome(map, village)).toBe(5);
+    expect(villageIncome(map, village)).toBe(7);
   });
 
   it('yields nothing while an enemy unit stands on the village itself', () => {
@@ -194,7 +194,7 @@ describe('villageIncome', () => {
     village.unit = enemy;
     expect(villageIncome(map, village)).toBe(0);
     village.unit = null;
-    expect(villageIncome(map, village)).toBe(5);
+    expect(villageIncome(map, village)).toBe(7);
   });
 
   it('gives +1 income to each village of a road-connected pair', () => {
@@ -205,8 +205,8 @@ describe('villageIncome', () => {
     b.ownedBy = 0;
     map.tiles.push(a, b, makeRoadTile(1, 0, 0));
     // The road tile costs 1 upkeep, paid by village a (tie broken by village order).
-    expect(villageIncome(map, a)).toBe(5 + 1 - 1);
-    expect(villageIncome(map, b)).toBe(5 + 1);
+    expect(villageIncome(map, a)).toBe(7 + 1 - 1);
+    expect(villageIncome(map, b)).toBe(7 + 1);
   });
 
   it('gives +1 (not +2) to each village in a three-village road chain', () => {
@@ -218,7 +218,7 @@ describe('villageIncome', () => {
     map.tiles.push(a, b, c, makeRoadTile(1, 0, 0), makeRoadTile(3, 0, 0));
     // Two road tiles cost 1 each, paid by the villages winning the distance tie.
     const total = villageIncome(map, a) + villageIncome(map, b) + villageIncome(map, c);
-    expect(total).toBe(3 * (5 + 1) - 2);
+    expect(total).toBe(3 * (7 + 1) - 2);
   });
 
   it('counts two directly adjacent own villages as connected', () => {
@@ -228,8 +228,8 @@ describe('villageIncome', () => {
     a.ownedBy = 0;
     b.ownedBy = 0;
     map.tiles.push(a, b);
-    expect(villageIncome(map, a)).toBe(5 + 1);
-    expect(villageIncome(map, b)).toBe(5 + 1);
+    expect(villageIncome(map, a)).toBe(7 + 1);
+    expect(villageIncome(map, b)).toBe(7 + 1);
   });
 
   it('gives no bonus to a connected village while an enemy stands on it', () => {
@@ -263,7 +263,7 @@ describe('villageIncomeTotal', () => {
     a.ownedBy = 0;
     b.ownedBy = 0;
     map.tiles.push(a, b, makeRoadTile(1, 0, 0));
-    expect(villageIncomeTotal(map, 0)).toBe((5 + 1) + (7 + 1) - 1);
+    expect(villageIncomeTotal(map, 0)).toBe((7 + 1) + (9 + 1) - 1);
   });
 });
 

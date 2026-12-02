@@ -223,12 +223,16 @@ class GameController {
         destroyTextureSet(textures as TextureSet, { contextLost: true });
         return;
       }
-      await this.mapView?.seasonIceWave(tiles, (row) => this.mapView?.swapTileTextures(row, textures));
+      await this.mapView?.seasonIceWave(tiles, (row) => {
+        this.mapView?.swapTileTextures(row, textures);
+        this.mapView?.releaseHeldFarms(row[0]!.r);
+      });
       if (token !== this.initToken || epoch !== this.lossEpoch) {
         destroyTextureSet(textures as TextureSet, { contextLost: epoch !== this.lossEpoch });
         return;
       }
       this.applyTerrain(textures);
+      this.mapView?.releaseHeldFarms();
       this.render();
     } catch (e) {
       console.error('[season] ice transition failed', e);

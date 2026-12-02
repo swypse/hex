@@ -12,6 +12,9 @@ export function setCaptureReady(villageTile: MapTile, ready: boolean): void {
   }
 }
 
+/** Money a village yields by itself, whatever its level. */
+export const VILLAGE_BASE_INCOME = 5;
+
 /** Extra money income per turn for a village connected to another own village. */
 export const VILLAGE_CONNECTION_BONUS = 1;
 
@@ -74,7 +77,7 @@ export function villageEnemyOccupied(villageTile: MapTile): boolean {
 }
 
 export interface VillageIncomeBreakdown {
-  /** 3 + 2 × income level, before any upkeep. */
+  /** base + 2 × income level, before any upkeep. */
   raw: number;
   /** Upkeep of the units the village raised. */
   units: number;
@@ -91,7 +94,7 @@ export interface VillageIncomeBreakdown {
 }
 
 export function villageIncomeBreakdown(map: GameMap, villageTile: MapTile): VillageIncomeBreakdown {
-  const raw = 3 + settlementIncomeLevel(villageTile.settlement!) * 2;
+  const raw = VILLAGE_BASE_INCOME + settlementIncomeLevel(villageTile.settlement!) * 2;
   const units = villageMaintenance(map, villageTile);
   const structures = villageStructureUpkeep(map, villageTile);
   const connection = isVillageRoadConnected(map, villageTile) ? VILLAGE_CONNECTION_BONUS : 0;

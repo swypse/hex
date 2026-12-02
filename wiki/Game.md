@@ -263,7 +263,7 @@ road also draws on the networks it joins. Skills, disbanding, demolishing and pi
 
 **Income** is collected at the end of each round, after all players have moved:
 
-- **Money** — each village yields `max(0, 3 + 2 × level − upkeep) + 1` where the `+1` is a bonus for a village connected
+- **Money** — each village yields `max(0, 5 + 2 × level − upkeep) + 1` where the `+1` is a bonus for a village connected
   to another own village. Upkeep = money upkeep of the units it raised (see [Units](#units)) plus **1** for every road
   tile, wall, sawmill, farm, granary and mine it pays for (university 4; the claiming village pays, otherwise the
   nearest own one). An enemy unit standing on a village zeroes its income and stops its buildings' production.

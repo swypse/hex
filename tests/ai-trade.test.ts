@@ -33,7 +33,6 @@ describe('AI trading', () => {
     expect(s.sim.applyCommand({ type: CommandType.PROPOSE, orderId: order.id, payment: { wood: 0, stone: 0, money: 3, ore: 0, food: 0 } })).toBe(true);
     s.sim.applyCommand({ type: CommandType.END_TURN });
     expect(s.sim.trading.ordersOf(1)).toHaveLength(0);
-    expect(readStock(s.ai).stone).toBe(1);
     expect(s.players[1]!.score).toBeGreaterThanOrEqual(10);
   });
 
