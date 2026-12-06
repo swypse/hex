@@ -578,11 +578,6 @@ export class SkillTree {
         halo.circle(pos.x, pos.y, 40).stroke({ width: 2, color: 0xffd700, alpha: 0.5 });
         ring.addChild(halo);
       }
-      if (id === this.cursor) {
-        const mark = new Graphics();
-        mark.circle(pos.x, pos.y, MEDALLION_SIZE / 2 + 6).stroke({ width: 4, color: CURSOR_COLOR });
-        ring.addChild(mark);
-      }
       // Skill nodes are intentionally not Pixi-interactive: panning, zooming
       // and tap-to-open are all handled at the DOM level (window pointer/wheel
       // events) so they work identically no matter what is under the cursor.
@@ -598,6 +593,12 @@ export class SkillTree {
       });
       medallion.position.set(pos.x, pos.y);
       medallion.scale.set(this.medallionScale.get(id) ?? 1);
+      if (id === this.cursor) {
+        // Child of the medallion: scales with the hover zoom and is never covered by later lines or nodes.
+        const mark = new Graphics();
+        mark.circle(0, 0, MEDALLION_SIZE / 2 + 6).stroke({ width: 4, color: CURSOR_COLOR });
+        medallion.addChildAt(mark, 0); // below the icon and the price circle
+      }
       this.medallions.set(id, medallion);
       node.addChild(medallion);
 

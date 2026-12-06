@@ -615,7 +615,7 @@ export class EventEffects {
     el.zIndex = 10;
     mapRoot.addChild(el);
 
-    const score = makeLabel(`+${EXPLORED_SCORE}`, { fontSize: FontSize.VERY_SMALL, fill: 0xffffff, fontWeight: '700', roundPixels: false });
+    const score = makeLabel(`+${EXPLORED_SCORE}`, { fontSize: FontSize.BIG, fill: 0xffffff, fontWeight: '700', roundPixels: false });
     score.anchor.set(0.5, 0.5);
     el.addChild(score);
     // Sprite and label follow the hex through camera pan and zoom.
@@ -623,7 +623,7 @@ export class EventEffects {
       const at = this.tileScreenPos(camera, tile);
       sprite.scale.set(camera.spriteScale * camera.scale);
       sprite.position.set(at.x, at.y);
-      score.position.set(at.x, at.y - (fog.anchorY - 0.5) * sprite.height);
+      score.position.set(at.x, at.y);
     };
     place();
 
@@ -639,6 +639,8 @@ export class EventEffects {
       }
       const t = Math.min(1, (performance.now() - tickStart) / FOG_MS);
       place();
+      // The score text rises faster than the fog (1.5x).
+      score.position.y -= FOG_RISE * 0.5 * t;
       el.position.set(0, -FOG_RISE * t);
       el.alpha = t < 0.6 ? 1 : 1 - (t - 0.6) / 0.4;
       if (t >= 1) {

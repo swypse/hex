@@ -1,7 +1,7 @@
 import type { Resources } from './resources';
 
 /** Share of the price the Villagers builder saves on everything it builds. */
-export const BUILDER_DISCOUNT = 0.2;
+export const BUILDER_DISCOUNT = 1 / 3;
 
 /** `cost` with the builder discount applied to every resource. */
 export function builderPrice(cost: Resources): Resources {

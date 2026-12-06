@@ -1,3 +1,4 @@
+import { MULTIPLAYER_ENABLED } from '../util/build-flags';
 import { ClientMessageType, RelayClientMessageType, RelayServerMessageType } from '@enums';
 import { type ClientMessage, type HostMessage } from './peer-session';
 import { t } from '../i18n';
@@ -34,7 +35,8 @@ interface RelayClientEvents {
   onError: (err: Error) => void;
 }
 
-const DEFAULT_RELAY_URL = 'wss://hex-relay.swypse.workers.dev/ws';
+/** Empty when multiplayer is off (itch build), so the server address is not shipped. */
+const DEFAULT_RELAY_URL = MULTIPLAYER_ENABLED ? 'wss://hex-relay.swypse.workers.dev/ws' : '';
 
 const RELAY_QUERY_PARAM = 'relay';
 const RELAY_STORAGE_KEY = 'hex.relayUrl';

@@ -22,6 +22,10 @@ const atlas = createIconAtlas({ file: ACHIEVEMENT_ATLAS_FILE, cell: ACHIEVEMENT_
  *  plain texture file names (e.g. tribe icons). */
 export const ACHIEVEMENT_ATLAS_KEYS = new Set<string>(Object.values(ACHIEVEMENT_ICON_FILES));
 
+export function ensureAchievementIconsAtlas(): Promise<void> {
+  return atlas.ensure();
+}
+
 export function makeAchievementIcon(key: string, size: number, onReady?: () => void): Sprite {
   return atlas.makeSprite(key, size, onReady);
 }

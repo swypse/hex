@@ -88,20 +88,20 @@ describe('HudPlayers', () => {
     w.destroy();
   });
 
-  it('renders one compact circle per human player, excluding AI, left-aligned at the achievements row', () => {
+  it('renders one compact circle per human player, excluding AI, stacked vertically below the help button', () => {
     const w = new HudPlayers();
     w.mount(host, root);
     const el = (w as unknown as { el: Container }).el!;
     const cs = chips(el);
     expect(cs.length).toBe(2);
 
-    const y = scoreButtonsPosition(host.app.screen.width, host.app.screen.height).achievements.y;
-    expect(el.position.x).toBe(8);
-    expect(el.position.y).toBe(y);
+    const pos = scoreButtonsPosition(host.app.screen.width, host.app.screen.height).players;
+    expect(el.position.x).toBe(pos.x);
+    expect(el.position.y).toBe(pos.y);
 
-    // Same diameter as the skills/achievements buttons, spaced right of each other.
-    expect(cs[0]!.position.x).toBe(0);
-    expect(cs[1]!.position.x).toBe(SKILLS_BUTTON_SIZE + 6);
+    // Same diameter as the skills/achievements buttons, spaced below each other.
+    expect(cs[0]!.position.y).toBe(0);
+    expect(cs[1]!.position.y).toBe(SKILLS_BUTTON_SIZE + 6);
     w.destroy();
   });
 

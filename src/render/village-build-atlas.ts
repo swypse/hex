@@ -26,6 +26,11 @@ function buildFrameTexture(prefix: string, frameKey: string): Texture | null {
   return ATLASES[prefix]?.frameTexture(frameKey) ?? null;
 }
 
+/** Loads the village atlas of the tribe with this atlas code (shared promise); unknown codes load nothing. */
+export function ensureVillageAtlasForTribe(code: string): Promise<void> {
+  return ensureBuildAtlas(code);
+}
+
 /** Loads the packed village-cats atlas image once (shared promise). */
 export function ensureVillageCatsAtlas(): Promise<void> {
   return ensureBuildAtlas('cats');

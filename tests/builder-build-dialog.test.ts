@@ -55,7 +55,7 @@ describe('BuilderBuildDialog', () => {
     const buttons = collect(root, (c) => c instanceof Button);
     expect(buttons).toHaveLength(1);
     const icons = collect(root, (c) => c.eventMode === 'static' && c.cursor === 'pointer' && !(c instanceof Button));
-    expect(icons).toHaveLength(5);
+    expect(icons).toHaveLength(6);
   });
 
   it('starts placement of the clicked kind', () => {
@@ -64,9 +64,11 @@ describe('BuilderBuildDialog', () => {
     icons[0]!.emit('pointertap', {} as never);
     icons[3]!.emit('pointertap', {} as never);
     icons[4]!.emit('pointertap', {} as never);
+    icons[5]!.emit('pointertap', {} as never);
     expect(begin).toHaveBeenNthCalledWith(1, BuildingKind.SAWMILL);
-    expect(begin).toHaveBeenNthCalledWith(2, BuilderExtraKind.BRIDGE);
-    expect(begin).toHaveBeenNthCalledWith(3, BuilderExtraKind.ROAD);
+    expect(begin).toHaveBeenNthCalledWith(2, BuildingKind.UNIVERSITY);
+    expect(begin).toHaveBeenNthCalledWith(3, BuilderExtraKind.BRIDGE);
+    expect(begin).toHaveBeenNthCalledWith(4, BuilderExtraKind.ROAD);
   });
 
   it('disables kinds with no place to build', () => {
@@ -83,8 +85,8 @@ describe('BuilderBuildDialog', () => {
     new BuilderBuildDialog().mount(host, fresh);
     const active = collect(fresh, (c) => c.eventMode === 'static' && c.cursor === 'pointer' && !(c instanceof Button));
     expect(active).toHaveLength(0);
-    // The five circles are still drawn, faded.
-    expect(collect(fresh, (c) => c.alpha === 0.4)).toHaveLength(5);
+    // The six circles are still drawn, faded.
+    expect(collect(fresh, (c) => c.alpha === 0.4)).toHaveLength(6);
     useGameStore.setState({ selection: null, players: [] });
   });
 

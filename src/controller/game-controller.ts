@@ -380,6 +380,8 @@ class GameController {
     this.trade.promptNextProposal();
   }
 
+  private veteranPromptPending = false;
+
   /** Asks the local player to pick the bonus of a veteran of theirs that is waiting for one
    *  (only on their own turn, and when no other dialog is open). */
   private promptVeteranBonus(): void {
@@ -387,8 +389,20 @@ class GameController {
     const sim = this.sim;
     if (!sim || sim.gameOver || store.overlay !== null || store.aiActive) return;
     if (sim.currentPlayerIndex !== store.localPlayerIndex) return;
+    if (this.veteranPromptPending) return;
     const tile = sim.map.tiles.find((t) => t.unit !== null && t.unit.owner === store.localPlayerIndex && needsVeteranBonus(t.unit));
-    if (tile?.unit) store.setOverlay({ kind: OverlayKind.VETERAN_BONUS, unitId: tile.unit.id });
+    if (!tile?.unit) return;
+    const unitId = tile.unit.id;
+    // Centre the camera on the veteran first so the player sees which unit it is, then ask.
+    this.veteranPromptPending = true;
+    void this.centerOnTile(tile.q, tile.r).finally(() => {
+      this.veteranPromptPending = false;
+      const now = useGameStore.getState();
+      const unit = this.sim?.map.tiles.find((t) => t.unit?.id === unitId)?.unit;
+      if (!this.sim || this.sim.gameOver || now.overlay !== null || now.aiActive) return;
+      if (this.sim.currentPlayerIndex !== now.localPlayerIndex || !unit || !needsVeteranBonus(unit)) return;
+      now.setOverlay({ kind: OverlayKind.VETERAN_BONUS, unitId });
+    });
   }
 
   private syncTutorialStore(): void {

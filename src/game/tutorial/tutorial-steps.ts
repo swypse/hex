@@ -272,10 +272,11 @@ export const STEP_CONFIG: Record<TutorialStepId, TutorialStepDef> = {
   captureFreeVillage: {
     id: TutorialStepId.CAPTURE_FREE_VILLAGE,
     heading: 'Capture the empty village',
-    text: 'End your turn, then select the village and press Capture. More villages mean more income and unit capacity.',
+    text: 'End your turn, then select the village and press the pulsing Capture button. More villages mean more income and unit capacity.',
     markers: [],
     highlightSkills: [],
     highlightEndTurn: false,
+    toolbarKey: 'capture',
     pulseSkillsButton: false,
     dialog: false,
     buttonLabel: '',

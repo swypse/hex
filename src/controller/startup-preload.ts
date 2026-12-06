@@ -1,6 +1,12 @@
 import { ensureBuildingsAtlas } from '../render/buildings-atlas';
 import { ensureTerrainAtlas } from '../render/terrain-atlas';
 import { ensureTribeAtlas } from '../render/tribe-atlas';
+import { ensureVillageAtlasForTribe } from '../render/village-build-atlas';
+import { ensureIcons32Atlas } from '../gfx/icons32';
+import { ensureActionButtonAtlas } from '../gfx/action-button-icons';
+import { ensureTribeIconsAtlas } from '../gfx/tribe-icons';
+import { ensureSkillIconsAtlas } from '../gfx/skill-icons';
+import { ensureAchievementIconsAtlas } from '../gfx/achievement-icons';
 import { saveRepository } from '../storage/save-game';
 import { TRIBES } from '../game/tribes';
 import { prewarmSizedFonts } from '../gfx/bitmap-fonts';
@@ -19,16 +25,27 @@ function savedGameTribeCodes(): string[] {
   return [...codes];
 }
 
+/** Atlases that are the same for every game (terrain, buildings, UI icons). Tribe
+ *  art (unit and village atlases) is loaded only for tribes that are in a game. */
+const SHARED_ATLAS_LOADERS: (() => Promise<void>)[] = [
+  ensureTerrainAtlas,
+  ensureBuildingsAtlas,
+  ensureIcons32Atlas,
+  ensureActionButtonAtlas,
+  ensureTribeIconsAtlas,
+  ensureSkillIconsAtlas,
+  ensureAchievementIconsAtlas,
+];
+
 /** Work that does not depend on a running game, done while the start screen is
  *  showing and the page is idle: bake the UI fonts and load (fetch, decode, copy
- *  to a canvas) the image atlases every game needs, so pressing Resume or Start
+ *  to a canvas) the image atlases every game needs (shared ones, plus the saved game's tribes), so pressing Resume or Start
  *  does not pay for them in one long task. Everything is idempotent: a loader
  *  that already ran returns its cached promise. */
 export async function preloadStartupWork(): Promise<void> {
   const loaders: (() => Promise<void>)[] = [
-    ensureTerrainAtlas,
-    ensureBuildingsAtlas,
-    ...savedGameTribeCodes().map((code) => () => ensureTribeAtlas(code)),
+    ...SHARED_ATLAS_LOADERS,
+    ...savedGameTribeCodes().flatMap((code) => [() => ensureTribeAtlas(code), () => ensureVillageAtlasForTribe(code)]),
   ];
   await Promise.all([
     prewarmSizedFonts(),

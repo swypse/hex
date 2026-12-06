@@ -22,7 +22,7 @@ describe('help texts', () => {
     expect(text).toMatch(/level 2/);
     expect(text).toMatch(/money income/);
     expect(text).toMatch(/Upgrade to level 3/);
-    expect(text).toMatch(/Supports 1\/2\/3\/4 buildings/);
+    expect(text).toMatch(/Supports as many buildings as its level/);
   });
 
   it('describes a free village as capturable', () => {
@@ -50,7 +50,7 @@ describe('help texts', () => {
     tile.settlement = { owner: 0, level: 1, captureReady: false, name: 'Alpha' };
     const text = buildingLimitHelpLines(map, tile).join(' ');
     expect(buildingLimitHelpTitle(tile)).toBe('Alpha: building limits');
-    expect(text).toMatch(/levels 1-4/);
+    expect(text).toMatch(/as many buildings as its level/);
     expect(text).toMatch(/level 1/);
     expect(text).toMatch(/upgrade/i);
   });

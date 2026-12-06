@@ -33,6 +33,10 @@ export const SKILL_ICON_FILES: Partial<Record<SkillId, string>> = {
 
 const atlas = createIconAtlas({ file: SKILL_ATLAS_FILE, cell: SKILL_ATLAS_CELL, frames: SKILL_ATLAS_FRAMES, tag: 'skillIcons' });
 
+export function ensureSkillIconsAtlas(): Promise<void> {
+  return atlas.ensure();
+}
+
 export function makeSkillIcon(key: string, size: number, onReady?: () => void): Sprite {
   return atlas.makeSprite(key, size, onReady);
 }

@@ -10,7 +10,6 @@ import { FontSize, NetMode, Screen } from '@enums';
 export const PLAYER_ONLINE_COLOR = 0x2ecc71;
 export const PLAYER_OFFLINE_COLOR = 0xe74c3c;
 
-const PAD = 8;
 const GAP = 6;
 const SIZE = SKILLS_BUTTON_SIZE;
 const DOT_RADIUS = 6;
@@ -20,10 +19,10 @@ const READOUT_RADIUS = 6;
 const READOUT_BG = { color: 0x000000, alpha: 0.8 };
 const READOUT_FONT_SIZE = FontSize.NORMAL;
 
-/** Compact online-players row: one 40px tribe circle per human player, aligned
- *  with the achievements button (top-right column) but on the left edge. The
- *  player name and tribe show only while the circle is hovered / focused /
- *  pressed, as white 16px text inside a black container to the right. */
+/** Compact online-players column: one 40px tribe circle per human player,
+ *  stacked below the help button (top-right column). The player name and
+ *  tribe show only while the circle is hovered / focused / pressed, as white
+ *  16px text inside a black container to the left. */
 export class HudPlayers implements Widget {
   private el: Container | null = null;
   private host: UIHost | null = null;
@@ -44,10 +43,8 @@ export class HudPlayers implements Widget {
 
   private layout = (): void => {
     if (!this.el || !this.host) return;
-    const w = this.host.app.screen.width;
-    const h = this.host.app.screen.height;
-    const y = scoreButtonsPosition(w, h).achievements.y;
-    this.el.position.set(PAD, y);
+    const pos = scoreButtonsPosition(this.host.app.screen.width, this.host.app.screen.height).players;
+    this.el.position.set(pos.x, pos.y);
   };
 
   private update(): void {
@@ -56,14 +53,14 @@ export class HudPlayers implements Widget {
     this.el.visible = s.screen === Screen.GAME && s.netMode !== NetMode.SINGLE;
     this.el.removeChildren();
     if (!this.el.visible) return;
-    let x = 0;
+    let y = 0;
     for (const p of s.players) {
       if (!p.isHuman) continue;
       const online = s.playersOnline[p.index] ?? true;
       const chip = this.makeChip(p.name, p.tribe, online);
-      chip.position.set(x, 0);
+      chip.position.set(0, y);
       this.el.addChild(chip);
-      x += SIZE + GAP;
+      y += SIZE + GAP;
     }
   }
 
@@ -120,9 +117,9 @@ export class HudPlayers implements Widget {
     bg.roundRect(0, 0, boxW, boxH, READOUT_RADIUS).fill(READOUT_BG);
     label.position.set(READOUT_PAD_X, READOUT_PAD_Y);
     readout.addChild(bg, label);
-    readout.position.set(SIZE + GAP, 0);
+    readout.position.set(-(boxW + GAP), 0);
     readout.eventMode = 'static';
-    readout.hitArea = new Rectangle(SIZE + GAP, 0, boxW, boxH);
+    readout.hitArea = new Rectangle(0, 0, boxW, boxH);
     readout.visible = false;
     return readout;
   }

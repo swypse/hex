@@ -15,6 +15,7 @@ import { preferredCanvasFormat, preventBrowserZoom } from './util';
 import { loadFonts } from './util/load-fonts';
 import { isTouchDevice } from './ui/kit/touch';
 import { Screen } from '@enums';
+import { MULTIPLAYER_ENABLED } from './util/build-flags';
 
 /** Phones: cap the render resolution (dpr 3 = 9x the pixels) and the frame rate. */
 const MOBILE_MAX_RESOLUTION = 2;
@@ -88,7 +89,7 @@ async function boot(): Promise<void> {
   document.addEventListener('visibilitychange', recoverOnForeground);
   window.addEventListener('pageshow', recoverOnForeground);
   // A ?join=<code> link opens straight into the multiplayer join screen.
-  const joinCode = readJoinCode();
+  const joinCode = MULTIPLAYER_ENABLED ? readJoinCode() : null;
   if (joinCode) {
     setPendingJoin(joinCode);
     useGameStore.getState().setScreen(Screen.LOBBY);
@@ -96,8 +97,10 @@ async function boot(): Promise<void> {
   new ScreenManager(app);
   initNavigation();
   // Restore the session even when the app opens straight on a later screen.
-  void useAuthStore.getState().restore();
-  installResultRecorder();
+  if (MULTIPLAYER_ENABLED) {
+    void useAuthStore.getState().restore();
+    installResultRecorder();
+  }
   // The start screen is up: use its idle time to prepare what a game needs.
   void preloadStartupWork();
 }

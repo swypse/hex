@@ -181,7 +181,7 @@ veterans.
   village.
 - **Territory radius** — level 1 → 1, level 2 → 2, then +1 for each *expand territory* pick (levels 5→6 and 9→10). Old
   saves keep the radius their level gave (2-4 → 2, 5-9 → 3, 10+ → 4).
-- **Building slots** — a village supports as many buildings as its level. Farms and granaries use no slot.
+- **Building slots** — a village supports as many buildings as its level. Farms, granaries and towers use no slot.
 - **Wall** — 20 money + 15 stone + 5 ore, needs *Defense*; costs 1 money upkeep per turn. A walled village gives its
   units +3 defense and must be breached by siege before it can be downgraded.
 - **Tower** — 15 money + 10 stone + 5 ore, needs *Tower* (Shields → Defense → Tower); built on an own empty land or mountain cell. 150 HP,
@@ -246,7 +246,7 @@ village slot (farms and granaries need none). No building produces money. Buildi
 | Granary       | 20 money + 10 wood + 10 stone | Granary       | own empty land tile next to one of your farms, no enemy unit                                       | stores unused food of adjacent farms, up to 15 per adjacent farm                                |
 | University    | 40 money + 10 stone + 5 ore   | Science       | own empty land tile (no forest/mountain/water) of a level 5+ village; one per village; uses a slot | unlocks Geology, Agronomy, Engineering, Medicine; 4 money upkeep                                |
 
-A builder ([Villagers](tribes/Villagers.md)) can place a sawmill, mine, port, bridge or road without the skill.
+A builder ([Villagers](tribes/Villagers.md)) can place a sawmill, mine, port, university, bridge or road without the skill, at 1/3 less cost.
 
 ## Economy
 

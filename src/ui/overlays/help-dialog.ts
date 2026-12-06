@@ -86,7 +86,7 @@ export class HelpDialog extends PopupDialog {
     });
     this.contentWidth = popup.contentWidth;
     this.tribe = s.players[s.localPlayerIndex]?.tribe ?? Tribe.Cats;
-    this.tabIds = [...(hasKeyboard() ? [HelpTab.KEYBOARD] : []), HelpTab.BUILDINGS, HelpTab.BONUSES, HelpTab.EVENTS, HelpTab.UNITS];
+    this.tabIds = [HelpTab.BUILDINGS, HelpTab.BONUSES, HelpTab.EVENTS, HelpTab.UNITS, ...(hasKeyboard() ? [HelpTab.KEYBOARD] : [])];
     this.tab = this.tabIds[0]!;
 
     const tabs = new ButtonGroup({ items: this.tabIds.map((id) => ({ label: t(TAB_LABELS[id]), onClick: () => this.select(id) })) });

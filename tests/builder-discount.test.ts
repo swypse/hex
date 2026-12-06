@@ -5,9 +5,9 @@ import { ROAD_COST } from '../src/game/economy/roads';
 
 describe('builderPrice', () => {
   it('cuts every resource by the builder discount', () => {
-    expect(BUILDER_DISCOUNT).toBe(0.2);
-    expect(builderPrice(ROAD_COST)).toEqual({ wood: 4, stone: 2, money: 8, ore: 0, food: 0 });
+    expect(BUILDER_DISCOUNT).toBe(1 / 3);
+    expect(builderPrice(ROAD_COST)).toEqual({ wood: 3, stone: 1, money: 7, ore: 0, food: 0 });
     const mine = BUILDING_COSTS.mine;
-    expect(builderPrice(mine).money).toBe(Math.round(mine.money * 0.8));
+    expect(builderPrice(mine).money).toBe(Math.round(mine.money * (2 / 3)));
   });
 });

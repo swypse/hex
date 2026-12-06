@@ -3,12 +3,12 @@ import { sfx, soundUrl } from '../src/sound/sfx';
 
 describe('sfx', () => {
   it('maps known names to the public sounds directory', () => {
-    expect(soundUrl('click')).toMatch(/sounds\/click\.wav$/);
-    expect(soundUrl('arcShot')).toMatch(/sounds\/bow-shot\.wav$/);
-    expect(soundUrl('swordHit')).toMatch(/sounds\/sword-hit\.wav$/);
-    expect(soundUrl('waterSplash')).toMatch(/sounds\/water-splash\.wav$/);
-    expect(soundUrl('waterSquish')).toMatch(/sounds\/water-squish\.wav$/);
-    expect(soundUrl('spawn')).toMatch(/sounds\/spawn\.wav$/);
+    expect(soundUrl('click')).toMatch(/sounds\/click\.m4a$/);
+    expect(soundUrl('arcShot')).toMatch(/sounds\/bow-shot\.m4a$/);
+    expect(soundUrl('swordHit')).toMatch(/sounds\/sword-hit\.m4a$/);
+    expect(soundUrl('waterSplash')).toMatch(/sounds\/water-splash\.m4a$/);
+    expect(soundUrl('waterSquish')).toMatch(/sounds\/water-squish\.m4a$/);
+    expect(soundUrl('spawn')).toMatch(/sounds\/spawn\.m4a$/);
   });
 
   it('returns null for an unknown name', () => {

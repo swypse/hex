@@ -16,7 +16,7 @@ import {
   SCORE_TEXT_Y,
   buffRowPosition,
 } from './layout';
-import { BuffId, FontSize, SkillId } from '@enums';
+import { BuffId, FontSize, NetMode, SkillId } from '@enums';
 import { makeSkillMedallion } from '../kit/skill-medallion';
 
 const SCORE_FONT_SIZE = FontSize.BIG;
@@ -119,7 +119,9 @@ export class HudScore implements Widget {
     this.tribeChip.position.set(chipX, chipY);
     this.text.position.set(this.host.app.screen.width / 2, SCORE_BELOW_RESOURCE_Y);
     this.el.position.set(0, 0);
-    const buff = buffRowPosition(this.host.app.screen.width, this.host.app.screen.height);
+    const st = useGameStore.getState();
+    const humans = st.netMode === NetMode.SINGLE ? 0 : st.players.filter((p) => p.isHuman).length;
+    const buff = buffRowPosition(this.host.app.screen.width, this.host.app.screen.height, humans);
     this.buffRow.position.set(buff.x, buff.y);
   };
 

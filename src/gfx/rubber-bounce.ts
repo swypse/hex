@@ -1,7 +1,7 @@
 type Ease = 'in' | 'out' | 'inOut';
 
 /** Duration of one rubber-ball hop. */
-export const RUBBER_BOUNCE_MS = 560;
+export const RUBBER_BOUNCE_MS = 450;
 
 /** Keyframes: time (0-1), lift (0 = on the ground, 1 = peak), x and y scale; `ease` shapes the segment ending at the key. */
 const KEYS: { t: number; lift: number; sx: number; sy: number; ease: Ease }[] = [

@@ -24,12 +24,11 @@ export function settlementHelpLines(map: GameMap, tile: MapTile): string[] {
   const radius = settlementRadius(s);
   const income = villageIncome(map, tile);
   const cost = villageUpgradeCost(s.level);
-  const limits = [1, 2, 3, 4].map((l) => villageBuildingLimit(l));
   const lines = [
     t('help.settlement.level', { level: s.level, held: stationed, capacity: villageCapacity(s.level) }),
     t('help.settlement.claim', { radius, income }),
     t('help.settlement.upgrade', { level: s.level + 1, wood: cost.wood, stone: cost.stone, money: cost.money }),
-    t('help.settlement.slots', { l1: limits[0]!, l2: limits[1]!, l3: limits[2]!, l4: limits[3]! }),
+    t('help.settlement.slots'),
   ];
   if (s.owner === null) {
     lines.push(t('help.settlement.neutral'));
@@ -69,12 +68,11 @@ export function buildingLimitHelpTitle(tile: MapTile): string {
 export function buildingLimitHelpLines(map: GameMap, tile: MapTile): string[] {
   const s = tile.settlement;
   if (!s) return [];
-  const limits = [1, 2, 3, 4].map((l) => villageBuildingLimit(l)).join('/');
   const built = buildingsInVillage(map, tile);
   const limit = villageBuildingLimit(s.level);
   const plural = limit === 1 ? '' : 's';
   return [
-    t('help.blimit.line0', { limits, level: s.level, built, limit, plural }),
+    t('help.blimit.line0', { level: s.level, built, limit, plural }),
     t('help.blimit.line1'),
     t('help.blimit.line2'),
     t('help.blimit.line3'),

@@ -1,15 +1,15 @@
 import { soundEnabled } from '../storage/settings';
 
 const FILES: Record<string, string> = {
-  click: 'click.wav',
-  claim: 'claim.wav',
-  hit: 'hit.wav',
-  arcShot: 'bow-shot.wav',
-  swordHit: 'sword-hit.wav',
-  waterSplash: 'water-splash.wav',
-  waterSquish: 'water-squish.wav',
-  spawn: 'spawn.wav',
-  upgrade: 'upgrade.wav',
+  click: 'click.m4a',
+  claim: 'claim.m4a',
+  hit: 'hit.m4a',
+  arcShot: 'bow-shot.m4a',
+  swordHit: 'sword-hit.m4a',
+  waterSplash: 'water-splash.m4a',
+  waterSquish: 'water-squish.m4a',
+  spawn: 'spawn.m4a',
+  upgrade: 'upgrade.m4a',
 };
 
 const cache = new Map<string, HTMLAudioElement>();

@@ -25,6 +25,7 @@ const BUILD_KINDS: Array<{ kind: BuilderBuildKind; nameKey: string; cost: Resour
   { kind: BuildingKind.SAWMILL, nameKey: 'building.sawmill', cost: builderPrice(BUILDING_COSTS.sawmill) },
   { kind: BuildingKind.MINE, nameKey: 'building.mine', cost: builderPrice(BUILDING_COSTS.mine) },
   { kind: BuildingKind.PORT, nameKey: 'building.port', cost: builderPrice(BUILDING_COSTS.port) },
+  { kind: BuildingKind.UNIVERSITY, nameKey: 'building.university', cost: builderPrice(BUILDING_COSTS.university) },
   { kind: BuilderExtraKind.BRIDGE, nameKey: 'hud.selected.bridge', cost: builderPrice(BRIDGE_COST) },
   { kind: BuilderExtraKind.ROAD, nameKey: 'hud.selected.road', cost: builderPrice(ROAD_COST) },
 ];

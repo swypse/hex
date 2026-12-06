@@ -19,9 +19,9 @@ import { heldInBuilding, roomInBuilding } from './building-stock';
 
 export type BuilderBuildKind = BuildingKind | BuilderExtraKind;
 /** The structures a builder unit can place from its build menu. */
-export type BuilderBuildableKind = BuildingKind.SAWMILL | BuildingKind.MINE | BuildingKind.PORT | BuilderExtraKind.BRIDGE | BuilderExtraKind.ROAD;
+export type BuilderBuildableKind = BuildingKind.SAWMILL | BuildingKind.MINE | BuildingKind.PORT | BuildingKind.UNIVERSITY | BuilderExtraKind.BRIDGE | BuilderExtraKind.ROAD;
 
-const BUILDER_KINDS: BuilderBuildableKind[] = [BuildingKind.SAWMILL, BuildingKind.MINE, BuildingKind.PORT, BuilderExtraKind.BRIDGE, BuilderExtraKind.ROAD];
+const BUILDER_KINDS: BuilderBuildableKind[] = [BuildingKind.SAWMILL, BuildingKind.MINE, BuildingKind.PORT, BuildingKind.UNIVERSITY, BuilderExtraKind.BRIDGE, BuilderExtraKind.ROAD];
 
 export const SAWMILL_COST = 10;
 export const MINE_COST = 15;
@@ -141,6 +141,7 @@ const BUILDER_BUILD_COSTS: Record<BuilderBuildableKind, Resources> = {
   sawmill: builderPrice(BUILDING_COSTS.sawmill),
   mine: builderPrice(BUILDING_COSTS.mine),
   port: builderPrice(BUILDING_COSTS.port),
+  university: builderPrice(BUILDING_COSTS.university),
   bridge: builderPrice(BRIDGE_COST),
   road: builderPrice(ROAD_COST),
 };
@@ -235,8 +236,8 @@ export function canBuildGranary(map: GameMap, tile: MapTile, player: Player): bo
 
 /** A university stands on an own, empty land tile claimed by one of the
  *  player's villages of level 5+ that has none yet, and uses a building slot. */
-export function canBuildUniversity(map: GameMap, tile: MapTile, player: Player): boolean {
-  if (!hasSkill(player, SkillId.SCIENCE)) return false;
+export function canBuildUniversity(map: GameMap, tile: MapTile, player: Player, ignoreSkill = false): boolean {
+  if (!ignoreSkill && !hasSkill(player, SkillId.SCIENCE)) return false;
   if (!canPlaceFoodBuilding(tile, player)) return false;
   const village = claimingVillageFor(map, tile);
   if (!village?.settlement || village.settlement.owner !== player.index) return false;
@@ -369,6 +370,7 @@ function canBuildKindIgnoringSkill(
   player: Player,
 ): boolean {
   if (kind === BuildingKind.TEMPLE || kind === BuildingKind.FOREST_TEMPLE || kind === BuildingKind.FARM || kind === BuildingKind.GRANARY) return false;
+  if (kind === BuildingKind.UNIVERSITY) return canBuildUniversity(map, tile, player, true);
   if (tile.ownedBy !== player.index) return false;
   if (tile.settlement || tile.building) return false;
   if (!villageHasBuildingSlot(map, tile, player)) return false;

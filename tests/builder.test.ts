@@ -6,7 +6,7 @@ import { Tribe } from '@/game/tribes';
 import { type Unit } from '@/game/units/units';
 import { SeededRandom } from '@/util';
 import { BuilderBuildStatus, BuilderExtraKind, BuildingKind, CommandType, GameMode, UnitType } from '@enums';
-import { builderBuildStatus } from '@/game/economy/buildings';
+import { BUILDING_COSTS, builderBuildStatus } from '@/game/economy/buildings';
 import { ROAD_COST } from '@/game/economy/roads';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { giveResources, makeTestMap, makeUnit, tileAt } from './helpers/test-map';
@@ -157,6 +157,38 @@ describe('builder roads', () => {
     sim.players[0]!.resources.money = 0;
     expect(sim.applyCommand({ type: CommandType.BUILD, unitId: builder.id, q: 1, r: 0, kind: BuilderExtraKind.ROAD })).toBe(false);
     expect(builderBuildStatus(sim.map, tileAt(sim.map, 0, 0)!, BuilderExtraKind.ROAD, sim.players[0]!)).toBe(BuilderBuildStatus.CANNOT_AFFORD);
+  });
+});
+
+describe('builder university', () => {
+  function level5Village(level: number): void {
+    // The stock helper made a capital elsewhere; make (0,0) the player's only village.
+    for (const t of map.tiles) if (t.settlement?.owner === 0) t.settlement = null;
+    const village = tileAt(map, 0, 0)!;
+    village.settlement = { owner: 0, level, captureReady: false, capital: true };
+    village.ownedBy = 0;
+    for (const [q, r] of [[1, 0], [0, 1]] as const) {
+      const t = tileAt(map, q, r)!;
+      t.terrain = TileType.GrasslandLand;
+      t.ownedBy = 0;
+      t.claimedByVillage = { q: 0, r: 0 };
+    }
+    giveResources(sim.map, sim.players[0]!, { wood: 100, stone: 100, money: 100, ore: 100, food: 20 });
+  }
+
+  it('builds a university without the Science skill in a level 5 village, at the builder price', () => {
+    level5Village(5);
+    const builder = place(0, UnitType.BUILDER, 0, 0);
+    const money = sim.players[0]!.resources.money;
+    expect(sim.applyCommand({ type: CommandType.BUILD, unitId: builder.id, q: 1, r: 0, kind: BuildingKind.UNIVERSITY })).toBe(true);
+    expect(tileAt(map, 1, 0)!.building?.kind).toBe(BuildingKind.UNIVERSITY);
+    expect(money - sim.players[0]!.resources.money).toBe(builderPrice(BUILDING_COSTS.university).money);
+  });
+
+  it('keeps the village level 5 requirement', () => {
+    level5Village(4);
+    place(0, UnitType.BUILDER, 0, 0);
+    expect(builderBuildStatus(sim.map, tileAt(sim.map, 0, 0)!, BuildingKind.UNIVERSITY, sim.players[0]!)).toBe(BuilderBuildStatus.NO_PLACE);
   });
 });
 

@@ -2,3 +2,5 @@ node_modules/
 dist/
 worker/.wrangler/
 blog/
+dist-itch/
+*.zip

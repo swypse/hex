@@ -40,6 +40,7 @@ import { ensureCanvasResource } from '../../gfx/image-texture';
 import { useAuthStore } from '../../auth/auth-store';
 import { AiDifficulty, AuthStatus, AuthStep, ButtonStyle, FontSize, Language, Screen, StartModal } from '@enums';
 import { AuthBar } from '../auth-bar';
+import { MULTIPLAYER_ENABLED } from '../../util/build-flags';
 import { AuthDialog } from '../overlays/auth-dialog';
 import { clamp } from '../../util/math';
 
@@ -211,15 +212,15 @@ export class StartScreen implements ScreenController {
       gated: boolean;
     }
     const rows: Row[] = [
-      { label: t('start.single'), gated: true, onClick: () => useGameStore.getState().setScreen(Screen.SETUP) },
-      { label: t('start.multi'), gated: true, onClick: () => useGameStore.getState().setScreen(Screen.LOBBY) },
+      { label: t('start.single'), gated: MULTIPLAYER_ENABLED, onClick: () => useGameStore.getState().setScreen(Screen.SETUP) },
+      ...(MULTIPLAYER_ENABLED ? [{ label: t('start.multi'), gated: true, onClick: () => useGameStore.getState().setScreen(Screen.LOBBY) }] : []),
       { label: t('start.tutorial'), gated: false, onClick: () => void gameController.startTutorial() },
     ];
     if (saveRepository.hasSave()) {
-      rows.unshift({ label: t('start.resume'), gated: true, onClick: () => gameController.resumeGame() });
+      rows.unshift({ label: t('start.resume'), gated: MULTIPLAYER_ENABLED, onClick: () => gameController.resumeGame() });
     }
     // A reloaded client re-enters the running match (freshly saved match only).
-    if (activeMatchStore.loadFresh()) {
+    if (MULTIPLAYER_ENABLED && activeMatchStore.loadFresh()) {
       rows.unshift({ label: t('start.rejoinMatch'), gated: true, onClick: () => gameController.rejoinGame() });
     }
     this.buttons = rows.map((r) => new Button({ ...MENU_ROW, label: r.label, onClick: r.onClick }));
@@ -247,12 +248,15 @@ export class StartScreen implements ScreenController {
       fontSize: FontSize.SMALL,
       onClick: () => this.openModal(StartModal.SETTINGS)
     });
-    this.authBar = new AuthBar(
-      () => this.openModal(StartModal.LOGIN),
-      () => this.openModal(StartModal.REGISTER),
-      () => this.layout(),
-    );
-    this.root.addChild(this.authBar, this.hints);
+    if (MULTIPLAYER_ENABLED) {
+      this.authBar = new AuthBar(
+        () => this.openModal(StartModal.LOGIN),
+        () => this.openModal(StartModal.REGISTER),
+        () => this.layout(),
+      );
+      this.root.addChild(this.authBar);
+    }
+    this.root.addChild(this.hints);
     const column = this.scroll?.content ?? this.root;
     column.addChild(this.title, ...this.buttons, this.divider, this.settingsBtn, this.aboutBtn);
 
@@ -383,7 +387,7 @@ export class StartScreen implements ScreenController {
       return;
     }
     const opts = kind === StartModal.ABOUT
-      ? { title: t('start.aboutTitle'), lines: [t('start.aboutText'), t('start.author', { name: 'swypse' })] }
+      ? { title: t('start.aboutTitle'), lines: [`${t('start.aboutText')} ${t(MULTIPLAYER_ENABLED ? 'start.aboutPlayMulti' : 'start.aboutPlaySolo')}`, t('start.author', { name: 'swypse (swypse@gmail.com)' })] }
       : { title: t('settings.title'), lines: [] };
     const modal = new Modal({ app: this.host.app, ...opts, onClose: () => this.closeModal() });
     modal.mount(this.root!);
