@@ -3,6 +3,7 @@ import { Container, Graphics } from 'pixi.js';
 import { gameController } from '../../controller/game-controller';
 import { type OverlayState, useGameStore } from '../../store/game-store';
 import { t } from '../../i18n';
+import { CHEATS_ENABLED } from '../../util/build-flags';
 import { advanceCheatBuffer, triggeredCheat, SKILLS_CHEAT_WORD, RESOURCE_CHEAT_WORD, FOG_CHEAT_WORD, PIRATES_CHEAT_WORD, WIN_CHEAT_WORD, AI_DEBUG_CHEAT_WORD, SEASON_CHEAT_WORDS, WEATHER_CHEAT_WORDS } from '../../game/cheats';
 import { type ScreenController, type UIHost, type Widget } from '../host';
 import { HudScore } from '../hud/hud-score';
@@ -106,7 +107,7 @@ export class GameScreen implements ScreenController {
     if ((e.ctrlKey || e.metaKey) && e.key !== 'Enter') return;
     if (e.altKey) return;
     // Letters feed the cheat buffer even when a letter hotkey (S / A / H) takes them.
-    const typedLetter = !e.shiftKey && e.key.length === 1 && /[a-z]/i.test(e.key);
+    const typedLetter = CHEATS_ENABLED && !e.shiftKey && e.key.length === 1 && /[a-z]/i.test(e.key);
     if (typedLetter) this.cheatBuffer = advanceCheatBuffer(this.cheatBuffer, e.key);
     const handled = this.handleHotkey(e);
     if (handled) e.preventDefault();

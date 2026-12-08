@@ -276,7 +276,15 @@ export class HudSelected implements Widget {
         // Cost to upgrade to the next village level (your own village only).
         if (settlement.level < 4) {
           const cost = villageUpgradeCost(settlement.level);
-          lines.push(t('hud.selected.upgradeCost', { level: settlement.level + 1, wood: cost.wood, stone: cost.stone, money: cost.money }));
+          extraRows.set(lines.length, {
+            name: t('hud.selected.upgradeCost', { level: settlement.level + 1 }),
+            pairs: [
+              { icon: 'wood-32', value: String(cost.wood) },
+              { icon: 'stone-32', value: String(cost.stone) },
+              { icon: 'gold-32', value: String(cost.money) },
+            ],
+          });
+          lines.push('');
           bolds.push(false);
         }
         if (built.length >= limit && settlement.level < 4) {

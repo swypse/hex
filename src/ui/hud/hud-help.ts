@@ -35,7 +35,8 @@ export class HudHelp implements Widget {
 
   private update(): void {
     if (!this.el) return;
-    this.el.visible = useGameStore.getState().screen === Screen.GAME;
+    const s = useGameStore.getState();
+    this.el.visible = s.screen === Screen.GAME && !s.tutorial;
   }
 
   private layout = (): void => {

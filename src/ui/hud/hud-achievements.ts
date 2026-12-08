@@ -29,9 +29,20 @@ export class HudAchievements implements Widget {
     root.addChild(el);
     this.el = el;
     this.layout();
-    this.unsub = useGameStore.subscribe(() => this.layout());
+    this.update();
+    this.unsub = useGameStore.subscribe(() => {
+      this.layout();
+      this.update();
+    });
     this.onResize = () => this.layout();
     window.addEventListener('resize', this.onResize);
+  }
+
+  /** Hidden in the tutorial, which does not cover achievements. */
+  private update(): void {
+    if (!this.el) return;
+    const s = useGameStore.getState();
+    this.el.visible = !s.tutorial;
   }
 
   private layout = (): void => {

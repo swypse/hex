@@ -6,7 +6,7 @@ Sources: itch.io docs ([HTML5](https://itch.io/docs/creators/html5), [payments](
 
 - **Free**, no donations or paid options.
 - **No multiplayer, accounts or server calls in the itch build.** GitHub Pages keeps full multiplayer; the code is unchanged, only switched off by a build flag.
-- **Cheat codes stay** (dev/testing), in the itch build too.
+- **Cheat codes stay in dev/testing builds (GitHub Pages) and are off in the itch build** (`VITE_CHEATS=off` in `.env.itch`, `CHEATS_ENABLED` in `src/util/build-flags.ts`).
 - **Privacy notice on the itch page only**, not in the game.
 
 ## How the itch build works
@@ -16,7 +16,7 @@ Sources: itch.io docs ([HTML5](https://itch.io/docs/creators/html5), [payments](
 What the itch mode changes:
 - `base: './'`: relative asset URLs, so the game works from any itch iframe URL (`vite.config.ts`).
 - Drops the GitHub Pages SEO tags (canonical, og:*, twitter:*, search-console, manifest) from `index.html`; `tools/zipItch.mjs` removes `robots.txt`, `sitemap.xml` and `site.webmanifest` from the zip.
-- `.env.itch` sets `VITE_MULTIPLAYER=off`, read as `MULTIPLAYER_ENABLED` in `src/util/build-flags.ts`. When off:
+- `.env.itch` sets `VITE_CHEATS=off` (typing `resources`, `winwin`, `fog`, etc. does nothing) and `VITE_MULTIPLAYER=off`, read as `CHEATS_ENABLED` and `MULTIPLAYER_ENABLED` in `src/util/build-flags.ts`. When multiplayer is off:
   - the start screen has no Multiplayer button, no login/register bar and no "rejoin match" row;
   - the auth session check, result recording and `?join=` links are never started, so the game makes no requests to the relay server;
   - the menu buttons are no longer blocked while waiting for the auth server (a plain singleplayer game works offline).
@@ -40,10 +40,15 @@ Also done for itch (it affects every build): `src/storage/storage-service.ts` fa
 - Create the project with *Kind of project* = **HTML**; upload `hex-terra-itch.zip` and tick "This file will be played in the browser".
 - Embed: viewport size (e.g. 1280x720) or click-to-launch fullscreen. Tick "Mobile friendly" only if tested.
 - Pricing: **No payments**.
-- Cover image and 3-5 screenshots (the docs give no exact sizes; 630x500 is the commonly used cover size, *unverified*). Genre *Strategy*, tags (turn-based, hex, 4X, singleplayer, strategy).
+- Cover image and 3-5 screenshots (the docs give no exact sizes; 630x500 is the commonly used cover size, *unverified*). Genre *Strategy*, tags (turn-based, hex, 4X, strategy). Do not add tags that repeat a metadata field (e.g. singleplayer/multiplayer), synonyms, or the game or author name.
 - Classification *Games*; language English (and Russian, both exist). Leave platform checkboxes empty (a web game must not tick Windows/Linux).
 - **AI disclosure:** declare on the edit page if any art, sound or text is AI-generated (strictly enforced).
-- Start as Draft/Restricted, test the embed, then make it Public.
+- Start as Draft/Restricted, test the embed, then make it Public. The first publish puts the page on Most Recent once, so have the cover, screenshots, description, classification and AI disclosure ready first.
+- Screenshots must show the real game (no misleading images). Cover: if animated, no flashing.
+- Language: select only English and Russian. Platforms: leave unchecked (a web game runs on none natively).
+- Promote the game only on the Release announcements board (itch.io/board/10022/release-announcements), not in other projects' comments.
+- Free game, no ads, no third-party logins, files uploaded directly: nothing to do for the sales, ads, login and key rules.
+- Flashing imagery (guideline 19, subjective): the stormcaller lightning briefly inverts the map colors (`playLightning`, 20 ms of inversion inside a 200 ms bolt). It is short, but consider a settings toggle or softer effect if itch flags it.
 
 ## Privacy notice (paste into the itch page description)
 

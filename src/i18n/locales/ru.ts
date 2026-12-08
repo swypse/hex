@@ -559,7 +559,7 @@ export default {
   'hud.selected.sawmillWood': 'Запас дерева: {held}/{cap}',
   'hud.selected.mineStock': 'Запас: {stone}/{stoneCap} камня, {ore}/{oreCap} руды (при заполнении перестаёт копить)',
   'hud.selected.granaryFood': 'Запас еды: {food}/{cap} (копит то, что не съедено соседними фермами)',
-  'hud.selected.upgradeCost': 'Улучшение до уровня {level}: {wood}д, {stone}к, {money}м',
+  'hud.selected.upgradeCost': 'Улучшение до уровня {level}:',
   'hud.selected.bottle': 'Здесь плавает бутылка с посланием',
   'hud.selected.upkeep': 'Содержание: {n} монет за ход',
   'hud.selected.trap': 'Шипованная ловушка: осталось ходов: {turns}',

@@ -266,9 +266,9 @@ describe('HudSelected village building constraints', () => {
       .filter((w) => w === 16);
     // 3 unit stats (attack/defense/gold, hp removed) + the money and food icons
     // on the income line, the units icon on the village line, the defense icon of
-    // the village buff row, plus the three 16px help
+    // the village buff row, the wood/stone/money icons of the upgrade cost, plus the three 16px help
     // buttons (unit / settlement / building limit) and the 16px close icon.
-    expect(widths).toEqual([16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16]);
+    expect(widths).toEqual(Array(14).fill(16));
   });
 
   it('adds a star with the kill count to the unit line of a veteran only', () => {

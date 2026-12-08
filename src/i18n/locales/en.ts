@@ -559,7 +559,7 @@ export default {
   'hud.selected.sawmillWood': 'Stored wood: {held}/{cap}',
   'hud.selected.mineStock': 'Stored: {stone}/{stoneCap} stone, {ore}/{oreCap} ore (stops collecting when full)',
   'hud.selected.granaryFood': 'Stored food: {food}/{cap} (collects what adjacent farms do not use)',
-  'hud.selected.upgradeCost': 'Upgrade to level {level}: {wood}w, {stone}s, {money}m',
+  'hud.selected.upgradeCost': 'Upgrade to level {level}:',
   'hud.selected.bottle': 'A message in a bottle floats here',
   'hud.selected.upkeep': 'Upkeep: {n} money per turn',
   'hud.selected.trap': 'Thorn trap: {turns} turns left',

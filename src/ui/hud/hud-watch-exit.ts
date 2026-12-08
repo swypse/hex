@@ -7,6 +7,7 @@ import { Button } from '../kit/button';
 import { TOOLBAR_HEIGHT, TURN_BAR_HEIGHT, TURN_BAR_GAP, isWideScreen, ACTION_TOOLBAR_MAX_WIDTH } from './layout';
 import { Screen } from '@enums';
 
+/** "Exit to main menu" above the bottom toolbar while watching a finished match or playing the tutorial. */
 export class HudWatchExit implements Widget {
   private el: Container | null = null;
   private btn: Button | null = null;
@@ -31,7 +32,7 @@ export class HudWatchExit implements Widget {
 
   elVisible(): boolean {
     const s = useGameStore.getState();
-    return s.screen === Screen.GAME && s.watching && !s.gameOver;
+    return s.screen === Screen.GAME && (s.watching || s.tutorial) && !s.gameOver;
   }
 
   private update(): void {
