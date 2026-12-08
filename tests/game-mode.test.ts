@@ -120,7 +120,8 @@ describe('gameMode', () => {
   it('computeWinner breaks score+kills ties by fewer units', () => {
     const map: GameMap = { radius: 4, tiles: [], spawns: [] };
     const a = player(0, { name: 'A', score: 10, kills: 2 });
-    const b = player(1, { name: 'B', score: 10, kills: 2 });
+    // B has one warrior fewer, made up in action score so the totals tie.
+    const b = player(1, { name: 'B', score: 15, kills: 2 });
     map.tiles.push(
       tile(0, 0, null, unit(0, 'a1')),
       tile(1, 0, null, unit(0, 'a2')),

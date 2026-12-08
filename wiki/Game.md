@@ -6,9 +6,9 @@ Gameplay rules for the hex strategy game. Tribe pages (special units, tribe over
 Computer players: [AI.md](AI.md).
 
 Contents: [Modes](#game-modes) · [Multiplayer](#multiplayer) · [Tribes](#tribes) · [Map](#map) · [Units](#units) ·
-[Unit actions](#unit-actions) · [Villages](#villages) · [Skills](#skills) · [Buildings](#buildings) ·
+[Unit actions](#unit-actions) · [Villages](#villages) · [Trading](#trading) · [Skills](#skills) · [Buildings](#buildings) ·
 [Economy](#economy) · [Food](#food) · [Seasons](#seasons) · [Weather](#weather) · [Bonuses](#bonuses-and-bottles) ·
-[Score](#score)
+[Score](#score) · [Achievements](#achievements)
 
 ## Game modes
 
@@ -17,9 +17,9 @@ Chosen on the setup screen.
 1. **Capture the map** — a player wins by owning all non-free villages; the game ends once that player's turn ends (the
    round completes, not at the final capture). Capturing the map within `20 + 10 × players` turns (quick capture)
    gives a `players × 20` point bonus.
-2. **30 Turns** — the game ends at turn 30; the highest score wins.
+2. **30 Turns** — the game ends after turn 30 is played; the highest score wins.
 
-**Winner** among active players: highest total score → most kills → fewest units on the map → alphabetical name.
+**Winner** (30 Turns, or a game finished early) among active players: highest total score → most kills → fewest units on the map → alphabetical name.
 
 ## Multiplayer
 
@@ -46,15 +46,19 @@ only it can spawn (no skill needed — the tribe is the gate). Details on each t
 - Hex grid. Playable radius by player count: 2 → 6, 3 → 7, 4 → 8, 5 → 9, 6 → 10, 7 → 11, plus a 2-hex water border.
 - Perlin-noise terrain in 5 biomes (Grassland, Desert, Tundra, Taiga, Rainforest); terrain types land, forest, mountain
   and water (30% of the generated tiles, the border comes on top).
-- Each player starts with a capital (with a warrior) and a nearby free (neutral) village. Villages are at least 3 hexes
-  apart and every village has at least one free tile around it.
-- A free village becomes capturable when an enemy unit stands on it (red triangle).
+- Each player starts with a capital (with a warrior) and a nearby free (neutral) village. Villages are at least 4 hexes
+  apart (closer only when there is no room) and every village has at least one free tile around it.
+- Each village gets a mountain and a forest within 2 hexes where possible, and a capital always has a land path to its
+  free village. Tribes tend to start in a biome that suits them.
+- A free or enemy village becomes capturable (red triangle) when your unit is still on it at the start of your next
+  turn. Leaving it resets this.
 - Villages are named after animals with a city suffix (Foxburg, Wolftown, Sharkcity; Russian: Фокс-бург); no two
   villages of a game share an animal. A free village shows only "Free village" until it is captured.
 
 **Fog of war** is tracked per player (AI included). Unexplored tiles are gray; units on them are invisible.
 
-- A unit that moves reveals, for every cell it visits, all tiles within its attack distance (at least the neighbours).
+- A unit that moves reveals, for every cell it visits, all tiles within its attack distance (at least the neighbours;
+  a catapult only the neighbours). From a mountain it sees at least 2 hexes.
 - A village reveals `territory radius + 1` hexes at game start, on upgrade and on capture. Own tiles are explored at the
   start.
 - The camera follows enemy actions only on explored cells.
@@ -87,12 +91,12 @@ fresh unit waits until the next turn. Each tribe's special unit (last seven rows
 - **Shield** cannot attack in a turn in which it has moved (not applicable aboard a ship). Its counter-attack uses a
   lower multiplier than other units (see [Attack](#unit-actions)), but attacking one head-on still hurts.
 - **Knight** may attack again after a kill; killing 3 units in one turn gives a 30-point **Combo kill**.
-- **Catapult** has fixed damage (no random roll), cannot attack after moving, never advances onto a killed enemy's tile
+- **Catapult** cannot attack after moving, never advances onto a killed enemy's tile
   and never counter-attacks on land (aboard a ship the crew fires the ship's cannon). It is the only **siege** unit: it
   can target enemy buildings, walls, villages and roads within range with the usual range/fog logic. A hit on a village
   destroys its wall first, then lowers its level by one (minimum 1); a village with an enemy unit standing in it is hit
-  as a normal unit. Mines, sawmills, ports, temples, forest temples, bridges, farms and granaries (2 hp) are removed
-  outright; a road is hit last on a tile with a building. Besides enemy structures, any road or bridge on a free
+  as a normal unit. Mines, sawmills, ports, temples, forest temples, universities, farms and granaries have 2 hp and
+  lose 1 per hit; a bridge or road goes in one hit, and a road is hit last on a tile with a building. Besides enemy structures, any road or bridge on a free
   (unowned) tile can be targeted, whoever built it (human players only; the AI never targets its own). A volley can miss
   like a regular attack and is never countered. The AI sieges too, going for enemy buildings in this order: granary,
   university, farm, mine, sawmill; its other units burn enemy farms and granaries.
@@ -120,17 +124,19 @@ Neutral units that belong to no tribe (80 HP, 50 move points on sea only, attack
   deal with it.
 - A pirate that survives an attack from a tribe hunts that tribe for its next **3** turns.
 - A pirate adjacent to a ship tries to **capture** it (25%): on success the ship becomes a pirate ship (keeping its HP
-  and damage); on failure the pirate loses 2 HP and the ship 1 HP.
-- A **deal** (50 money) stops a pirate from attacking your tribe; only possible while it is on water you own.
+  and damage); on failure the pirate loses 20 HP and the ship 10 HP.
+- A pirate hit on a player's ship also steals **25%** of that player's money.
+- A **deal** (50 money) stops a pirate from attacking your tribe; only possible while it is on water you own. Attacking
+  that pirate cancels the deal.
 - Killing a pirate gives 30 points.
 
 ### Veterans
 
-A unit's **3rd kill** (counter-attacks, storms and pirate kills count) makes it a **veteran**: it is fully healed, shows
+A unit's **3rd kill** (counter-attacks and pirate kills count) makes it a **veteran**: it is fully healed, shows
 a star (`★ N/M`) and its owner picks a permanent bonus in a dialog that cannot be dismissed: **+5 attack**, **+10 max
 HP**
 (refilled) or **+10 move points** (not aboard a ship). A 3rd kill on an enemy's turn opens the dialog at the start of
-the owner's turn. AI picks at once: shields, banners, builders and stalkers take HP, riders move points, others attack.
+the owner's turn. AI picks at once: shields take HP, riders move points, others attack.
 Pirates and tribe special units (builder, banner, berserker, stalker, trapper, stormcaller, stunner) never become
 veterans.
 
@@ -138,27 +144,32 @@ veterans.
 
 - **Move** — spend up to the move points. Leaving a tile costs: land and water 10, forest 14 (10 in winter, except in
   the desert biome), mountain 20 (entering is free). A unit may always make a 1-tile move. Mountains need *Climbing*;
-  water blocks land units (ships need *Navigation*). Leaving the unit's own road tile, a road on its own territory, its
-  own village linked to its road network, or a tile of its own port water route **halves** the cost (rounded down).
+  water blocks land units (ships need *Navigation*). Leaving the player's own road tile, own village with an own road
+  next to it, or an owned tile of a port water route **halves** the cost (rounded down).
   Movement stops at the first cell adjacent to an enemy (it can be entered, cells beyond cannot; a unit next to an enemy
   can always move 1 cell). Leaving a water tile inside a storm costs 2×.
 - **Attack** — once per turn on an enemy within range. Force-ratio formula (`COMBAT_SCALE` 1.5):
   `attackForce = attack × hp / maxHp`; `defenseForce = defense × hp / maxHp × defenseBonus`; damage =
-  `round(attackForce / (attackForce + defenseForce) × attack × 1.5)`.
+  `round(attackForce / (attackForce + defenseForce) × attack × 1.5)`. For a ship, `attackForce` uses the ship's attack
+  and the final multiplier the crew's attack; defense and HP are the crew's.
     - `defenseBonus = 1 + reduction / 10`: own village +8 (×1.8), a wall adds +3 (×2.1); with 3+ own water temples ships
-      get +10 (×2.0), with 3+ forest temples units on forest tiles get +10.
+      get +10 (×2.0), with 3+ forest temples units on forest tiles get +10, on or next to an own tower +10. Reductions add
+      up.
     - Each attack has a 10% miss chance (5% with *Science*); a miss still uses the attack.
     - A surviving target in range counter-attacks with
-      `round(defenseForce / (attackForce + defenseForce) × defense × 1.5 × 2.25)` (`COUNTER_SCALE` 2.25; shields 2).
+      `round(defenseForce / (attackForce + defenseForce) × defense × 1.5 × 2.25)` (`COUNTER_SCALE` 2.25; shields 2). A raging berserker takes none.
     - On a kill the attacker moves onto the target's tile, unless it is an archer, a pirate, a ship, or the target was a
       pirate or a ship.
     - Bonuses to attack: banner +5, berserker rage +15, veteran +5 (none for ships). A stealthed stalker's strike
       doubles its attack (sneak attack).
 - **Heal** — if the unit has not moved/attacked, +15 HP (+10 more on a tile of a village with a university after
-  *Medicine*), once per turn.
+  *Medicine*), once per turn. A damaged unit
+  that did not move, attack or heal heals by itself when the turn ends.
 - **Capture village** — a unit on an enemy or free village marked capturable captures it. It takes the whole action: a
   unit that has healed this turn cannot capture.
 - **Disband** — costs 3 × the unit's money upkeep; not after the unit has moved or attacked.
+- **Demolish** — a land unit that has not acted destroys the mine, sawmill or bridge it stands on, whoever owns it
+  (whole turn). A unit on a demolished bridge moves to a free adjacent land cell, or is lost.
 - **Burn / Destroy road / Extinguish** — see [Food](#food) and [Lightning and fire](#lightning-and-fire).
 - Tribe special abilities: see the [tribe pages](#tribes).
 
@@ -187,17 +198,33 @@ veterans.
 - **Tower** — 15 money + 10 stone + 5 ore, needs *Tower* (Shields → Defense → Tower); built on an own empty land or mountain cell. 150 HP,
   0 defense, never counter-attacks; any unit can attack it when no unit stands on it. Enemies cannot step onto it, yours
   can (except riders, knights and catapults, which cannot enter any tower cell). Own units on it or next to it get +10 defense. An archer on it has +1 attack range. A unit standing on it can spend its whole turn to repair +20 HP.
-- **Road** — 5 wood + 2 stone + 10 money, needs *Roads*. Connects a tile to an adjacent own road, port or village (a
-  road must link back to an own village through the road/port/bridge network).
+- **Road** — 5 wood + 2 stone + 10 money, needs *Roads*. On own or unclaimed land, next to an own village or to a road
+  (anyone's) or own port that links back to an own village through the road/port/bridge network.
 - **Bridge** — 10 wood + 15 money + 5 stone, needs *Bridges*. On a water tile between two land hexes: walkable by land
-  units, ships still sail under it, connects roads. Not on a port or temple; ports and temples not on a bridge.
+  units, ships still sail under it, connects roads. Needs no ownership or connection. Not on a port or temple; ports and
+  temples not on a bridge.
 - **Port connections** — own ports of one stretch of own or free (unowned) water connect automatically (water owned by
   another player blocks the route) (light-blue route); villages reached through a port route count as road-connected and
   the route halves move cost for the owner. Connections are recomputed live.
-- **Repair** — a damaged own building (buildings have 2 hp) is repaired for 2 wood + 2 stone + 2 ore + 3 money.
-- **Demolish** — destroys an own building for 5 money and frees the slot (the AI uses this to make room for a granary).
+- **Repair** — a damaged own building (2 hp) is repaired for 2 wood + 2 stone + 2 ore + 3 money (towers: see above).
+- **Destroy building** — removes an own building for 5 money and frees the slot (the AI uses this to make room for a granary).
 - **Capture** — a captured village keeps its stock and granary food; one captured with nothing in stock starts like a
-  capital (3 wood, 2 stone, 25 food).
+  capital (5 wood, 5 stone, 3 ore, 25 food). The capturing unit now belongs to that village; the old owner's units move
+  to its other villages, and a tribe with none left loses all its units.
+
+## Trading
+
+Players swap resources through orders.
+
+- A buyer places an order for 1-10 of one resource, delivered to a chosen village (default: capital). Fee **5 money**
+  (Villagers **3**). At most 3 open orders per player.
+- Only players who have met the buyer's tribe see it. On their own turn they propose a payment for the whole order; the
+  goods are held back from their stock until the proposal ends.
+- The payment must be worth **0.7×-3×** the goods (money 1, food 1, wood 2, stone 3, ore 5) and cannot include the
+  ordered resource.
+- The buyer accepts or declines on their turn. At most 2 trades per pair of players per round. Each trade gives both
+  sides **10 score**.
+- An order stays open until filled or cancelled, or until its delivery village is lost or the buyer is eliminated.
 
 ## Skills
 
@@ -222,6 +249,7 @@ its parent first. Opening a skill scores 15. Skills marked † also need an own 
 | Archer        | 1   | —           | Spawn archers                                                                                |
 | Shields       | 1   | —           | Spawn shields                                                                                |
 | Defense       | 2   | Shields     | Village walls                                                                                |
+| Tower         | 3   | Defense     | Towers                                                                                       |
 | Catapult      | 2   | Archer      | Spawn catapults                                                                              |
 | Riding        | 1   | —           | Spawn riders                                                                                 |
 | Bridges       | 2   | Riding      | Build bridges                                                                                |
@@ -233,17 +261,18 @@ its parent first. Opening a skill scores 15. Skills marked † also need an own 
 ## Buildings
 
 Placed on owned tiles claimed by one of your villages, with no settlement or building; each needs its skill and a free
-village slot (farms and granaries need none). No building produces money. Buildings have 2 hp.
+village slot (farms, granaries and towers need none). No building produces money. Buildings have 2 hp (towers 150).
 
 | Building      | Cost                          | Skill         | Placement                                                                                          | Effect                                                                                          |
 |---------------|-------------------------------|---------------|----------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------|
-| Sawmill       | 10 money                      | Forestry      | land tile adjacent to a forest                                                                     | +1 wood per adjacent forest per level; holds up to 20 wood                                      |
-| Mine          | 15 money                      | Smithery      | mountain tile                                                                                      | +1 stone and +1 ore per level (+1 each with Geology); holds up to 20 of each                    |
+| Sawmill       | 10 money                      | Forestry      | land tile adjacent to a forest                                                                     | +1 wood per adjacent forest; holds up to 20 wood                                                |
+| Mine          | 15 money                      | Smithery      | mountain tile                                                                                      | +1 stone and +1 ore (+1 each with Geology); holds up to 20 of each                              |
 | Port          | 10 wood + 30 money + 2 ore    | Water         | owned water tile next to your own land                                                             | creates and upgrades ships                                                                      |
 | Temple        | 10 stone + 30 money           | Water temples | water tile                                                                                         | grows +1 level every 2 turns (max 4); 10/15/20/25 score at game end                             |
 | Forest temple | 10 stone + 30 money           | Forest temple | forest tile                                                                                        | same as temple; protects against earthquakes                                                    |
 | Farm          | 10 money + 3 wood             | Agriculture   | own empty land tile (no forest/mountain/water; road is fine), no enemy unit                        | +3 food per round; 0 in winter (on desert land: always 2, +1 with Agronomy) (see [Food](#food)) |
 | Granary       | 20 money + 10 wood + 10 stone | Granary       | own empty land tile next to one of your farms, no enemy unit                                       | stores unused food of adjacent farms, up to 15 per adjacent farm                                |
+| Tower         | 15 money + 10 stone + 5 ore   | Tower         | own empty land or mountain tile; uses no slot                                                      | see [Villages](#villages)                                                                       |
 | University    | 40 money + 10 stone + 5 ore   | Science       | own empty land tile (no forest/mountain/water) of a level 5+ village; one per village; uses a slot | unlocks Geology, Agronomy, Engineering, Medicine; 4 money upkeep                                |
 
 A builder ([Villagers](tribes/Villagers.md)) can place a sawmill, mine, port, university, bridge or road without the skill, at 1/3 less cost.
@@ -266,7 +295,8 @@ road also draws on the networks it joins. Skills, disbanding, demolishing and pi
 - **Money** — each village yields `max(0, 5 + 2 × level − upkeep) + 1` where the `+1` is a bonus for a village connected
   to another own village. Upkeep = money upkeep of the units it raised (see [Units](#units)) plus **1** for every road
   tile, wall, sawmill, farm, granary and mine it pays for (university 4; the claiming village pays, otherwise the
-  nearest own one). An enemy unit standing on a village zeroes its income and stops its buildings' production.
+  nearest own one). An enemy unit standing on a village zeroes its income and stops its sawmills and mines (farms keep
+  producing).
 - **Wood** — sawmills. **Stone** and **Ore** — mines. **Food** — farms (see below). Sawmills and mines **keep** what
   they collect: a sawmill holds up to **20 wood**, a mine up to **20 stone and 20 ore**, and a full building stops
   collecting that material (the surplus is lost). The map shows each one's stock under its tile (sawmill `N/20`, mine
@@ -283,8 +313,9 @@ The resource bar always shows money and its income; wood, stone, ore and food sh
 ## Food
 
 Each village eats `floor(level / 2)` food a round (a level 1 village eats nothing). Each unit raised by a village (its
-home village) also eats: warrior, archer, rider 1; shield 2; swordsman, knight, catapult and every special unit 3. Farms
-yield 3 (4 with Agronomy in a village with a university; 0 in winter, 1 with Agronomy there; halved in a drought).
+home village) also eats: warrior, archer, rider 1; shield 2; banner 1; swordsman, knight, catapult and the other special units 3. Farms
+yield 3 (4 with Agronomy in a village with a university; 0 in winter, 1 with Agronomy there; halved in a drought). A
+desert farm always yields 2 (+1 with Agronomy), whatever the season or weather.
 
 At the end of each round (after income), for every player and food network:
 
@@ -310,10 +341,10 @@ are the only link between two enemy villages.
 The game starts in spring; each season lasts **6 turns** (spring 1-6, summer 7-12, autumn 13-18, winter 19-24, then
 again). The HUD shows e.g. "Spring 2/6". Seasons change terrain textures.
 
-- **Winter — ice.** Water tiles next to land with no port or bridge freeze into **ice**: walkable like land, but no
+- **Winter — ice.** Water tiles next to land with no building or bridge, outside port water routes, freeze into **ice**: walkable like land, but no
   roads, traps or buildings, and not a shore for ports/bridges. A ship on a freezing tile lands as a normal unit; a
   pirate ship there disappears. Ships cannot cross ice.
-- **Winter — farms** give nothing (Agronomy 1). Granaries keep their stock.
+- **Winter — farms** give nothing (Agronomy 1; desert farms are unaffected). Granaries keep their stock.
 - **Spring — thaw.** Ice melts; units still standing on ice are lost.
 
 ## Weather
@@ -327,9 +358,9 @@ told when an event starts and ends. Weather is part of saved games and multiplay
 - **Storm** — 6 turns, a random water tile, radius 2-4. Every turn each ship and pirate ship in scope takes **10**
   damage and every port 1 damage on every second turn; leaving a water tile in scope costs 2×. Each turn the centre
   drifts to another water tile with 50%. Own ships and ports within an own water temple's radius are immune.
-- **Drought** — 5 turns, a random land tile, radius 2-4. Farms and mines in scope produce half (rounded up, min 1).
-- **Earthquake** — 1 turn, a random mountain tile, radius 1-3. Each building in scope is destroyed with 60% and each
-  unit takes **20** damage with 60%. Villages and walls are unaffected; own buildings and units within an own forest
+- **Drought** — 5 turns, a random land tile, radius 2-4. Farms (not desert ones) and mines in scope produce half (rounded up, min 1).
+- **Earthquake** — 1 turn, a random mountain tile, radius 1-3. Each building in scope is destroyed with 60% (a tower only
+  loses 2 hp) and each unit takes **20** damage with 60%. Villages and walls are unaffected; own buildings and units within an own forest
   temple's radius are spared.
 - **Tornado** — 5 turns, any tile (land or water), radius 1. Moves to a random neighbouring tile every turn. At round
   end each building in scope loses **1** hp and each unit takes **15** damage, and each road or bridge is destroyed,
@@ -342,16 +373,17 @@ told when an event starts and ends. Weather is part of saved games and multiplay
 limit. It lasts 1 turn and strikes one random tile (radius 0). Tuning: `WEATHER_RULES.lightning`, `FIRE_RULES`
 (`src/game/weather/fire.ts`).
 
-- A stormcaller can also **call lightning** onto a random cell of any village its owner sees (15 money, recharges 3
-  turns for the whole tribe) with the same effects, on top of this schedule.
+- A stormcaller can also **call lightning** onto a random cell of an explored village within 7 hexes (15 money,
+  recharges 3 turns for the whole tribe) with the same effects, on top of this schedule.
 - A **forest** catches fire with 80%; a **unit** takes 40-60 damage; a **building** (sawmill, mine, port, farm, granary)
-  or a **bridge** always catches fire (temples and universities are spared).
+  or a **bridge** always catches fire (temples, universities and towers are spared).
 
 **Fire** acts at round end:
 
 - A burning forest burns 3 rounds, then becomes land of its biome; a unit on it takes **10** per round.
-- A burning building takes 1 damage per round (2 hp); a burning bridge is lost after 2 rounds.
-- Every 2nd round of its burn, each forest next to a burning forest or building catches fire with 50% (so fire expands
+- A burning building takes 1 damage per round (2 hp); a burning bridge is lost after 2 rounds. A burning granary loses
+  10 food and a sawmill 5 wood per round; a burning farm yields nothing.
+- Every 2nd round of its burn, each forest next to a burning forest, building or bridge catches fire with 50% (so fire expands
   every 2 rounds, not every round).
 - A unit on or next to a burning tile can **Extinguish fire** (spends its whole turn).
 
@@ -364,7 +396,7 @@ territory (no building, unit or bonus on it).
 - A unit standing on a bonus at the start of the owner's turn can **Get the bonus**; that exhausts the unit for the
   turn. Each bonus is claimed once.
 - Type (random): **+15 money**; **resources** (+10 wood, +5 stone, +5 ore to the nearest village); **free village
-  upgrade** of the closest village (else +15 money); **free skill** (random unopened, ignoring the parent, never a
+  upgrade** of the closest village (else +15 money; at a level with a choice, the first option); **free skill** (random unopened, ignoring the parent, never a
   university skill without one; else +15 money); **explorer** — a semi-transparent warrior makes up to 25 exploring
   moves, then disappears.
 - The AI claims bonuses automatically and sends free units toward unexplored bonus hexes.
@@ -376,16 +408,32 @@ bottles at the start of its turn.
 
 ## Score
 
-Total score = accumulated action score + current board score. A game is rated 1-3 stars by the winner's score.
+Total score = accumulated action score + current board score + temples and [achievements](#achievements) at game end. A game is rated 1-3 stars by the winner's score.
 
-**Board score** (what you own right now): explored tile 3 · village 50 · building 15 (temples give none) · bridge 5 ·
-units by type (see [Units](#units) and the tribe pages: warrior 5, rider 6, archer 6, specials 7-10). At game end each
+**Board score** (what you have right now): explored tile 3 · village 50 · building 15 (temples give none) · bridge 5 ·
+your units by type, wherever they stand (see [Units](#units) and the tribe pages: warrior 5, rider 6, archer 6, specials 7-10). At game end each
 own water or forest temple scores 10 / 15 / 20 / 25 by level.
 
 **Action score** (immediate): capture a village 50 · upgrade a village 20 · kill a unit 25 · kill a pirate 30 · combo
-kill 30 · open a skill 15 · quick capture win `players × 20`.
+kill 30 · open a skill 15 · trade 10 · quick capture win `players × 20`.
 
 **Stars:**
 
 - **Capture** — 3★: score ≥ `500 + 200 × players` within the quick-capture turns; 2★: ≥ `400 + 150 × players`.
 - **30 Turns** — 3★: score ≥ `1000 + 800 × players`; 2★: ≥ `800 + 600 × players`.
+
+## Achievements
+
+Each is earned once per game; its points are added at game end.
+
+| Achievement             | Condition                                            | Points |
+|-------------------------|------------------------------------------------------|--------|
+| Great Connector         | 4 villages in one network                            | 100    |
+| Perfect Chain           | 3 knight combo kills                                 | 100    |
+| Pirate Purger           | kill 3 pirates                                       | 100    |
+| Pirate's Lucky Day      | lose 3 ships to pirate capture                       | 150    |
+| Nothing Left to Learn   | open every skill                                     | 200    |
+| Ten Foes, No Survivors  | 10 kills                                             | 100    |
+| Triple Sink Job         | sink 3 enemy ships                                   | 100    |
+| Bonus Hunter            | collect 3 bonuses                                    | 200    |
+| Master Cartographer     | explore the whole map                                | 200    |

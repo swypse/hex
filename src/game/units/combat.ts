@@ -102,14 +102,18 @@ export function attackBuffSplit(map: GameMap | null, attacker: Unit, target: Map
 }
 
 /** Whether a unit retaliates when it survives an attack. Land catapults never
- *  counter-attack; a raging berserker takes no counter-attacks; a stunned unit
- *  is too dazed to fight back; aboard a ship the crew fights back with the
+ *  counter-attack; a stunned unit is too dazed to fight back; aboard a ship the crew fights back with the
  *  ship's cannon. A stunner only counters at distance 1. */
 export function canCounterAttack(unit: Unit, distance = 1): boolean {
   if (isStunned(unit)) return false;
   if (unit.type === UnitType.STUNNER && distance > 1) return false;
-  if (berserkerRage(unit) > 0) return false;
   return !(unit.type === UnitType.CATAPULT && !isShip(unit));
+}
+
+/** Whether `attacker` is struck back by a surviving `target` in range: a raging
+ *  berserker never takes counter-attack damage. */
+function drawsCounter(attacker: Unit, target: Unit, distance: number): boolean {
+  return berserkerRage(attacker) === 0 && canCounterAttack(target, distance);
 }
 
 /** Counter damage an attack on `target` would draw back onto `attacker` (0
@@ -126,7 +130,7 @@ export function counterDamageTo(
   if (attackerDamage >= target.hp) return 0;
   const dist = hexDistance({ q: attacker.q, r: attacker.r }, targetTile);
   if (dist > attackRange(map, target)) return 0;
-  if (!canCounterAttack(target, dist)) return 0;
+  if (!drawsCounter(attacker, target, dist)) return 0;
   return counterDamage;
 }
 
@@ -340,7 +344,7 @@ export function chooseBestAttack(map: GameMap, unit: Unit, playerIndex = 0): Map
     if (target.shipLevel !== undefined) s += 90;
     if (t.settlement && t.settlement.owner !== unit.owner) s += 150;
     const dist = hexDistance({ q: unit.q, r: unit.r }, { q: t.q, r: t.r });
-    if (dist > attackRange(map, target) || !canCounterAttack(target, dist)) s += 40;
+    if (dist > attackRange(map, target) || !drawsCounter(unit, target, dist)) s += 40;
     if (s > bestScore) {
       bestScore = s;
       best = t;
@@ -359,7 +363,7 @@ export function tradeIsFavorable(attacker: Unit, targetTile: MapTile): boolean {
   if (attackerDamage >= target.hp) return true;
   const dist = hexDistance({ q: attacker.q, r: attacker.r }, { q: target.q, r: target.r });
   if (dist > shipAttackDistance(target)) return true; // no counter available
-  if (!canCounterAttack(target, dist)) return true;
+  if (!drawsCounter(attacker, target, dist)) return true;
   return attackerDamage >= counterDamage;
 }
 
@@ -397,7 +401,7 @@ export function performAttack(
     { q: attacker.q, r: attacker.r },
     { q: target.q, r: target.r },
   );
-  if (!targetDied && distance <= attackRange(map, targetUnit) && canCounterAttack(targetUnit, distance)) {
+  if (!targetDied && distance <= attackRange(map, targetUnit) && drawsCounter(attacker, targetUnit, distance)) {
     targetDamage = counterDamage;
     attackerDied = attacker.hp - targetDamage <= 0;
     attacker.hp = Math.max(0, attacker.hp - targetDamage);

@@ -40,7 +40,7 @@ The game shows `v<version> · <commit> · itch|web|dev` (start screen, About, ga
 2. **Asset licenses.** Confirmed by the owner: all assets are free to use, nothing licensed. Credits on the itch page are optional.
 3. **Mobile.** The viewport blocks zoom and the canvas uses `touch-action: none`. Test touch play before ticking "Mobile friendly" (leave it off if it is not playable).
 4. **Fullscreen/audio.** There is no fullscreen code in the game: use itch's fullscreen button (embedded mode) or "Click to launch in fullscreen". Keep "Click to play" on (default), or browsers mute audio.
-5. **Sounds.** The game plays `.m4a` (AAC 128k, `ffmpeg -i x.ogg -c:a aac -b:a 128k x.m4a`), which Chrome, Firefox and Safari/iOS all decode. Listen for a small gap at the start of short sounds (clicks); AAC adds a little silence. The `.ogg` copies in `public/sounds/` are unused and ship in the zip until deleted.
+5. **Sounds.** The game plays `.m4a` (AAC 128k, `ffmpeg -i x.ogg -c:a aac -b:a 128k x.m4a`), which Chrome, Firefox and Safari/iOS all decode. Listen for a small gap at the start of short sounds (clicks); AAC adds a little silence.
 
 ### Optional
 - Multiplayer wording is conditional: the About text and the `<meta>` description/keywords drop it in the itch build (`MULTIPLAYER_ENABLED`, `itchHtml` plugin in `vite.config.ts`). Lobby strings stay in the bundle but are unreachable.

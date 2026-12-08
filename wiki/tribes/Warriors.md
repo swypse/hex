@@ -26,4 +26,3 @@ Standard bearer: a weak fighter whose value is the aura it carries. Keep it behi
 - **No stacking.** Several banners do not add up: the bonus is always a flat +5.
 - **Dies, aura ends.** The bonus disappears at once when the banner dies.
 - **Indicator.** Recipients show an attack icon with `+5` next to their HP bar.
-- **Veteran bonus.** The AI gives a banner veteran the +10 HP bonus.

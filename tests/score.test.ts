@@ -112,6 +112,18 @@ describe('boardScore', () => {
     expect(boardScore(map, 1)).toBe(VILLAGE_SCORE + WARRIOR_SCORE);
   });
 
+  it('counts units for their owner wherever they stand', () => {
+    const map: GameMap = { radius: 2, tiles: [], spawns: [] };
+    map.tiles.push(
+      tile(0, 0, 0, null, unit(UnitType.WARRIOR, 1)),
+      tile(1, 0, null, null, unit(UnitType.RIDER, 0)),
+    );
+    expect(boardScore(map, 0)).toBe(RIDER_SCORE);
+    expect(boardScore(map, 1)).toBe(WARRIOR_SCORE);
+    const units = gameOverRows(map, player(), 0).find((row) => row.label === 'Units')!;
+    expect(units).toMatchObject({ count: 1, score: RIDER_SCORE });
+  });
+
   it('awards points per tile explored by the player', () => {
     const map: GameMap = { radius: 2, tiles: [], spawns: [] };
     const explored = tile(0, 0, null);

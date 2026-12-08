@@ -1,5 +1,5 @@
 import { gameController } from '@/controller/game-controller';
-import { captureWinnerIndex } from '@/game/game-mode';
+import { captureWinnerIndex, TURNS30_LIMIT } from '@/game/game-mode';
 import { hasAnyAvailableAction } from '@/game/player-actions';
 import { skillPulseStep, STEP_CONFIG } from '@/game/tutorial/tutorial-steps';
 import { t } from '@/i18n';
@@ -394,7 +394,7 @@ export class HudToolbar implements Widget {
     const isLastTurn = (): boolean => {
       const s = useGameStore.getState();
       if (s.gameOver) return false;
-      if (s.mode === GameMode.TURNS30) return s.turn >= 30;
+      if (s.mode === GameMode.TURNS30) return s.turn >= TURNS30_LIMIT;
       const map = gameController.getMap();
       return !!map && captureWinnerIndex(map) !== null;
     };

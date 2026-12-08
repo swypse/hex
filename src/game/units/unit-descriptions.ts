@@ -6,7 +6,7 @@ import { UnitType } from '@enums';
 /** i18n keys for the short feature bullets shown for each land unit. */
 const LAND_KEYS: Record<UnitType, string[]> = {
   warrior: ['help.warrior.melee', 'help.warrior.advance'],
-  rider: ['help.rider.base', 'help.rider.postMove', 'help.rider.advance', 'help.rider.skill'],
+  rider: ['help.rider.base', 'help.rider.postMove', 'help.warrior.advance', 'help.rider.skill'],
   archer: ['help.archer.base', 'help.archer.noAdvance'],
   swordsman: ['help.swordsman.base', 'help.swordsman.skill', 'help.warrior.advance'],
   shield: ['help.shield.base', 'help.shield.counter', 'help.shield.moveLock', 'help.shield.skill'],

@@ -68,16 +68,27 @@ describe('Simulator turn engine', () => {
     expect(events.some((e) => e.type === GameEventType.GAME_OVER)).toBe(true);
   });
 
-  it('turns30 win triggers gameOver once turn reaches 30', () => {
+  function turns30At(turn: number): Simulator {
     const map = makeTestMap();
     villageFor(map, 0, 0, 0);
     villageFor(map, 0, 2, 1);
     const players = buildPlayers(Tribe.Villagers, 1, new SeededRandom(1));
     const sim = new Simulator(map, players, GameMode.TURNS30, { rng: () => 0.5 });
-    sim.turn = 29;
+    sim.turn = turn;
     sim.startGame();
     sim.drainEvents();
     sim.applyCommand({ type: CommandType.END_TURN });
+    return sim;
+  }
+
+  it('turns30 lets turn 30 be played', () => {
+    const sim = turns30At(29);
+    expect(sim.gameOver).toBe(false);
+    expect(sim.turn).toBe(30);
+  });
+
+  it('turns30 ends after turn 30 and keeps the counter at 30', () => {
+    const sim = turns30At(30);
     expect(sim.gameOver).toBe(true);
     expect(sim.turn).toBe(30);
   });

@@ -3,7 +3,7 @@
 How computer players behave. Code: `src/game/ai/` (`planner/`, `strategy/`, `situation/`, `patterns/`, `config/`; folder map in its `README.md`). Game rules: [Game.md](Game.md).
 
 Contents: [Turn flow](#turn-flow) · [Situation and stance](#situation-and-stance) · [Strategy and goals](#strategy-and-goals) ·
-[Patterns](#patterns) · [Difficulty](#difficulty) · [Personalities](#personalities) · [Flags](#flags) · [Towers](#towers)
+[Patterns](#patterns) · [Difficulty](#difficulty) · [Personalities](#personalities) · [Skill styles](#skill-styles) · [Flags](#flags) · [Towers](#towers)
 
 ## Turn flow
 
@@ -20,13 +20,13 @@ turn at once.
    (small random jitter breaks ties).
 
 The AI opens a new game with a fixed build order in its first village: upgrade to level 2, sawmill, mine, farm, granary
-(skipping stages the terrain does not allow). Every other own village (for example a captured free one) then gets its sawmill and mine before any other building; only urgent hunger lets a farm or granary jump the queue.
+(skipping stages the terrain does not allow). Every other own village (for example a captured free one) then gets its sawmill and mine before any other building; only urgent hunger lets a farm or granary jump the queue (on the capital's land, any food pressure lets a farm).
 
 ## Situation and stance
 
 | Stance | When |
 |---|---|
-| **defend** | an enemy stands on an own village, or an own village/unit is in danger |
+| **defend** | an enemy stands on an own village, or an empty own village is in danger |
 | **war** | Capture mode, an enemy village is known, 3+ units and own power ≥ enemy power × `warRatio` |
 | **settle** | otherwise: expand, build, claim free villages |
 
@@ -37,11 +37,12 @@ catapults).
 ## Strategy and goals
 
 Goals are re-planned every `planIntervalTurns`; a running goal keeps a head start so the AI does not flip-flop. The
-personality's weights multiply each goal's score.
+personality's economy and army weights multiply those two scores and its score weight adds to army in 30 Turns (its
+defense and naval weights are unused).
 
 | Goal | Effect |
 |---|---|
-| **economy** | slow pace, money reserve 12, economy skill chain (farms, mines, upgrades); dropped once enough production buildings stand (`economyCap`) |
+| **economy** | slow pace, money reserve 12, economy skill chain (farms, mines, upgrades); scored lower once enough sawmills and mines stand (`economyCap`) |
 | **army** | picks a target village (near, weakly held, high level, free villages favoured), musters units, then assaults when own power ≥ enemy power × `assaultRatio` |
 | **defense** | reserve 0, defenders spawned at an empty village, units gather there |
 | **naval** | naval skill chain (Water, Navigation, ports), ships |
@@ -81,7 +82,7 @@ Chosen on the setup screen; independent of personality.
 | One-step safety review | no | no | yes |
 | Plan interval (turns) | 6 | 4 | 2 |
 | Muster factor / assault ratio | 0.6 / 1.8 | 1.0 / 1.3 | 1.5 / 1.0 |
-| Production buildings before economy goal ends | 1 | 2 | 2 |
+| Sawmills and mines before the economy goal loses weight | 1 | 2 | 2 |
 | Bonus money per AI turn (the economy is tight, about 5 per turn) | 0 | 0 | 6 |
 
 ## Personalities
@@ -97,7 +98,7 @@ tribe, different game: goal weights steer economy vs army, the rest tune spawns,
 | Preferred offense units | knight, swordsman, warrior | default priority | catapult, archer, knight | rider, knight, catapult |
 | Money reserve shift | −2 (spends sooner) | 0 | +4 (saves) | −2 |
 | Retreats to heal at | 35% hp | 50% | 60% | 40% |
-| Tech order | Climbing, Smithery, Swordsman, Riding, Knights, ... | default order | Agriculture, Science, Geology, Smithery, Roads, ... | Climbing, Riding, Smithery, Swordsman, Knights, Catapult |
+| Tech order | Forestry, Climbing, Smithery, Swordsman, Riding, Knights, ... | default order | Forestry, Agriculture, Climbing, Science, Geology, ... | Forestry, Climbing, Riding, Smithery, Swordsman, Knights, ... |
 | Trade price (× fair value) | 1.3 | 1.15 | 1.0 | 1.25 |
 
 ## Skill styles
@@ -119,10 +120,13 @@ against ships) still apply. A water-style AI also keeps boarding land units onto
 ## Flags
 
 Independently switchable behaviours (`config/flags.ts`); the benchmark flips them on alternate seats to measure each.
-On by default: military skills early, berserker hold, stunner hunt, squad operations, march (idle units walk toward
-the frontier), finishers, building raids, lookahead, attack plans, trade, army-first upgrades, kill chains,
-network links, towers. Off by default: early farm (the opening builds sawmill and mine first, then farms), multiple special units, unit-composition counters, group siege,
-garrison reserve (all benchmarked without gain or untested).
+On by default: military skills early, berserker hold, stunner hunt, squad operations, stone focus (save for a missing
+mine), march (idle units walk toward the frontier), finishers, building raids, lookahead, attack plans, trade, towers,
+army-first upgrades, kill chains, network links, army floor, local opening, muster phase, early food farm, focused
+assault, food links, skill styles.
+Off by default: early farm (the opening builds sawmill and mine first, then farms), multiple special units,
+unit-composition counters, group siege, garrison reserve, food headroom, recover wounded, opening skill first, empty
+raid, small squads, assault type.
 
 ## Towers
 

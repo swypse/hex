@@ -9,6 +9,9 @@ export const GAME_MODE_NAMES: Record<GameMode, string> = {
   turns30: '30 Turns',
 };
 
+/** Turns played in 30 Turns mode; the game ends when the last one is over. */
+export const TURNS30_LIMIT = 30;
+
 /** Capture-mode turns a game may last before the quick-capture bonus is lost:
  *  `20 + 10 × players`. */
 export function quickCaptureTurnsCount(playerCount: number): number {

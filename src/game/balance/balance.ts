@@ -144,7 +144,7 @@ export function strike(
   if (total <= 0) return { dmg: 0, counter: 0 };
   const dmg = Math.round((attackForce / total) * attack * COMBAT_SCALE);
   const canCounter =
-    ctx.distance <= def.attackDistance && canCounterAttackType(defType) && !(defType === UnitType.STUNNER && ctx.distance > 1) && !isRaging(defType, defHp, def.maxHp);
+    ctx.distance <= def.attackDistance && canCounterAttackType(defType) && !(defType === UnitType.STUNNER && ctx.distance > 1) && !isRaging(attType, attHp, att.maxHp);
   // Same counter multipliers as the real combat formula.
   const counterMult = defType === UnitType.SHIELD ? SHIELD_COUNTER_SCALE : COUNTER_SCALE;
   const counter = canCounter ? Math.round((defenseForce / total) * defense * COMBAT_SCALE * counterMult) : 0;

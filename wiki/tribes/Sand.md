@@ -24,5 +24,6 @@ Sand warrior that stuns with a precise shot. A ranged support unit that takes a 
 
 - **Range 2.** A range-2 target is always stunned.
 - **Range 1.** A range-1 target lets you choose between a regular attack and a stun.
-- **Stun.** A stun deals no damage; the target cannot act this turn (if it has not acted yet) or next turn (if it already has) and provokes no counter-attack.
+- **Stun.** A stun can miss like an attack; it deals no damage; the target cannot act this turn (if it has not acted yet) or next turn (if it already has) and provokes no counter-attack.
+- **Counter.** A stunner only counter-attacks at range 1.
 - **Indicator.** Stunned units show a `stunned` tag on their HP text and cannot counter-attack while dazed.

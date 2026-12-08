@@ -60,11 +60,8 @@ describe('balance measurement: duel model', () => {
     expect(duel(UnitType.CATAPULT, UnitType.SWORDSMAN, () => 1, 100, undefined, { startDist: 1 }).winner).toBe(UnitType.SWORDSMAN);
   });
 
-  it('a raging berserker does not counter-attack', () => {
-    // Shield (def 20) would hurt a 50hp berserker with counters; at <=35% hp the
-    // berserker deals +10 attack and ignores the counter side. Just assert the
-    // duel finishes deterministically and the berserker never wins vs a shield.
-    expect(duel(UnitType.BERSERKER, UnitType.SHIELD).winner).toBe(UnitType.SHIELD);
+  it('a raging berserker takes no counters and so wears a shield down', () => {
+    expect(duel(UnitType.BERSERKER, UnitType.SHIELD).winner).toBe(UnitType.BERSERKER);
   });
 
   it('a stalker first strike doubles its attack', () => {

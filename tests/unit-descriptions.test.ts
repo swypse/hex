@@ -1,6 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import type { Unit } from '../src/game/units/units';
-import { unitHelpLines, unitHelpTitle, unitHelpDescription, unitHelpStats } from '../src/game/units/unit-descriptions';
+import { type Unit, UNIT_TYPES } from '../src/game/units/units';
+import en from '../src/i18n/locales/en';
+import ru from '../src/i18n/locales/ru';
+import { unitHelpLines, unitHelpTitle, unitHelpDescription, unitHelpStats, unitTypeDescription } from '../src/game/units/unit-descriptions';
 import { UnitType } from '@enums';
 
 const ALL_TYPES: UnitType[] = [UnitType.WARRIOR, UnitType.RIDER, UnitType.ARCHER, UnitType.SWORDSMAN, UnitType.SHIELD, UnitType.CATAPULT, UnitType.KNIGHT, UnitType.PIRATE, UnitType.STALKER, UnitType.BUILDER, UnitType.BANNER, UnitType.BERSERKER, UnitType.TRAPPER, UnitType.STORMCALLER, UnitType.STUNNER];
@@ -87,5 +89,24 @@ describe('unit help stat rows', () => {
   it('reports zero upkeep for a pirate', () => {
     const rows = unitHelpStats(unit(UnitType.PIRATE));
     expect(rows.find((r) => r.icon === 'gold-32')!.text).toBe('0 upkeep');
+  });
+});
+describe('unit help texts match the game data', () => {
+  it('has a text for every line in every language', () => {
+    for (const type of ALL_TYPES) {
+      for (const line of [unitTypeDescription(type), ...unitHelpLines(unit(type))]) expect(line, type).not.toMatch(/^help\./);
+    }
+  });
+
+  it('quotes the real move points, attack and hp in the base line', () => {
+    for (const [name, dict] of [['en', en], ['ru', ru]] as const) {
+      for (const type of ALL_TYPES) {
+        const key = type === UnitType.WARRIOR ? 'help.warrior.melee' : `help.${type}.base`;
+        const text = (dict as Record<string, string>)[key]!;
+        const numbers: string[] = text.match(/\d+/g) ?? [];
+        const info = UNIT_TYPES[type];
+        for (const n of [info.movePoints, info.attack, info.maxHp]) expect(numbers, `${name} ${key}: ${text}`).toContain(String(n));
+      }
+    }
   });
 });

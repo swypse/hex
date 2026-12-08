@@ -22,7 +22,7 @@ Forest hunter who sows thorn traps. A solid defender that turns roads and chokep
 |------|--------|---------|-------|----|------------|-----------------------|-------------|
 | 10 | 20 | 8 | 1 | 44 | 6 money + 2 ore | 3 / 3 | 8 |
 
-- **Thorn trap.** Consumes its turn to place a trap on a non-water cell it stands on or is adjacent to (radius 1), provided that cell has no village or building, no other unit and no trap already. Not on ice.
+- **Thorn trap.** Consumes its turn to place a trap on a non-water cell it stands on or is adjacent to (radius 1), provided that cell has no village, no other unit and no trap already (a building is fine). Not on ice.
 - **Cost.** 3 money + 2 ore, paid like other territory actions.
 - **Hidden.** Traps are visible only to the trapper's owner.
 - **Lifetime.** A trap lasts 10 turns and vanishes when triggered.

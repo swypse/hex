@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { type GameMap, type MapTile, type Settlement } from '../src/game/map/map-gen';
-import { attackDamage, attackableTargets, chooseBestAttack, resolveCombat, defenseBonusFor, MISS_CHANCE, missChanceFor, performAttack, performSiege, isEnemySiegeTarget, isFreeSiegeTarget, tradeIsFavorable, canCounterAttack, COMBAT_SCALE, COUNTER_SCALE } from '../src/game/units/combat';
+import { attackDamage, attackableTargets, chooseBestAttack, resolveCombat, defenseBonusFor, MISS_CHANCE, missChanceFor, performAttack, performSiege, isEnemySiegeTarget, isFreeSiegeTarget, tradeIsFavorable, canCounterAttack, counterDamageTo, COMBAT_SCALE, COUNTER_SCALE } from '../src/game/units/combat';
 import type { Player } from '../src/game/players';
 import { TileType } from '../src/game/map/tile-types';
 import { type Unit, UNIT_TYPES, MAX_HP } from '../src/game/units/units';
@@ -783,12 +783,30 @@ describe('special-unit combat hooks', () => {
     expect(counterDamage).toBeGreaterThan(0);
   });
 
-  it('a raging berserker never counter-attacks', () => {
-    const berserker = unitOf('b', UnitType.BERSERKER, 0, 0, 0);
-    berserker.hp = 10; // <= 35% of 50
-    expect(canCounterAttack(berserker)).toBe(false);
-    berserker.hp = 50;
-    expect(canCounterAttack(berserker)).toBe(true);
+  it('a raging berserker takes no counter damage when it attacks', () => {
+    const map = makeMap();
+    const berserker = { ...makeWarrior('b', 0, 0, 0, 20), type: UnitType.BERSERKER };
+    map.tiles[0]!.unit = berserker;
+    const target = map.tiles[1]!;
+    expect(counterDamageTo(map, berserker, target)).toBe(0);
+    const result = performAttack(map, berserker, target, noMiss);
+    expect(result.targetDamage).toBe(0);
+    expect(berserker.hp).toBe(20);
+  });
+
+  it('a berserker above half hp still takes counter damage', () => {
+    const map = makeMap();
+    const berserker = { ...makeWarrior('b', 0, 0, 0, MAX_HP), type: UnitType.BERSERKER };
+    map.tiles[0]!.unit = berserker;
+    expect(performAttack(map, berserker, map.tiles[1]!, noMiss).targetDamage).toBeGreaterThan(0);
+  });
+
+  it('a raging berserker counter-attacks when it is hit', () => {
+    const map = makeMap();
+    const attacker = map.tiles[0]!.unit!;
+    map.tiles[1]!.unit = { ...makeWarrior('b', 1, 1, 0, 25), type: UnitType.BERSERKER };
+    expect(canCounterAttack(map.tiles[1]!.unit)).toBe(true);
+    expect(performAttack(map, attacker, map.tiles[1]!, noMiss).targetDamage).toBeGreaterThan(0);
   });
 
   it('a banner aura raises the attacker damage', () => {

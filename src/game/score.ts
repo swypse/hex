@@ -38,9 +38,9 @@ export function boardScore(map: GameMap, playerIndex: number): number {
   for (const tile of map.tiles) {
     if (isExploredFor(tile, playerIndex)) score += EXPLORED_SCORE;
     if (tile.bridge?.owner === playerIndex) score += BRIDGE_SCORE;
+    if (tile.unit?.owner === playerIndex) score += UNIT_SCORE[tile.unit.type] ?? 0;
     if (tile.ownedBy !== playerIndex) continue;
     if (tile.settlement) score += VILLAGE_SCORE;
-    if (tile.unit) score += UNIT_SCORE[tile.unit.type] ?? 0;
     if (tile.building && tile.building.kind !== BuildingKind.TEMPLE && tile.building.kind !== BuildingKind.FOREST_TEMPLE) score += BUILDING_SCORE;
   }
   return score;
@@ -134,12 +134,12 @@ function boardCounts(map: GameMap, player: Player): PlayerBoardCounts {
       bridges += 1;
       bridgeScore += BRIDGE_SCORE;
     }
-    if (t.ownedBy !== player.index) continue;
-    if (t.settlement) villages += 1;
-    if (t.unit) {
+    if (t.unit?.owner === player.index) {
       units += 1;
       unitScore += UNIT_SCORE[t.unit.type] ?? 0;
     }
+    if (t.ownedBy !== player.index) continue;
+    if (t.settlement) villages += 1;
     if (!t.building) continue;
     if (t.building.kind === BuildingKind.TEMPLE) {
       waterTemples += 1;

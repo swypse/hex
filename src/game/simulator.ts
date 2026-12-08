@@ -28,7 +28,7 @@ import { migrateLegacyResources,payAt } from './economy/stock';
 import { aiUpgradeBonus,buildWall as applyWall,canBuildWall,tileHasUniversity,upgradeVillage,villageUpgradeChoices } from './economy/village';
 import { Environment } from './environment';
 import { type GameEvent } from './events';
-import { captureWinnerIndex,computeWinner,quickCaptureScore,quickCaptureTurnsCount } from './game-mode';
+import { captureWinnerIndex, computeWinner, quickCaptureScore, quickCaptureTurnsCount, TURNS30_LIMIT } from './game-mode';
 import { touchBottle } from './map/bottles';
 import { exploreUnitPath } from './map/explore';
 import { type Axial,hexDistance,hexNeighbors } from './map/hex';
@@ -1606,7 +1606,8 @@ export class Simulator {
   }
 
   private checkEndConditions(): boolean {
-    if (this.mode === GameMode.TURNS30 && this.turn >= 30) {
+    if (this.mode === GameMode.TURNS30 && this.turn > TURNS30_LIMIT) {
+      this.turn = TURNS30_LIMIT;
       awardTempleScores(this.map, this.players);
       awardAchievementScores(this.players);
       this.endGame(computeWinner(this.players, this.map));

@@ -1,4 +1,5 @@
 import { gameController } from '@/controller/game-controller';
+import { clampAiCount, maxAiFor } from '@/game/lobby-limits';
 import { type Tribe, tribeById, TRIBES } from '@/game/tribes';
 import { t } from '@/i18n';
 import { buildJoinLink, consumePendingJoin } from '@/net/join-link';
@@ -228,10 +229,10 @@ export class LobbyScreen implements ScreenController {
       const opts = [2, 3, 4, 5, 6, 7];
       const i = opts.indexOf(this.humans);
       this.humans = opts[(i + dir + opts.length) % opts.length]!;
-      this.aiCount = Math.min(this.aiCount, 8 - this.humans);
+      this.aiCount = clampAiCount(this.aiCount, this.humans);
     } else if (this.focus === 2) {
-      const maxAi = 8 - this.humans;
-      const opts = Array.from({ length: maxAi }, (_, i) => i);
+      const aiChoices = maxAiFor(this.humans) + 1;
+      const opts = Array.from({ length: aiChoices }, (_, i) => i);
       const i = opts.indexOf(this.aiCount);
       this.aiCount = opts[(i + dir + opts.length) % opts.length]!;
     } else if (this.focus === 3) {
@@ -295,7 +296,7 @@ export class LobbyScreen implements ScreenController {
         label: String(n),
         onClick: () => {
           this.humans = n;
-          this.aiCount = Math.min(this.aiCount, 8 - n);
+          this.aiCount = clampAiCount(this.aiCount, n);
           this.render();
         },
       })),
@@ -313,10 +314,10 @@ export class LobbyScreen implements ScreenController {
     const aiLabel = this.groupLabel(t('lobby.ai'), 2);
     aiLabel.position.set(cx, aiHeading);
     this.viewContent.addChild(aiLabel);
-    const maxAi = 8 - this.humans;
-    const aiOpts = Array.from({ length: maxAi }, (_, i) => i);
+    const aiChoices = maxAiFor(this.humans) + 1;
+    const aiOpts = Array.from({ length: aiChoices }, (_, i) => i);
     const aiGroup = new ButtonGroup({
-      items: Array.from({ length: maxAi }, (_, i) => i).map((n) => ({
+      items: aiOpts.map((n) => ({
         label: String(n),
         onClick: () => {
           this.aiCount = n;
