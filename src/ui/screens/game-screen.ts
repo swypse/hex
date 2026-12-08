@@ -16,7 +16,6 @@ import { HudResourcePanel } from '../hud/hud-resource-panel';
 import { HudSelected } from '../hud/hud-selected';
 import { HudAchievements } from '../hud/hud-achievements';
 import { HudHelp } from '../hud/hud-help';
-import { HudVersion } from '../hud/hud-version';
 import { HudTrade } from '../hud/hud-trade';
 import { HudContextMenu } from '../hud/hud-context-menu';
 import { HudToolbar } from '../hud/hud-toolbar';
@@ -175,7 +174,6 @@ export class GameScreen implements ScreenController {
       new HudToolbar(),
       new HudContextMenu(),
       new HudPerf(),
-      new HudVersion(),
     ];
     for (const w of gameWidgets) w.mount(host, content);
     const hudLoading = new HudLoading();

@@ -6,7 +6,7 @@ Add a line under *Unreleased* with every player-visible change. `npm version pat
 
 ### Added
 - itch.io build: no multiplayer, accounts or cheat codes
-- Build version on the start screen, in About and on the game screen
+- Build version on the start screen and in About
 - Builder can build a university
 - "Exit to main menu" button in the tutorial
 - The tutorial highlights the Capture button
