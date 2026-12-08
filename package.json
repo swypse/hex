@@ -6,6 +6,8 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "preversion": "node tools/releaseChangelog.mjs --check",
+    "version": "node tools/releaseChangelog.mjs && git add CHANGELOG.md",
     "build:itch": "vite build --mode itch --outDir dist-itch && node tools/zipItch.mjs",
     "preview": "vite preview",
     "test": "vitest run",

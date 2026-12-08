@@ -1,10 +1,11 @@
-// Packs dist-itch/ into hex-terra-itch.zip (index.html at the zip root) for the itch.io upload.
+// Packs dist-itch/ into hex-terra-itch-<version>.zip (index.html at the zip root) for the itch.io upload.
 import { execFileSync } from 'node:child_process';
-import { existsSync, rmSync } from 'node:fs';
+import { existsSync, readFileSync, rmSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 const dir = resolve('dist-itch');
-const zip = resolve('hex-terra-itch.zip');
+const { version } = JSON.parse(readFileSync(resolve('package.json'), 'utf8'));
+const zip = resolve(`hex-terra-itch-${version}.zip`);
 if (!existsSync(resolve(dir, 'index.html'))) throw new Error('dist-itch/index.html is missing: run the itch build first');
 
 // Files that only matter for the GitHub Pages site.

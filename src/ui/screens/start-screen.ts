@@ -40,6 +40,7 @@ import { ensureCanvasResource } from '../../gfx/image-texture';
 import { useAuthStore } from '../../auth/auth-store';
 import { AiDifficulty, AuthStatus, AuthStep, ButtonStyle, FontSize, Language, Screen, StartModal } from '@enums';
 import { AuthBar } from '../auth-bar';
+import { APP_VERSION_LABEL } from '../../util/app-version';
 import { MULTIPLAYER_ENABLED } from '../../util/build-flags';
 import { AuthDialog } from '../overlays/auth-dialog';
 import { clamp } from '../../util/math';
@@ -168,6 +169,7 @@ export class StartScreen implements ScreenController {
   private title: Container | null = null;
   private tilt: TiltLogo | null = null;
   private hints: KeyHints | null = null;
+  private versionLabel: Container | null = null;
   private divider: Graphics | null = null;
   private stars: MenuStars | null = null;
   private buttons: Button[] = [];
@@ -257,6 +259,9 @@ export class StartScreen implements ScreenController {
       this.root.addChild(this.authBar);
     }
     this.root.addChild(this.hints);
+    this.versionLabel = makeLabel(APP_VERSION_LABEL, { fontSize: FontSize.VERY_SMALL, fill: 0xffffff });
+    this.versionLabel.alpha = 0.6;
+    this.root.addChild(this.versionLabel);
     const column = this.scroll?.content ?? this.root;
     column.addChild(this.title, ...this.buttons, this.divider, this.settingsBtn, this.aboutBtn);
 
@@ -358,6 +363,7 @@ export class StartScreen implements ScreenController {
     this.settingsBtn?.position.set(colX, glyphTop + footerTop);
     this.aboutBtn?.position.set(colX + (this.settingsBtn?.width ?? 0) + 20, glyphTop + footerTop);
     if (this.hints) placeKeyHints(this.hints, w, h);
+    this.versionLabel?.position.set(w - this.versionLabel.width - 8, h - this.versionLabel.height - 6);
     if (this.authBar) this.authBar.position.set(w - this.authBar.width - 16, 14);
     this.paintGradient();
     this.scroll?.resize();
@@ -387,7 +393,7 @@ export class StartScreen implements ScreenController {
       return;
     }
     const opts = kind === StartModal.ABOUT
-      ? { title: t('start.aboutTitle'), lines: [`${t('start.aboutText')} ${t(MULTIPLAYER_ENABLED ? 'start.aboutPlayMulti' : 'start.aboutPlaySolo')}`, t('start.author', { name: 'swypse (swypse@gmail.com)' })] }
+      ? { title: t('start.aboutTitle'), lines: [`${t('start.aboutText')} ${t(MULTIPLAYER_ENABLED ? 'start.aboutPlayMulti' : 'start.aboutPlaySolo')}`, t('start.author', { name: 'swypse (swypse@gmail.com)' }), APP_VERSION_LABEL] }
       : { title: t('settings.title'), lines: [] };
     const modal = new Modal({ app: this.host.app, ...opts, onClose: () => this.closeModal() });
     modal.mount(this.root!);
@@ -422,6 +428,7 @@ export class StartScreen implements ScreenController {
     this.title = null;
     this.tilt = null;
     this.hints = null;
+    this.versionLabel = null;
     this.divider = null;
     this.buttons = [];
     this.gated = [];

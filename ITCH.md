@@ -11,7 +11,7 @@ Sources: itch.io docs ([HTML5](https://itch.io/docs/creators/html5), [payments](
 
 ## How the itch build works
 
-`npm run build:itch` builds `dist-itch/` with `vite build --mode itch` and packs it into `hex-terra-itch.zip` (`index.html` at the zip root, 74 files, ~4.7 MB; itch limits: 1000 files, 500 MB, 240-char paths).
+`npm run build:itch` builds `dist-itch/` with `vite build --mode itch` and packs it into `hex-terra-itch-<version>.zip` (`index.html` at the zip root, 74 files, ~4.7 MB; itch limits: 1000 files, 500 MB, 240-char paths).
 
 What the itch mode changes:
 - `base: './'`: relative asset URLs, so the game works from any itch iframe URL (`vite.config.ts`).
@@ -22,6 +22,16 @@ What the itch mode changes:
   - the menu buttons are no longer blocked while waiting for the auth server (a plain singleplayer game works offline).
 
 Also done for itch (it affects every build): `src/storage/storage-service.ts` falls back to in-memory storage when the browser blocks `localStorage` in the itch iframe (third-party cookies off, Safari/iPad). Settings and saves then last until reload instead of throwing.
+
+## Releasing a version
+
+The game shows `v<version> · <commit> · itch|web|dev` (start screen, About, game screen); `+` after the commit means it was built with uncommitted changes.
+
+1. Describe the changes under *Unreleased* in `CHANGELOG.md`.
+2. Commit everything (`npm version` needs a clean tree).
+3. `npm version patch|minor|major`: bumps `package.json`, stamps the changelog, commits and tags.
+4. `git push --follow-tags` (deploys GitHub Pages).
+5. `npm run build:itch` and upload `hex-terra-itch-<version>.zip`; paste the changelog section into an itch devlog.
 
 ## Still to do
 
@@ -37,7 +47,7 @@ Also done for itch (it affects every build): `src/storage/storage-service.ts` fa
 - The relay URL string stays in the bundle but is never used in the itch build.
 
 ## itch page setup (no code)
-- Create the project with *Kind of project* = **HTML**; upload `hex-terra-itch.zip` and tick "This file will be played in the browser".
+- Create the project with *Kind of project* = **HTML**; upload `hex-terra-itch-<version>.zip` and tick "This file will be played in the browser".
 - Embed: viewport size (e.g. 1280x720) or click-to-launch fullscreen. Tick "Mobile friendly" only if tested.
 - Pricing: **No payments**.
 - Cover image and 3-5 screenshots (the docs give no exact sizes; 630x500 is the commonly used cover size, *unverified*). Genre *Strategy*, tags (turn-based, hex, 4X, strategy). Do not add tags that repeat a metadata field (e.g. singleplayer/multiplayer), synonyms, or the game or author name.
