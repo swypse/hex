@@ -31,7 +31,6 @@ export const STEP_ORDER: TutorialStepId[] = [
   TutorialStepId.BUILD_MINE,
   TutorialStepId.SPAWN_ARCHER,
   TutorialStepId.ATTACK_ENEMY,
-  TutorialStepId.UPGRADE_VILLAGE3,
   TutorialStepId.OPEN_WATER_NAVIGATION,
   TutorialStepId.BUILD_PORT,
   TutorialStepId.BOARD_SHIP,
@@ -40,6 +39,9 @@ export const STEP_ORDER: TutorialStepId[] = [
   TutorialStepId.COLLECT_BONUS,
   TutorialStepId.APPROACH_FREE_VILLAGE,
   TutorialStepId.CAPTURE_FREE_VILLAGE,
+  TutorialStepId.ROADS_INFO,
+  TutorialStepId.OPEN_ROADS,
+  TutorialStepId.BUILD_ROAD,
   TutorialStepId.OPEN_AGRICULTURE,
   TutorialStepId.BUILD_FARM,
   TutorialStepId.WINTER,
@@ -79,7 +81,7 @@ export const STEP_CONFIG: Record<TutorialStepId, TutorialStepDef> = {
   upgradeVillage: {
     id: TutorialStepId.UPGRADE_VILLAGE,
     heading: 'Upgrade your village',
-    text: 'Select your village and press the pulsing Upgrade button. Higher levels give more income, territory and unit capacity.',
+    text: 'Select your village and press the pulsing Upgrade button. Higher levels give more income, territory, building slots and unit capacity. Your villages bring money at the end of each turn.',
     markers: [CAPITAL],
     highlightSkills: [],
     highlightEndTurn: false,
@@ -178,18 +180,6 @@ export const STEP_CONFIG: Record<TutorialStepId, TutorialStepDef> = {
     dialog: false,
     buttonLabel: '',
   },
-  upgradeVillage3: {
-    id: TutorialStepId.UPGRADE_VILLAGE3,
-    heading: 'Upgrade your village again',
-    text: 'Your village has no room for more buildings. Upgrade it again to make room for a port.',
-    markers: [CAPITAL],
-    highlightSkills: [],
-    highlightEndTurn: false,
-    pulseSkillsButton: false,
-    toolbarKey: 'upgrade',
-    dialog: false,
-    buttonLabel: '',
-  },
   openWaterNavigation: {
     id: TutorialStepId.OPEN_WATER_NAVIGATION,
     heading: 'Open the Water and Navigation skills',
@@ -278,6 +268,40 @@ export const STEP_CONFIG: Record<TutorialStepId, TutorialStepDef> = {
     highlightEndTurn: false,
     toolbarKey: 'capture',
     pulseSkillsButton: false,
+    dialog: false,
+    buttonLabel: '',
+  },
+  roadsInfo: {
+    id: TutorialStepId.ROADS_INFO,
+    heading: 'Why build roads',
+    text: "Wood, stone, ore and food are kept in villages, not in one common store. Villages joined by roads form a network: they share all these resources, so one village can build with what another produced, and its farms can feed the others' units. A connected village also earns +1 money, and your units move farther along roads. Each road tile costs 1 money of upkeep per turn.",
+    markers: [],
+    highlightSkills: [],
+    highlightEndTurn: false,
+    pulseSkillsButton: false,
+    dialog: true,
+    buttonLabel: 'Continue',
+  },
+  openRoads: {
+    id: TutorialStepId.OPEN_ROADS,
+    heading: 'Research Roads',
+    text: 'Open the skill tree (the pulsing button) and research Roads.',
+    markers: [],
+    highlightSkills: [SkillId.ROADS],
+    highlightEndTurn: false,
+    pulseSkillsButton: true,
+    dialog: false,
+    buttonLabel: '',
+  },
+  buildRoad: {
+    id: TutorialStepId.BUILD_ROAD,
+    heading: 'Connect your villages',
+    text: 'Select the highlighted tile and press the pulsing Build road button. Keep building until your new village is connected to the capital.',
+    markers: [],
+    highlightSkills: [],
+    highlightEndTurn: false,
+    pulseSkillsButton: false,
+    toolbarKey: 'road',
     dialog: false,
     buttonLabel: '',
   },
@@ -378,6 +402,7 @@ export function skillPulseStep(step: TutorialStepId | null): boolean {
   return step === TutorialStepId.OPEN_FORESTRY
     || step === TutorialStepId.OPEN_CLIMBING_SMITHERY
     || step === TutorialStepId.OPEN_WATER_NAVIGATION
+    || step === TutorialStepId.OPEN_ROADS
     || step === TutorialStepId.OPEN_AGRICULTURE;
 }
 

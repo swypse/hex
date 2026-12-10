@@ -4,8 +4,6 @@ export enum ButtonStyle {
   SOLID = 'solid',
   /** Bare label: no background or shadow; the text stays white in every state. */
   TEXT = 'text',
-  /** Main-menu row: left-aligned label on a transparent row; the active row gets a highlight, an accent bar and a nudge right. */
-  MENU = 'menu',
   /** Popup footer, primary action: flat accent-filled rounded button, no shadow. */
   POPUP = 'popup',
   /** Popup footer, secondary action: flat outlined rounded button, no shadow. */

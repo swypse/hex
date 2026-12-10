@@ -34,7 +34,7 @@
     "relay:deploy": "wrangler deploy -c worker/wrangler.jsonc"
   },
   "dependencies": {
-    "pixi.js": "^8.21.0",
+    "pixi.js": "^8.23.0",
     "ws": "^8.18.0",
     "zustand": "^5.0.15"
   },

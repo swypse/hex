@@ -10,6 +10,8 @@ import { makeUnit } from '../game/units/units';
 import { isDialogStep, STEP_ORDER } from '../game/tutorial/tutorial-steps';
 import { canBuildFarm, canBuildGranary } from '../game/economy/buildings';
 import { addStock, readStock } from '../game/economy/stock';
+import { isVillageRoadConnected } from '../game/economy/roads';
+import { nextRoadTile } from '../game/tutorial/next-road-tile';
 import {
   TUTORIAL_CAPITAL, TUTORIAL_ENEMY_PLAYER, TUTORIAL_ARCHER_ENEMY_PREFERRED,
   TUTORIAL_SHIP_ENEMY_PREFERRED, TUTORIAL_ENEMY_SHIP_ID, TUTORIAL_ENEMY_WARRIOR_ID,
@@ -26,6 +28,8 @@ export interface TutorialHost {
 
 /** Money and capital materials the food steps top up to, so the player can always afford them. */
 const FOOD_STEP_FUNDS = { money: 120, wood: 20, stone: 20 } as const;
+/** The same for the road steps: enough materials for a road of several tiles. */
+const ROAD_STEP_FUNDS = { money: 120, wood: 40, stone: 20 } as const;
 
 export class TutorialDirector {
   private stepIndex = 0;
@@ -89,6 +93,7 @@ export class TutorialDirector {
     else if (step === TutorialStepId.ATTACK_ENEMY_SHIP) this.placeEnemyShip();
     else if (step === TutorialStepId.COLLECT_BONUS) this.placeTutorialBonus();
     else if (step === TutorialStepId.APPROACH_FREE_VILLAGE) this.placeFreeVillage();
+    else if (step === TutorialStepId.OPEN_ROADS || step === TutorialStepId.BUILD_ROAD) this.ensureFunds(ROAD_STEP_FUNDS);
     else if (step === TutorialStepId.OPEN_AGRICULTURE) this.ensureFunds();
     else if (step === TutorialStepId.WINTER) this.changeSeason(Season.WINTER);
     else if (step === TutorialStepId.BUILD_GRANARY) this.startSpring();
@@ -108,7 +113,7 @@ export class TutorialDirector {
       }
       case TutorialStepId.UPGRADE_VILLAGE: {
         const cap = tileAt(sim.map, TUTORIAL_CAPITAL.q, TUTORIAL_CAPITAL.r);
-        return (cap?.settlement?.level ?? 0) >= 2;
+        return (cap?.settlement?.level ?? 0) >= 3;
       }
       case TutorialStepId.OPEN_FORESTRY:
         return hasSkill(human, SkillId.FORESTRY);
@@ -131,10 +136,6 @@ export class TutorialDirector {
         );
       case TutorialStepId.ATTACK_ENEMY:
         return !sim.map.tiles.some((t) => t.unit?.owner === TUTORIAL_ENEMY_PLAYER);
-      case TutorialStepId.UPGRADE_VILLAGE3: {
-        const cap = tileAt(sim.map, TUTORIAL_CAPITAL.q, TUTORIAL_CAPITAL.r);
-        return (cap?.settlement?.level ?? 0) >= 3;
-      }
       case TutorialStepId.OPEN_WATER_NAVIGATION:
         return hasSkill(human, SkillId.WATER) && hasSkill(human, SkillId.NAVIGATION);
       case TutorialStepId.BUILD_PORT:
@@ -162,6 +163,12 @@ export class TutorialDirector {
         if (!this.freeVillageSet) return false;
         const v = tileAt(sim.map, this.freeVillageQ, this.freeVillageR);
         return v?.settlement?.owner === TUTORIAL_HUMAN;
+      }
+      case TutorialStepId.OPEN_ROADS:
+        return hasSkill(human, SkillId.ROADS);
+      case TutorialStepId.BUILD_ROAD: {
+        const v = tileAt(sim.map, this.freeVillageQ, this.freeVillageR);
+        return !this.freeVillageSet || (v !== undefined && isVillageRoadConnected(sim.map, v));
       }
       case TutorialStepId.OPEN_AGRICULTURE:
         return hasSkill(human, SkillId.AGRICULTURE) && hasSkill(human, SkillId.GRANARY);
@@ -239,6 +246,10 @@ export class TutorialDirector {
         .sort((a, b) => Number(!!a.unit) - Number(!!b.unit) || hexDistance(a, TUTORIAL_CAPITAL) - hexDistance(b, TUTORIAL_CAPITAL))[0];
       return spot ? [{ q: spot.q, r: spot.r }] : [];
     }
+    if (step === TutorialStepId.BUILD_ROAD && this.freeVillageSet) {
+      const next = nextRoadTile(sim.map, human, { q: this.freeVillageQ, r: this.freeVillageR });
+      return next ? [next] : [];
+    }
     if (step === TutorialStepId.EXTINGUISH_FIRE) return sim.map.tiles.filter((t) => t.fire).map((t) => ({ q: t.q, r: t.r }));
     return [];
   }
@@ -248,16 +259,16 @@ export class TutorialDirector {
   }
 
   /** Tops up the player's money and the capital's materials for the food buildings. */
-  private ensureFunds(): void {
+  private ensureFunds(funds: { money: number; wood: number; stone: number } = FOOD_STEP_FUNDS): void {
     const sim = this.host.sim();
     const human = sim?.players[TUTORIAL_HUMAN];
     const capital = sim && tileAt(sim.map, TUTORIAL_CAPITAL.q, TUTORIAL_CAPITAL.r);
     if (!human || !capital?.settlement) return;
-    human.resources.money = Math.max(human.resources.money, FOOD_STEP_FUNDS.money);
+    human.resources.money = Math.max(human.resources.money, funds.money);
     const stock = readStock(capital);
     addStock(capital, {
-      wood: Math.max(0, FOOD_STEP_FUNDS.wood - stock.wood),
-      stone: Math.max(0, FOOD_STEP_FUNDS.stone - stock.stone),
+      wood: Math.max(0, funds.wood - stock.wood),
+      stone: Math.max(0, funds.stone - stock.stone),
     });
   }
 

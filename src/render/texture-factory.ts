@@ -1,3 +1,4 @@
+import { destroyingDrawn } from '../gfx/suppress-pixi-warnings';
 import {
   Application, BlurFilter, ColorMatrixFilter, Container, FillGradient, Graphics, Rectangle, Sprite, Texture
 } from 'pixi.js';
@@ -777,19 +778,6 @@ export function adoptTerrainTextures(live: TextureSet, terrain: TerrainTextures)
   return [...superseded].filter((t) => !fresh.has(t));
 }
 
-export function suppressPixiWarnings(fn: () => void, subset: string): void {
-  const original = console.warn;
-  console.warn = (...args: unknown[]): void => {
-    if (args.some((a) => typeof a === 'string' && a.includes(subset))) return;
-    original(...args);
-  };
-  try {
-    fn();
-  } finally {
-    console.warn = original;
-  }
-}
-
 /** Releases the GPU/canvas memory of every texture baked by a TextureSet's
  *  village-build services (each village upgrade / owner switch creates new
  *  baked composites; the old ones must be destroyed once the set is discarded,
@@ -798,11 +786,11 @@ export function destroyTextureSet(textures: TextureSet, opts: { contextLost?: bo
   // After a GL context loss the baked textures' GPU data is already gone; the
   // JS objects are simply dropped instead of being destroyed through Pixi.
   if (!opts.contextLost) {
-    suppressPixiWarnings(() => {
+    destroyingDrawn(() => {
       for (const tex of textures.ownedTextures ?? []) {
         if (!tex.destroyed) tex.destroy(true);
       }
-    }, 'was destroyed while still bound to a shader');
+    });
   }
   textures.ownedTextures = [];
   if (textures.glowFor instanceof LazyGlowMap) textures.glowFor.dispose();

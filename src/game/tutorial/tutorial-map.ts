@@ -2,7 +2,9 @@ import { allTiles, axialKey, hexDistance } from '../map/hex';
 import { Biome } from '../map/biomes';
 import { type GameMap, type MapTile } from '../map/map-gen';
 import { TileType } from '../map/tile-types';
+import { TUTORIAL_SCENERY } from './tutorial-scenery';
 import { claimTileForVillage } from '../economy/claim';
+import { upgradeVillage } from '../economy/village';
 import { t } from '../../i18n';
 import { type Player } from '../players';
 import { EMPTY_STATS } from '../score';
@@ -69,11 +71,6 @@ export function buildTutorialMap(): GameMap {
     spawnVillage: { q: TUTORIAL_CAPITAL.q, r: TUTORIAL_CAPITAL.r },
   });
 
-  // Sawmill tile: land at (0,1) next to a forest at (-1,1).
-  tileMap.get(axialKey({ q: -1, r: 1 }))!.terrain = TileType.GrasslandForest;
-  // Mine tile: mountain at (2,-2) (claim radius 2 once upgraded).
-  tileMap.get(axialKey({ q: 2, r: -2 }))!.terrain = TileType.GrasslandMountain;
-
   // East sea: water right next to the capital, open water stretching east.
   for (const w of TUTORIAL_WATER_TILES) {
     const tile = tileMap.get(axialKey(w));
@@ -83,24 +80,22 @@ export function buildTutorialMap(): GameMap {
     }
   }
 
-  // Cosmetic terrain variety on outer tiles, away from every tile the
-  // tutorial uses: movement, buildings, the sea, and the scripted enemies.
-  const variety: { q: number; r: number; terrain: TileType }[] = [
-    { q: 0, r: 3, terrain: TileType.DesertLand },
-    { q: 1, r: 2, terrain: TileType.TaigaLand },
-    { q: -3, r: 1, terrain: TileType.RainforestLand },
-    { q: -1, r: 3, terrain: TileType.RainforestForest },
-    { q: -3, r: 0, terrain: TileType.DesertMountain },
-  ];
-  for (const v of variety) {
-    const tile = tileMap.get(axialKey(v));
-    if (tile) tile.terrain = v.terrain;
+  // Terrain after the sea: the sawmill's forest at (-1,1), the mine's mountain at (2,-2), the rest is scenery.
+  for (const s of TUTORIAL_SCENERY) {
+    for (const [q, r] of s.cells) {
+      const tile = tileMap.get(axialKey({ q, r }))!;
+      tile.terrain = s.terrain;
+      tile.biome = s.biome;
+    }
   }
 
   // Level-1 claim (radius 1) exactly like generateMap does.
   for (const t of tileMap.values()) {
     if (hexDistance(t, TUTORIAL_CAPITAL) <= 1) claimTileForVillage(t, capital);
   }
+
+  // Starts at level 2: the one upgrade the tutorial teaches then makes room for the port.
+  upgradeVillage({ radius: TUTORIAL_RADIUS, tiles, spawns: [] }, capital);
 
   const spawns = [
     { start: { ...TUTORIAL_CAPITAL }, free: { q: 3, r: 0 } },

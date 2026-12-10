@@ -39,6 +39,8 @@ export interface TribeOptionExtras {
   nameSize?: FontSize;
   /** Reserve and show a "Games: N" line under the stars. */
   showGames?: boolean;
+  /** No star row and no room for it (`setStars(null)` alone keeps the room). */
+  hideStars?: boolean;
   /** The selected name is full white, the others dimmed. */
   plainSelection?: boolean;
 }
@@ -252,7 +254,7 @@ export function makeTribeOption(
     }
   };
   setStars(stars);
-  const starsHeight = extras.starSize ? starSize + 4 : TRIBE_STARS_HEIGHT;
+  const starsHeight = extras.hideStars ? 0 : extras.starSize ? starSize + 4 : TRIBE_STARS_HEIGHT;
   let gamesLabel: BitmapText | null = null;
   if (extras.showGames) {
     gamesLabel = makeLabel('', { fontSize: FontSize.VERY_SMALL, fill: 0xcccccc });

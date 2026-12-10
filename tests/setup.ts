@@ -20,4 +20,3 @@ const TEST_FONT_CHARS =
   '\u2212\u2713';
 
 BitmapFont.install({ name: 'Roboto Regular', style: { fontSize: FontSize.NORMAL, fill: 0xffffff }, chars: TEST_FONT_CHARS });
-BitmapFont.install({ name: 'Roboto Black', style: { fontSize: FontSize.NORMAL, fill: 0xffffff }, chars: TEST_FONT_CHARS });

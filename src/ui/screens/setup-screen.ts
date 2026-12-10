@@ -3,7 +3,6 @@ import { type Tribe, tribeById, TRIBES } from '@/game/tribes';
 import { t } from '@/i18n';
 import { loadSettings } from '@/storage/settings';
 import { useGameStore } from '@/store/game-store';
-import { mixColor } from '@/util';
 import { AiDifficulty, ButtonStyle, FontSize, GameMode, Screen, TextStyle } from '@enums';
 import { BitmapText, Container, Graphics } from 'pixi.js';
 import { type ScreenController, type UIHost } from '../host';
@@ -16,12 +15,12 @@ import { makeStyledLabel } from '../../gfx/text-styles';
 import { BLOCK_GAP, TITLE_TO_CONTENT } from '../kit/screen-layout';
 import { THEME } from '../../gfx/theme';
 import { TRIBE_GAP, tribeSlots } from '../kit/tribe-layout';
+import { MULTIPLAYER_ENABLED } from '../../util/build-flags';
 import { makeTribeOption, type TribeOption } from '../kit/tribe-option';
 import { useResultsStore } from '../../results/results-store';
 import { markDirty } from '../../gfx/render-gate';
 import { isTouchDevice } from '../kit/touch';
 import { ScreenScroll } from '../kit/vertical-scroll';
-import { BG_FADE_MS } from './tribe-bg-shader';
 import { quickCaptureTurnsCount } from '../../game/game-mode';
 import { clamp } from '../../util/math';
 
@@ -52,12 +51,11 @@ const HINT_TOP = 12;
 const GRID_ROW_PAD = 20;
 /** Vertical margin above and below the tribe icons block. */
 const GRID_MARGIN_Y = 24;
-const GRID_OPTION_EXTRAS = { starSize: 20, showGames: true, nameSize: FontSize.NORMAL, plainSelection: true } as const;
+/** Stars and games come from the server's results: builds without it (itch.io) show neither. */
+const GRID_OPTION_EXTRAS = { starSize: 20, showGames: MULTIPLAYER_ENABLED, hideStars: !MULTIPLAYER_ENABLED, nameSize: FontSize.NORMAL, plainSelection: true } as const;
 // Vertical gap between the tribe grid and the description below it.
 const DESC_GAP = 20;
 
-/** Height of the solid tribe-colour strip along the top of the screen. */
-const TOP_BAR_H = 20;
 
 export class SetupScreen implements ScreenController {
   private root: Container | null = null;
@@ -82,9 +80,6 @@ export class SetupScreen implements ScreenController {
   private backBtn: Button | null = null;
   private hints: KeyHints | null = null;
   private stars: MenuStars | null = null;
-  private bg: Graphics | null = null;
-  private bgTweenRemove: (() => void) | null = null;
-  private bgColor: number | null = null;
 
   mount(host: UIHost): void {
     this.host = host;
@@ -92,7 +87,6 @@ export class SetupScreen implements ScreenController {
     host.screenLayer.addChild(this.root);
     this.scroll = new ScreenScroll(host.app, this.root);
 
-    this.paintBackground();
     // Stars sit above the gradient (child 0) and below the scroll pad and content.
     this.stars = new MenuStars(host.app, this.root, 1);
 
@@ -117,7 +111,7 @@ export class SetupScreen implements ScreenController {
         },
         tr.id === this.tribe,
         tr.color,
-        useResultsStore.getState().starsFor(tr.id, useGameStore.getState().mode) ?? 0,
+        MULTIPLAYER_ENABLED ? (useResultsStore.getState().starsFor(tr.id, useGameStore.getState().mode) ?? 0) : null,
         GRID_OPTION_EXTRAS,
       );
       opt.setGames(useResultsStore.getState().gamesFor(tr.id, useGameStore.getState().mode));
@@ -202,9 +196,6 @@ export class SetupScreen implements ScreenController {
 
   private onResize = (): void => {
     this.layout();
-    // Re-fill the background rect to the new screen size (the shader's vUV
-    // gradient adapts automatically).
-    this.paintBackground();
   };
 
   private back(): void {
@@ -238,51 +229,6 @@ export class SetupScreen implements ScreenController {
   private setTribe(id: Tribe): void {
     if (id === this.tribe) return;
     this.tribe = id;
-    const color = tribeById(id)?.color ?? THEME.bg;
-    if (color !== this.bgColor) this.changeBackground(color);
-  }
-
-  /** First background paint: no transition, just draw the current tribe strip. */
-  private paintBackground(): void {
-    const host = this.host;
-    if (!host) return;
-    const color = tribeById(this.tribe)?.color ?? THEME.bg;
-    this.bgColor = color;
-    const bg = this.bg ?? new Graphics();
-    bg.eventMode = 'none';
-    if (!this.bg) {
-      this.bg = bg;
-      // Insert behind the scroll pad/content (mount adds it after ScreenScroll).
-      this.root!.addChildAt(bg, 0);
-    }
-    this.drawBar(color);
-  }
-
-  private drawBar(color: number): void {
-    const w = this.host?.app.screen.width ?? 0;
-    this.bg?.clear().rect(0, 0, w, TOP_BAR_H).fill(color);
-  }
-
-  /** Cross-fades the top strip from the current colour to `color` over `BG_FADE_MS`,
-   *  driven on the app ticker so the render gate keeps drawing frames meanwhile. */
-  private changeBackground(color: number): void {
-    const host = this.host;
-    if (!host || !this.bg) return;
-    if (this.bgTweenRemove) this.bgTweenRemove();
-    const from = this.bgColor ?? color;
-    const start = performance.now();
-    const ticker = host.app.ticker;
-    const fn = (): void => {
-      const t = Math.min(1, (performance.now() - start) / BG_FADE_MS);
-      this.bgColor = mixColor(from, color, t);
-      this.drawBar(this.bgColor);
-      if (t >= 1) {
-        this.bgTweenRemove = null;
-        ticker.remove(fn);
-      }
-    };
-    ticker.add(fn);
-    this.bgTweenRemove = () => ticker.remove(fn);
   }
 
   private cycleMode(dir: number): void {
@@ -293,6 +239,7 @@ export class SetupScreen implements ScreenController {
 
   /** Stars and games of every tribe in the selected mode. */
   private refreshTribeStats(): void {
+    if (!MULTIPLAYER_ENABLED) return;
     const results = useResultsStore.getState();
     const mode = useGameStore.getState().mode;
     TRIBES.forEach((tr, i) => {
@@ -389,7 +336,7 @@ export class SetupScreen implements ScreenController {
     this.layoutContent();
     if (this.hints) {
       const { width, height } = this.host.app.screen;
-      placeKeyHints(this.hints, width, height);
+      placeKeyHints(this.hints, height);
       this.hints.x = (width - this.hints.width) / 2;
     }
     this.scroll?.resize();
@@ -413,7 +360,7 @@ export class SetupScreen implements ScreenController {
     const optionDrop = 34 + labelH;
     const rowStep = optionDrop + RADIUS + GRID_ROW_PAD;
     const gap = w < SMALL_SCREEN_WIDTH ? SMALL_GRID_GAP : GRID_GAP;
-    const grid = tribeSlots(this.tribeItems.length, gap, GRID_COLUMNS, rowStep, true);
+    const grid = tribeSlots(this.tribeItems.length, gap, GRID_COLUMNS, rowStep);
     const buttonH = this.enemyGroup?.buttonHeight ?? 36;
     const startH = this.startBtn?.height ?? 0;
     const backH = this.backBtn?.boxHeight ?? 0;
@@ -459,8 +406,6 @@ export class SetupScreen implements ScreenController {
     this.unsubResults = null;
     window.removeEventListener('keydown', this.onKeyDown);
     window.removeEventListener('resize', this.onResize);
-    if (this.bgTweenRemove) this.bgTweenRemove();
-    this.bgTweenRemove = null;
     this.stars?.destroy();
     this.stars = null;
     this.scroll?.destroy();
@@ -481,6 +426,5 @@ export class SetupScreen implements ScreenController {
     this.startBtn = null;
     this.backBtn = null;
     this.hints = null;
-    this.bg = null;
   }
 }

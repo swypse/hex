@@ -1,3 +1,4 @@
+import type { Tribe, UnitType } from '@enums';
 import { type Player } from '@/game/players';
 import { type Selection } from '@/game/units/selection';
 import { type GameStateSnapshot } from '@/game/state';
@@ -37,7 +38,8 @@ export type OverlayState =
   | { kind: OverlayKind.VETERAN_BONUS; unitId: string }
   | { kind: OverlayKind.VILLAGE_UPGRADE; q: number; r: number }
   | { kind: OverlayKind.TRADE }
-  | { kind: OverlayKind.HELP }
+  /** `unit` opens the Units tab at that tribe's entry for the type. */
+  | { kind: OverlayKind.HELP; unit?: { tribe: Tribe; type: UnitType } }
   | { kind: OverlayKind.TRADE_PROPOSAL }
   | { kind: OverlayKind.WATCHING_PROMPT };
 

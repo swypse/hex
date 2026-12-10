@@ -88,7 +88,6 @@ export class AchievementsDialog {
       const score = makeLabel(`+${a.points}`, {
         fontSize: FontSize.SMALL,
         fill: opened.has(a.id) ? 0xffd700 : 0x777777,
-        fontWeight: '700',
       });
       score.anchor.set(1, 0.5);
       score.position.set(listW, rowH / 2);
@@ -140,7 +139,6 @@ export class AchievementsDialog {
     const score = makeLabel(t('ach.scoreLine', { points: a.points }), {
       fontSize: FontSize.SMALL,
       fill: 0xffd700,
-      fontWeight: '700',
       wordWrap: true,
       wordWrapWidth: cw,
     });

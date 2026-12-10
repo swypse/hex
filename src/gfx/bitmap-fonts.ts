@@ -1,57 +1,51 @@
-import { Assets, BitmapFontManager, type BitmapFont, type TextStyleFontWeight } from 'pixi.js';
+import { Assets, BitmapFontManager, type BitmapFont, type DynamicBitmapFont, type TextStyleFontWeight } from 'pixi.js';
 import { FontSize } from '@enums';
 import { storageService } from '../storage/storage-service';
 import { forEachIdle } from '../util/time-slice';
+import { queueGpuUpload } from './gpu-upload';
 
 export const FONT_REGULAR = 'Roboto Regular';
-export const FONT_BLACK = 'Roboto Black';
-/** Roboto Black with a black outline, for map labels. Only exists as a sized bake;
- *  without sized fonts it falls back to plain `FONT_BLACK`. */
-export const FONT_OUTLINED = 'Roboto Black Outlined';
+/** Roboto with a black outline, for map labels. Only exists as a sized bake;
+ *  without sized fonts it falls back to plain `FONT_REGULAR`. */
+export const FONT_OUTLINED = 'Roboto Outlined';
 
 const FONT_BASE = `${import.meta.env.BASE_URL}fonts/`;
 
-export function fontFamilyForWeight(weight?: TextStyleFontWeight): string {
-  if (!weight) return FONT_REGULAR;
-  if (weight === 'bold') return FONT_BLACK;
-  const n = Number(weight);
-  if (!Number.isNaN(n) && n >= 700) return FONT_BLACK;
-  return FONT_REGULAR;
-}
-
 export async function loadBitmapFonts(): Promise<unknown> {
-  const [regular, black] = await Promise.all([
-    Assets.load<BitmapFont>(`${FONT_BASE}Roboto Regular.fnt`),
-    Assets.load<BitmapFont>(`${FONT_BASE}Roboto Black.fnt`),
-  ]);
-  for (const font of [regular, black]) {
-    for (const page of font.pages) {
-      page.texture.source.autoGenerateMipmaps = true;
-      // Sample a single nearest mip level instead of trilinear blending:
-      // when the 72px bake is downscaled to 10-26px labels, blending two mip
-      // levels softens glyph edges, so discontinuous mip selection reads as
-      // crisper, sharper text.
-      page.texture.source.mipmapFilter = 'nearest';
-    }
+  const font = await Assets.load<BitmapFont>(`${FONT_BASE}Roboto Regular.fnt`);
+  for (const page of font.pages) {
+    page.texture.source.autoGenerateMipmaps = true;
+    // Sample a single nearest mip level instead of trilinear blending:
+    // when the 72px bake is downscaled to 10-26px labels, blending two mip
+    // levels softens glyph edges, so discontinuous mip selection reads as
+    // crisper, sharper text.
+    page.texture.source.mipmapFilter = 'nearest';
   }
-  return [regular, black];
+  return font;
 }
 
 /** Highest device pixel ratio worth baking glyphs for. */
 const MAX_SIZED_RESOLUTION = 3;
 
 const sizedFamilies = new Map<string, string>();
+const installedFonts = new Map<string, DynamicBitmapFont>();
+
+/** Printable ASCII, the glyphs every sized font starts with. */
+const ASCII = Array.from({ length: 95 }, (_, i) => String.fromCharCode(32 + i)).join('');
+/** Glyphs baked per idle period when prewarming: kerning compares each new glyph with all the
+ *  others, so a whole font at once blocks the page for several frames. */
+const PREWARM_CHARS_PER_STEP = 24;
 
 /** Text sizes the UI may use, most used first (see `FontSize`). */
 const SCALE_SIZES: readonly FontSize[] = [FontSize.SMALL, FontSize.NORMAL, FontSize.VERY_SMALL, FontSize.BIG];
 /** Largest `bake` multiplier a label uses (the skill tree bakes its text 3x). */
 const MAX_BAKE = 3;
 
-/** Sized fonts to bake ahead of time: every scale size in both weights, plus the
+/** Sized fonts to bake ahead of time: every scale size, plus the
  *  3x variants the magnified skill tree uses. Anything else the game asks for is
  *  baked on first use and remembered for the next start-up. */
 const SEED_FONT_SIZES: readonly (readonly [string, number])[] = [
-  ...SCALE_SIZES.flatMap((size): [string, number][] => [[FONT_REGULAR, size], [FONT_BLACK, size]]),
+  ...SCALE_SIZES.flatMap((size): [string, number][] => [[FONT_REGULAR, size]]),
   [FONT_OUTLINED, FontSize.VERY_SMALL],
   [FONT_REGULAR, FontSize.VERY_SMALL * MAX_BAKE],
   [FONT_REGULAR, FontSize.SMALL * MAX_BAKE],
@@ -72,7 +66,8 @@ function learnedFontSizes(): [string, number][] {
     const parsed: unknown = raw ? JSON.parse(raw) : [];
     if (!Array.isArray(parsed)) return [];
     const valid = parsed.filter((e): e is [string, number] => Array.isArray(e) && typeof e[0] === 'string' && typeof e[1] === 'number');
-    const onScale = valid.filter(([, size]) => isScaleSize(size));
+    // Families saved by an older version (the bold font) are dropped like off-scale sizes.
+    const onScale = valid.filter(([family, size]) => isScaleSize(size) && (family === FONT_REGULAR || family === FONT_OUTLINED));
     if (onScale.length !== parsed.length) storageService.setItem(LEARNED_SIZES_KEY, JSON.stringify(onScale));
     return onScale;
   } catch {
@@ -95,13 +90,21 @@ function rememberFontSize(family: string, size: number): void {
   }
 }
 
-/** Bakes the sized fonts the game will need, one per idle period, so entering
+/** Bakes the sized fonts the game will need, a few glyphs per idle period, so entering
  *  the game screen finds them ready instead of rasterising a dozen glyph atlases
- *  in one task. Safe to call any time after `enableSizedFonts`; sizes already
- *  baked cost nothing. */
+ *  in one task. A label may use a half-baked font: Pixi adds the glyphs it misses.
+ *  Safe to call any time after `enableSizedFonts`; sizes already baked cost nothing. */
 export function prewarmSizedFonts(idle?: () => Promise<void>): Promise<void> {
   const wanted: [string, number][] = [...SEED_FONT_SIZES.map(([f, s]): [string, number] => [f, s]), ...learnedFontSizes()];
-  return forEachIdle(wanted, ([family, size]) => void sizedFontFamily(family, size), idle);
+  const chunks: string[] = [];
+  for (let i = 0; i < ASCII.length; i += PREWARM_CHARS_PER_STEP) chunks.push(ASCII.slice(i, i + PREWARM_CHARS_PER_STEP));
+  const steps = wanted.flatMap(([family, size]) => chunks.map((chars, i) => () => {
+    if (i === 0) sizedFontFamily(family, size, chars);
+    else installedFonts.get(sizedFamilies.get(`${family}@${Math.round(size)}`) ?? '')?.ensureCharacters?.(chars);
+  }));
+  return forEachIdle(steps, (step) => step(), idle).then(() => {
+    for (const font of installedFonts.values()) font?.pages?.forEach((page) => queueGpuUpload(page.texture.source));
+  });
 }
 
 let sizedFontsEnabled = false;
@@ -126,11 +129,11 @@ function warnIfOffScale(size: number): void {
 /** Family name of a bitmap font baked for exactly `fontSize` CSS px at the
  *  device pixel ratio. The shipped 72px atlases look soft when shrunk 3-6x to
  *  12-26px labels; a font rasterised at its display size stays sharp. Fonts are
- *  installed lazily, one per (family, rounded size), from the CSS Roboto faces;
- *  glyphs outside ASCII (Cyrillic, symbols) are added on first use. Falls back to
+ *  installed lazily, one per (family, rounded size), from the CSS Roboto faces, with
+ *  `chars` (all of ASCII unless prewarming); glyphs outside ASCII (Cyrillic, symbols) are added on first use. Falls back to
  *  the shipped atlas when disabled or the bake fails. */
-export function sizedFontFamily(family: string, fontSize: number): string {
-  if (!sizedFontsEnabled) return family === FONT_OUTLINED ? FONT_BLACK : family;
+export function sizedFontFamily(family: string, fontSize: number, chars: string = ASCII): string {
+  if (!sizedFontsEnabled) return family === FONT_OUTLINED ? FONT_REGULAR : family;
   const size = Math.max(1, Math.round(fontSize));
   warnIfOffScale(size);
   const name = `${family}@${size}`;
@@ -138,20 +141,21 @@ export function sizedFontFamily(family: string, fontSize: number): string {
   if (known !== undefined) return known;
   let resolved = family;
   try {
-    BitmapFontManager.install({
+    const font = BitmapFontManager.install({
       name,
       style: {
         fontFamily: 'Roboto',
-        fontWeight: family === FONT_BLACK || family === FONT_OUTLINED ? '800' : '400',
+        fontWeight: '400',
         fontSize: size,
         fill: 0xffffff,
         // Centered stroke: 1px of black shows outside the glyph.
         ...(family === FONT_OUTLINED ? { stroke: { color: 0x000000, width: 2, join: 'round' as const } } : {}),
       },
-      chars: [[' ', '~']],
+      chars,
       resolution: Math.min(MAX_SIZED_RESOLUTION, Math.max(1, window.devicePixelRatio || 1)),
       padding: 2,
     });
+    installedFonts.set(name, font as DynamicBitmapFont);
     resolved = name;
   } catch {
     // keep the shipped atlas

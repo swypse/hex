@@ -56,7 +56,6 @@ export class GameOver {
     const banner = makeLabel(t('gameover.wins', { name: winner.name, tribe: tribe.name }), {
       fontSize: FontSize.BIG,
       fill: tribe.color,
-      fontWeight: '800',
       wordWrap: true,
       wordWrapWidth: cw,
     });

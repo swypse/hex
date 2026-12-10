@@ -10,7 +10,7 @@ describe('test bitmap font setup', () => {
     });
     const black = new BitmapText({
       text: 'hello 123 ✓',
-      style: { fontFamily: 'Roboto Black', fontSize: FontSize.NORMAL, fill: 0xff8c00 },
+      style: { fontFamily: 'Roboto Regular', fontSize: FontSize.NORMAL, fill: 0xff8c00 },
     });
     expect(regular.width).toBeGreaterThan(0);
     expect(black.width).toBeGreaterThan(0);

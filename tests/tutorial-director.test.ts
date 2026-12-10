@@ -44,7 +44,7 @@ function dummyTile(sim: Simulator) {
   return sim.map.tiles.find((t) => t.unit?.owner === TUTORIAL_ENEMY_PLAYER)!;
 }
 
-/** Drives the land + archer segment. Ends on the `upgradeVillage3` step. */
+/** Drives the land + archer segment. Ends on the `openWaterNavigation` step. */
 function playToNavalStart(sim: Simulator, dir: TutorialDirector): void {
   expect(dir.currentStep()).toBe(TutorialStepId.MOVE_UNIT);
   run(sim, dir, { type: CommandType.MOVE, unitId: warriorUnit(sim).id, q: 1, r: -1 });
@@ -78,15 +78,13 @@ function playToNavalStart(sim: Simulator, dir: TutorialDirector): void {
   )!;
   run(sim, dir, { type: CommandType.MOVE, unitId: archer.id, q: firing.q, r: firing.r });
   run(sim, dir, { type: CommandType.ATTACK, unitId: archerUnit(sim).id, q: enemy.q, r: enemy.r });
-  expect(dir.currentStep()).toBe(TutorialStepId.UPGRADE_VILLAGE3);
+  expect(dir.currentStep()).toBe(TutorialStepId.OPEN_WATER_NAVIGATION);
   // Enemy stays on the map until the player kills it or the tutorial ends.
   expect(sim.map.tiles.some((t) => t.unit?.owner === TUTORIAL_ENEMY_PLAYER)).toBe(true);
 }
 
-/** Opens Water + Navigation and upgrades the village to level 3. */
+/** Opens Water + Navigation. */
 function playNavalSkills(sim: Simulator, dir: TutorialDirector): void {
-  expect(dir.currentStep()).toBe(TutorialStepId.UPGRADE_VILLAGE3);
-  run(sim, dir, { type: CommandType.UPGRADE_VILLAGE, q: 0, r: 0 });
   expect(dir.currentStep()).toBe(TutorialStepId.OPEN_WATER_NAVIGATION);
   run(sim, dir, { type: CommandType.OPEN_SKILL, skill: SkillId.WATER });
   expect(dir.currentStep()).toBe(TutorialStepId.OPEN_WATER_NAVIGATION);
@@ -176,8 +174,19 @@ describe('TutorialDirector', () => {
     expect(dir.currentStep()).toBe(TutorialStepId.CAPTURE_FREE_VILLAGE);
     const onVillage = sim.map.tiles.find((t) => t.settlement && t.unit?.owner === TUTORIAL_HUMAN)!;
     run(sim, dir, { type: CommandType.CAPTURE, q: freeVillage.q, r: freeVillage.r, unitId: onVillage.unit!.id });
-    expect(dir.currentStep()).toBe(TutorialStepId.OPEN_AGRICULTURE);
     expect(freeVillage.settlement?.owner).toBe(TUTORIAL_HUMAN);
+
+    // Roads: explanation, skill, then pave the highlighted tiles until the villages are joined.
+    expect(dir.currentStep()).toBe(TutorialStepId.ROADS_INFO);
+    expect(dir.continueDialog()).toBe(true);
+    run(sim, dir, { type: CommandType.OPEN_SKILL, skill: SkillId.ROADS });
+    expect(dir.currentStep()).toBe(TutorialStepId.BUILD_ROAD);
+    for (let i = 0; i < 8 && dir.currentStep() === TutorialStepId.BUILD_ROAD; i++) {
+      const [roadSpot] = dir.markerTiles();
+      expect(roadSpot).toBeDefined();
+      run(sim, dir, { type: CommandType.BUILD_ROAD, q: roadSpot!.q, r: roadSpot!.r });
+    }
+    expect(dir.currentStep()).toBe(TutorialStepId.OPEN_AGRICULTURE);
 
     // Food: farm, winter message, spring + granary, food message.
     run(sim, dir, { type: CommandType.OPEN_SKILL, skill: SkillId.AGRICULTURE });

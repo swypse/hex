@@ -42,24 +42,31 @@ export function soundUrl(name: string): string | null {
   return `${import.meta.env.BASE_URL}sounds/${file}`;
 }
 
-/** Fetches and decodes every sound, and unlocks the audio context on the first
- *  user gesture (browsers keep it suspended until then). Safe to call twice. */
+/** Decodes without a playback context, which browsers allow before any user gesture. */
+function decoder(): BaseAudioContext | null {
+  return typeof OfflineAudioContext === 'undefined' ? null : new OfflineAudioContext(1, 1, 44100);
+}
+
+/** Fetches and decodes every sound, and creates the playback context on the first
+ *  user gesture (browsers refuse to start one before that). Safe to call twice. */
 function preload(): void {
   if (preloaded) return;
   preloaded = true;
-  const c = audioContext();
-  if (!c || typeof fetch === 'undefined') return;
+  const offline = decoder();
+  if (!offline || typeof fetch === 'undefined') return;
   for (const name of Object.keys(FILES)) {
     const url = soundUrl(name)!;
     fetch(url)
       .then((r) => r.arrayBuffer())
-      .then((data) => c.decodeAudioData(data))
+      .then((data) => offline.decodeAudioData(data))
       .then((buf) => {
         buffers.set(name, buf);
       })
       .catch(() => {});
   }
   const unlock = (): void => {
+    const c = audioContext();
+    if (!c) return;
     if (c.state === 'suspended') void c.resume().catch(() => {});
     if (c.state === 'running') {
       window.removeEventListener('pointerdown', unlock, true);

@@ -17,7 +17,7 @@ import { makeRichLabel } from '../kit/rich-label';
 import { makeTribeOption } from '../kit/tribe-option';
 import { hasKeyboard } from '../kit/touch';
 import { PopupDialog } from './popup-dialog';
-import { FontSize, HelpTab, Tribe, type UnitType } from '@enums';
+import { FontSize, HelpTab, OverlayKind, Tribe, type UnitType } from '@enums';
 
 const WIDTH = 480;
 /** Line height of the content text, as a multiple of the font size. */
@@ -72,6 +72,8 @@ export class HelpDialog extends PopupDialog {
   private tabIds: HelpTab[] = [];
   private contentWidth = 0;
   private destroyed = false;
+  /** Where each unit type's row starts in the Units tab. */
+  private unitRowY = new Map<UnitType, number>();
 
   mount(host: UIHost, root: Container): void {
     const s = useGameStore.getState();
@@ -87,7 +89,9 @@ export class HelpDialog extends PopupDialog {
     this.contentWidth = popup.contentWidth;
     this.tribe = s.players[s.localPlayerIndex]?.tribe ?? Tribe.Cats;
     this.tabIds = [HelpTab.BUILDINGS, HelpTab.BONUSES, HelpTab.EVENTS, HelpTab.UNITS, ...(hasKeyboard() ? [HelpTab.KEYBOARD] : [])];
-    this.tab = this.tabIds[0]!;
+    const unit = s.overlay?.kind === OverlayKind.HELP ? s.overlay.unit : undefined;
+    if (unit) this.tribe = unit.tribe;
+    this.tab = unit ? HelpTab.UNITS : this.tabIds[0]!;
 
     const tabs = new ButtonGroup({ items: this.tabIds.map((id) => ({ label: t(TAB_LABELS[id]), onClick: () => this.select(id) })) });
     // A narrow screen squeezes the tab row instead of overflowing it.
@@ -97,6 +101,7 @@ export class HelpDialog extends PopupDialog {
     popup.content.addChild(tabs, this.body);
     this.present(root, popup);
     this.select(this.tab);
+    if (unit) popup.scrollBy(this.body.y + (this.unitRowY.get(unit.type) ?? 0));
     window.addEventListener('keydown', this.onKeyDown);
   }
 
@@ -167,7 +172,7 @@ export class HelpDialog extends PopupDialog {
   /** A bold title above wrapped lines, to the right of an optional left column of `indent` px; returns the height used. */
   private addBlock(y: number, indent: number, title: string, lines: string[], muted = false, badge?: string): number {
     const width = this.contentWidth - indent;
-    const head = makeLabel(title, { fontSize: FontSize.NORMAL, fill: 0xffffff, fontWeight: 'bold' });
+    const head = makeLabel(title, { fontSize: FontSize.NORMAL, fill: 0xffffff });
     head.position.set(indent, y);
     this.body.addChild(head);
     if (badge) {
@@ -290,6 +295,7 @@ export class HelpDialog extends PopupDialog {
     const types = [...tribeUnitTypes(this.tribe)].sort((a, b) => Number(b === special) - Number(a === special));
     for (const [i, type] of types.entries()) {
       const stacked = this.contentWidth < UNIT_STACK_WIDTH;
+      this.unitRowY.set(type, y);
       const sprite = this.unitSprite(tribe.code, type);
       if (stacked) sprite.anchor.set(0.5, 0);
       sprite.position.set(stacked ? this.contentWidth / 2 : 0, y);

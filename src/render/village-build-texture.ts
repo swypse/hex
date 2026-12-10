@@ -1,3 +1,4 @@
+import { destroyingDrawn } from '../gfx/suppress-pixi-warnings';
 import { Application, Container, Sprite } from 'pixi.js';
 import type { Texture } from 'pixi.js';
 import type { Settlement, SettlementBuild } from '../game/map/map-gen';
@@ -197,12 +198,14 @@ export class VillageBuildTextureCache {
     if (--entry.refs > 0) return;
     this.entries.delete(signature);
     this.signatureByTexture.delete(texture);
-    entry.tile.texture.destroy(true);
+    destroyingDrawn(() => entry.tile.texture.destroy(true));
   }
 
   /** Destroys every cached texture (TextureSet teardown). */
   destroyAll(): void {
-    for (const entry of this.entries.values()) entry.tile.texture.destroy(true);
+    destroyingDrawn(() => {
+      for (const entry of this.entries.values()) entry.tile.texture.destroy(true);
+    });
     this.entries.clear();
     this.signatureByTexture.clear();
   }

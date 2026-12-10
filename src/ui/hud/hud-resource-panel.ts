@@ -17,16 +17,10 @@ import { RESOURCE_TOOLTIPS } from './resource-tooltips';
 import { FontSize, ResourceKind } from '@enums';
 import { tileAt } from '../../game/map/tile-index';
 
-/** How often the panel re-checks the map-derived income. Game events that alter
- *  income (unit spawn, capture, death, skill, building) may not touch the store,
- *  so a cheap poll keeps the values correct without a per-event hook. */
-const REFRESH_MS = 500;
-
 export class HudResourcePanel implements Widget {
   private el: Container | null = null;
   private host: UIHost | null = null;
   private unsub: (() => void) | null = null;
-  private timer: ReturnType<typeof setInterval> | null = null;
   private onResize: (() => void) | null = null;
   private lastKey = '';
   private measured = 0;
@@ -39,8 +33,8 @@ export class HudResourcePanel implements Widget {
     this.el = el;
     this.layout();
     this.update();
+    // Every change to the game reaches the store (`GameController.syncStore`).
     this.unsub = useGameStore.subscribe(() => this.update());
-    this.timer = setInterval(() => this.update(), REFRESH_MS);
     this.onResize = () => this.layout();
     window.addEventListener('resize', this.onResize);
   }
@@ -199,8 +193,6 @@ export class HudResourcePanel implements Widget {
 
   destroy(): void {
     if (this.unsub) this.unsub();
-    if (this.timer !== null) clearInterval(this.timer);
-    this.timer = null;
     if (this.onResize) window.removeEventListener('resize', this.onResize);
     this.unsub = null;
     this.onResize = null;

@@ -17,7 +17,7 @@ import { TRAP_TURNS } from '../src/game/units/traps';
 import { hexNeighbors } from '../src/game/map/hex';
 import { t } from '../src/i18n';
 import type { GameMap, MapTile } from '../src/game/map/map-gen';
-import { BonusKind, BridgeDir, BuildingKind, GameMode, NetMode, Screen, SelectionKind, SkillId, TutorialStepId, UnitType } from '@enums';
+import { BonusKind, BridgeDir, BuildingKind, GameMode, NetMode, OverlayKind, Screen, SelectionKind, SkillId, TutorialStepId, UnitType } from '@enums';
 
 function fakeCanvasContext() {
   return {
@@ -244,13 +244,12 @@ describe('HudSelected village building constraints', () => {
     // The unit hp no longer appears in the selected-cell panel.
     expect(labels.some((x) => x.startsWith('50/50'))).toBe(false);
     expect(labels).toContain('20');
-    // Unit defense 10 plus 9 from the village (8) and its wall (3).
-    expect(labels).toContain('10 + 11');
+    // Unit defense 10 plus the village (8) and its wall (3), named on the same line.
+    expect(labels).toContain('10 + 11 (village, village wall)');
+    // Upkeep is on a line of its own.
+    expect(labels).toContain(t('hud.selected.unitUpkeep'));
     expect(labels).toContain('1');
-    expect(all).toContain('+3 — village wall');
-    expect(all).toContain('+8 — village');
     expect(all).not.toContain('DEF');
-    expect(all).not.toContain('UPKEEP');
   });
 
   it('does not append a bullet to the unit name', () => {
@@ -264,29 +263,33 @@ describe('HudSelected village building constraints', () => {
     const widths = findSprites((hud as unknown as { el: Container }).el!)
       .map((s) => s.width)
       .filter((w) => w === 16);
-    // 3 unit stats (attack/defense/gold, hp removed) + the money and food icons
-    // on the income line, the units icon on the village line, the defense icon of
-    // the village buff row, the wood/stone/money icons of the upgrade cost, plus the three 16px help
-    // buttons (unit / settlement / building limit) and the 16px close icon.
-    expect(widths).toEqual(Array(14).fill(16));
+    // 3 unit stats (attack/defense/kills) and its money upkeep + the money and food icons
+    // on the income line, the units icon on the village line, the wood/stone/money icons of the upgrade cost, plus the three 16px help
+    // buttons (unit / settlement / building limit) (the close icon is 12px, outside the panel).
+    expect(widths).toEqual(Array(13).fill(16));
   });
 
-  it('adds a star with the kill count to the unit line of a veteran only', () => {
+  it('opens the help at the selected unit from its help button', () => {
     mount(1, 1, 0, { unitOnVillage: true });
-    const plain = findSprites((hud as unknown as { el: Container }).el!).length;
-    hud.destroy();
+    const buttons: Container[] = [];
+    const walk = (c: Container): void => {
+      for (const ch of c.children) {
+        if (ch instanceof Container && ch.hitArea instanceof Circle) buttons.push(ch);
+        if (ch instanceof Container) walk(ch);
+      }
+    };
+    walk((hud as unknown as { el: Container }).el!);
+    buttons[0]!.emit('pointertap', {} as never);
+    const state = useGameStore.getState();
+    expect(state.overlay).toEqual({ kind: OverlayKind.HELP, unit: { tribe: state.players[0]!.tribe, type: UnitType.WARRIOR } });
+    state.setOverlay(null);
+  });
+
+  it('shows the unit kill count on the unit line, veteran or not', () => {
     mount(1, 1, 0, { unitOnVillage: true, veteran: true });
-    const withStar = findSprites((hud as unknown as { el: Container }).el!).length;
-    expect(withStar).toBe(plain + 1);
     expect(texts()).toContain('4');
-  });
-
-  it('shows the unit kill count on its own line below the characteristics', () => {
-    mount(1, 1, 0, { unitOnVillage: true, veteran: true });
-    const all = texts();
-    expect(all).toContain(t('hud.selected.kills', { n: 4 }));
     mount(1, 1, 0, { unitOnVillage: true });
-    expect(texts()).toContain(t('hud.selected.kills', { n: 0 }));
+    expect(texts()).toContain('0');
   });
 
   it('draws a button-style drop shadow behind the info panel', () => {
@@ -313,16 +316,6 @@ describe('HudSelected village building constraints', () => {
   it('shows only the settlement help button for a free village', () => {
     mount(1, 1, null);
     expect(helpButtons()).toBe(1);
-  });
-
-  it('highlights the Buildings line in gold during the upgradeVillage3 step', () => {
-    mount(2, 2, 0);
-    const st = useGameStore.getState();
-    st.setTutorial(true);
-    st.setTutorialStep(TutorialStepId.UPGRADE_VILLAGE3);
-    const circles = slotCircles((hud as unknown as { el: Container }).el!);
-    expect(circles.length).toBeGreaterThan(0);
-    expect(strokeColors(circles[0]!)).toContain(0xffd700);
   });
 
   it('does not highlight the Buildings line during other tutorial steps', () => {
@@ -976,8 +969,9 @@ describe('HudSelected close button and collapsed state', () => {
         if (
           ch instanceof Container &&
           ch.hitArea instanceof Rectangle &&
-          ch.children.length === 1 &&
-          ch.children[0] instanceof Sprite
+          ch.children.length === 2 &&
+          ch.children[0] instanceof Graphics &&
+          ch.children[1] instanceof Sprite
         ) {
           return ch as Container;
         }

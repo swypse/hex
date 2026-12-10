@@ -63,24 +63,24 @@ export function drawPlayerStatsBlock(content: Container, cw: number, y: number, 
     const unknown = new Container();
     const bg = new Graphics();
     bg.circle(0, 0, CHIP_SIZE / 2).fill(UNKNOWN_TRIBE_COLOR);
-    const q = makeLabel('?', { fontSize: FontSize.BIG, fill: 0xffffff, fontWeight: '800' });
+    const q = makeLabel('?', { fontSize: FontSize.BIG, fill: 0xffffff });
     q.anchor.set(0.5, 0.5);
     unknown.addChild(bg, q);
     unknown.position.set(CHIP_SIZE / 2, headerCentre);
     content.addChild(unknown);
   }
 
-  const name = makeLabel(tribeName, { fontSize: FontSize.SMALL, fill: o.dimmed ? 0x777777 : tribeColor, fontWeight: '700' });
+  const name = makeLabel(tribeName, { fontSize: FontSize.SMALL, fill: o.dimmed ? 0x777777 : tribeColor });
   name.anchor.set(0, 0.5);
   name.position.set(CHIP_SIZE + 8, headerCentre);
   content.addChild(name);
 
   const score = totalScore(map, p);
-  const scoreLabel = makeLabel(t('stats.pts', { score }), { fontSize: FontSize.BIG, fill: 0xff8c00, fontWeight: '900' });
+  const scoreLabel = makeLabel(t('stats.pts', { score }), { fontSize: FontSize.BIG, fill: 0xff8c00 });
   scoreLabel.anchor.set(1, 0.5);
   scoreLabel.position.set(cw, headerCentre);
   content.addChild(scoreLabel);
-  const placeLabel = makeLabel(placeWord(place), { fontSize: FontSize.VERY_SMALL, fill: placeColor(place), fontWeight: '600' });
+  const placeLabel = makeLabel(placeWord(place), { fontSize: FontSize.VERY_SMALL, fill: placeColor(place) });
   placeLabel.anchor.set(1, 0.5);
   placeLabel.position.set(cw - scoreLabel.width - 8, headerCentre);
   content.addChild(placeLabel);
@@ -96,7 +96,7 @@ export function drawPlayerStatsBlock(content: Container, cw: number, y: number, 
     content.addChild(title);
     const valueText =
       row.count === 0 ? `+${row.score}` : row.score > 0 ? `${row.count} · +${row.score}` : String(row.count);
-    const value = makeLabel(valueText, { fontSize: FontSize.VERY_SMALL, fill: 0xff8c00, fontWeight: '600' });
+    const value = makeLabel(valueText, { fontSize: FontSize.VERY_SMALL, fill: 0xff8c00 });
     value.anchor.set(1, 0.5);
     value.position.set(cw, centre);
     content.addChild(value);
@@ -109,7 +109,7 @@ export function drawPlayerStatsBlock(content: Container, cw: number, y: number, 
     achTitle.anchor.set(0, 0);
     achTitle.position.set(0, y);
     content.addChild(achTitle);
-    const achPts = makeLabel(`+${achievementTotalScore(p)}`, { fontSize: FontSize.VERY_SMALL, fill: 0xff8c00, fontWeight: '600' });
+    const achPts = makeLabel(`+${achievementTotalScore(p)}`, { fontSize: FontSize.VERY_SMALL, fill: 0xff8c00 });
     achPts.anchor.set(1, 0);
     achPts.position.set(cw, y);
     content.addChild(achPts);

@@ -37,7 +37,7 @@ export class Tooltip {
     this.el.eventMode = 'static';
     this.el.zIndex = 1000;
     this.bg = new Graphics();
-    this.title = makeLabel('', { fontSize: FontSize.SMALL, fill: 0xffffff, fontWeight: '700' });
+    this.title = makeLabel('', { fontSize: FontSize.SMALL, fill: 0xffffff });
     this.text = makeLabel('', { fontSize: FontSize.VERY_SMALL, fill: 0xeeeeee });
     this.el.addChild(this.bg, this.title, this.text);
     this.el.on('pointerover', () => this.cancelHide());

@@ -18,15 +18,15 @@ describe('tutorial steps', () => {
     expect(STEP_ORDER[0]).toBe(TutorialStepId.WELCOME);
     expect(STEP_ORDER[STEP_ORDER.length - 1]).toBe(TutorialStepId.END);
     expect(new Set(STEP_ORDER).size).toBe(STEP_ORDER.length);
-    const naval = ['upgradeVillage3', 'openWaterNavigation', 'buildPort', 'boardShip', 'upgradeShip', 'attackEnemyShip'];
+    const naval = ['openWaterNavigation', 'buildPort', 'boardShip', 'upgradeShip', 'attackEnemyShip'];
     for (const id of naval) expect(STEP_ORDER).toContain(id);
     // Naval steps sit between the archer attack and the end.
-    expect(STEP_ORDER.indexOf(TutorialStepId.ATTACK_ENEMY)).toBeLessThan(STEP_ORDER.indexOf(TutorialStepId.UPGRADE_VILLAGE3));
+    expect(STEP_ORDER.indexOf(TutorialStepId.ATTACK_ENEMY)).toBeLessThan(STEP_ORDER.indexOf(TutorialStepId.OPEN_WATER_NAVIGATION));
     expect(STEP_ORDER.indexOf(TutorialStepId.ATTACK_ENEMY_SHIP)).toBeLessThan(STEP_ORDER.indexOf(TutorialStepId.END));
   });
 
   it('configures the naval steps with toolbar keys and skill highlights', () => {
-    expect(STEP_CONFIG.upgradeVillage3.toolbarKey).toBe('upgrade');
+    expect(STEP_CONFIG.upgradeVillage.toolbarKey).toBe('upgrade');
     expect(STEP_CONFIG.buildPort.toolbarKey).toBe('port');
     expect(STEP_CONFIG.upgradeShip.toolbarKey).toBe('upgrade-ship');
     expect(STEP_CONFIG.openWaterNavigation.highlightSkills).toEqual([SkillId.WATER, SkillId.NAVIGATION]);
@@ -68,7 +68,8 @@ describe('tutorial steps', () => {
     expect(skillPulseStep(TutorialStepId.OPEN_CLIMBING_SMITHERY)).toBe(true);
     expect(skillPulseStep(TutorialStepId.OPEN_WATER_NAVIGATION)).toBe(true);
     expect(skillPulseStep(TutorialStepId.OPEN_AGRICULTURE)).toBe(true);
-    const skillSteps = [TutorialStepId.OPEN_FORESTRY, TutorialStepId.OPEN_CLIMBING_SMITHERY, TutorialStepId.OPEN_WATER_NAVIGATION, TutorialStepId.OPEN_AGRICULTURE];
+    expect(skillPulseStep(TutorialStepId.OPEN_ROADS)).toBe(true);
+    const skillSteps = [TutorialStepId.OPEN_FORESTRY, TutorialStepId.OPEN_CLIMBING_SMITHERY, TutorialStepId.OPEN_WATER_NAVIGATION, TutorialStepId.OPEN_ROADS, TutorialStepId.OPEN_AGRICULTURE];
     for (const id of STEP_ORDER) {
       if (!skillSteps.includes(id)) expect(skillPulseStep(id)).toBe(false);
     }

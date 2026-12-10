@@ -1,3 +1,4 @@
+import { destroyingDrawn } from '../../gfx/suppress-pixi-warnings';
 import { Container, FillGradient, Graphics } from 'pixi.js';
 import { type UIHost, type Widget } from '../host';
 import { ScrimSide } from '@enums';
@@ -45,7 +46,7 @@ export class HudScrim implements Widget {
     const screenH = this.host.app.screen.height;
     const bandH = this.side === ScrimSide.TOP ? TOP_BAND_H : BOTTOM_BAND_H;
     this.el.clear();
-    this.gradient?.destroy();
+    destroyingDrawn(() => this.gradient?.destroy());
     // Fade from 0.8 alpha at the screen edge to fully transparent away from it.
     // One gradient fill (rather than stacked alpha-stepped rects) so the fade
     // is smooth with no visible banding lines.
@@ -69,7 +70,7 @@ export class HudScrim implements Widget {
   destroy(): void {
     if (this.onResize) window.removeEventListener('resize', this.onResize);
     this.onResize = null;
-    this.gradient?.destroy();
+    destroyingDrawn(() => this.gradient?.destroy());
     this.gradient = null;
     this.el?.destroy({ children: true });
     this.el = null;

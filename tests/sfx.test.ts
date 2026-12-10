@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { sfx, soundUrl } from '../src/sound/sfx';
 
 describe('sfx', () => {
@@ -18,5 +18,39 @@ describe('sfx', () => {
   it('no-ops play when Audio is unavailable', () => {
     expect(() => sfx.play('click')).not.toThrow();
     expect(() => sfx.play('missing')).not.toThrow();
+  });
+});
+
+describe('sfx preload', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.resetModules();
+  });
+
+  it('creates the playback context only on a user gesture (autoplay policy)', async () => {
+    let created = 0;
+    const listeners = new Map<string, () => void>();
+    class Context {
+      state = 'running';
+      constructor() {
+        created++;
+      }
+    }
+    class Decoder {
+      decodeAudioData = async (): Promise<object> => ({});
+    }
+    vi.stubGlobal('window', {
+      AudioContext: Context,
+      addEventListener: (type: string, fn: () => void) => listeners.set(type, fn),
+      removeEventListener: (type: string) => listeners.delete(type),
+    });
+    vi.stubGlobal('OfflineAudioContext', Decoder);
+    vi.stubGlobal('fetch', async () => ({ arrayBuffer: async () => new ArrayBuffer(0) }));
+    const fresh = await import('../src/sound/sfx');
+    fresh.sfx.preload();
+    expect(created).toBe(0);
+    listeners.get('pointerdown')!();
+    expect(created).toBe(1);
+    expect(listeners.size).toBe(0);
   });
 });

@@ -7,6 +7,7 @@ const KEY_PAD_Y = 3;
 const KEY_RADIUS = 4;
 const KEY_TO_LABEL_GAP = 6;
 const ITEM_GAP = 18;
+const BACK_PAD = 6;
 
 export interface KeyHint {
   /** Key cap text, e.g. '↑↓' or 'Enter'. */
@@ -35,18 +36,19 @@ export class KeyHints extends Container {
       this.addChild(cap, key, label);
       x += capW + KEY_TO_LABEL_GAP + label.width + ITEM_GAP;
     }
+    // A dark backing keeps the row readable over the start screen's terrain.
+    const bounds = this.getLocalBounds();
+    this.addChildAt(new Graphics()
+      .roundRect(-BACK_PAD, -BACK_PAD, bounds.width + BACK_PAD * 2, bounds.height + BACK_PAD * 2, KEY_RADIUS)
+      .fill({ color: 0x000000, alpha: 0.55 }), 0);
   }
 }
 
 /** Screen margins for `placeKeyHints`. */
-const HINTS_MIN_LEFT = 40;
-const HINTS_LEFT_SHARE = 0.1;
+const HINTS_LEFT = 16;
 const HINTS_BOTTOM = 14;
-const HINTS_COMPACT_WIDTH = 640;
 
-/** Puts the hints row in the shared spot of the menu screens: bottom-left,
- *  aligned with the start menu column (centred on narrow screens). */
-export function placeKeyHints(hints: KeyHints, screenW: number, screenH: number): void {
-  const x = screenW < HINTS_COMPACT_WIDTH ? (screenW - hints.width) / 2 : Math.max(HINTS_MIN_LEFT, screenW * HINTS_LEFT_SHARE);
-  hints.position.set(x, screenH - hints.height - HINTS_BOTTOM);
+/** Puts the hints row in the shared spot of the menu screens: the bottom-left corner. */
+export function placeKeyHints(hints: KeyHints, screenH: number): void {
+  hints.position.set(HINTS_LEFT, screenH - hints.height - HINTS_BOTTOM);
 }

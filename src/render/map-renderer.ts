@@ -137,26 +137,11 @@ const SELECTED_BORDER_WIDTH = 6;
 /** Vertical squash applied to move/attack marker circles so they sit flat on
  *  the ground plane like the hexes. */
 const MARKER_Y_SCALE = 0.72;
-/** Shares of the map's width and height visible on screen above which (both) hp bars/text and village names are hidden. */
-export const MAP_WIDTH_SHARE_DETAIL_HIDE = 0.6;
-export const MAP_HEIGHT_SHARE_DETAIL_HIDE = 0.9;
+/** Hex width on screen (px) below which hp bars/text and village names are hidden. */
+export const MIN_DETAIL_HEX_WIDTH = 100;
 
-/** Whether labels are hidden at this view: more than `MAP_WIDTH_SHARE_DETAIL_HIDE` of the
- *  map's width and more than `MAP_HEIGHT_SHARE_DETAIL_HIDE` of its height fit on the screen. */
-export function detailHiddenAt(
-  screenWidth: number,
-  screenHeight: number,
-  scale: number,
-  mapRadius: number,
-  hexSize: number,
-): boolean {
-  const mapWidth = 2 * Math.sqrt(3) * mapRadius * hexSize;
-  const mapHeight = 3 * mapRadius * hexSize * HEX_TILT;
-  if (mapWidth <= 0) return false;
-  return (
-    screenWidth / scale / mapWidth > MAP_WIDTH_SHARE_DETAIL_HIDE &&
-    screenHeight / scale / mapHeight > MAP_HEIGHT_SHARE_DETAIL_HIDE
-  );
+export function detailHiddenAt(scale: number, hexSize: number): boolean {
+  return Math.sqrt(3) * hexSize * scale < MIN_DETAIL_HEX_WIDTH;
 }
 
 interface TileView {
@@ -1327,15 +1312,6 @@ export class MapView {
     this.tutorialMarkerParts = [];
     this.attackPulseParts = [];
     this.movePulseParts = [];
-    for (const tile of this.tilesForKeys(tutorialMarkerKeys)) {
-      const corners = hexCorners(tile, this.hexSize).map((c) => ({
-        x: c.x,
-        y: c.y - tileElevation(tile, this.hexSize),
-      }));
-      const parts = this.addPulseBorder(axialKey(tile), corners, THEME.highlight);
-      for (const p of parts) this.tutorialMarkerParts.push(p);
-    }
-    this.startTutorialPulse();
     const selectedKey = selection ? axialKey(selection) : '';
     // When the reachable/attackable key set changes (new selection), reset the
     // marker reveal times so the new set appears from the start.
@@ -1392,6 +1368,20 @@ export class MapView {
     this.startAttackPulse();
     this.startMovePulse();
     this.ensureMarkerRevealTick();
+    // Last, so the tutorial border lies above the black selection border.
+    for (const tile of this.tilesForKeys(tutorialMarkerKeys)) {
+      const corners = hexCorners(tile, this.hexSize).map((c) => ({
+        x: c.x,
+        y: c.y - tileElevation(tile, this.hexSize),
+      }));
+      const parts = this.addPulseBorder(axialKey(tile), corners, THEME.highlight);
+      for (const p of parts) this.tutorialMarkerParts.push(p);
+      // On the selected hex the border bounces together with the black one.
+      if (axialKey(tile) === selectedKey) {
+        this.selectedBorderParts.push(...parts.map((p) => ({ g: p.g, baseY: p.g.position.y })));
+      }
+    }
+    this.startTutorialPulse();
     if (placementKeys) {
       for (const tile of this.tilesForKeys(placementKeys)) {
         const p = hexToPixel(tile, this.hexSize);

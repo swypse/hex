@@ -1,10 +1,8 @@
-import { t } from '../../i18n';
 import { Container } from 'pixi.js';
 import { useGameStore } from '../../store/game-store';
 import { type UIHost, type Widget } from '../host';
-import { makeLabel } from '../../gfx/label';
-import { TOOLBAR_HEIGHT } from './layout';
-import { FontSize, Screen } from '@enums';
+import { makeLoadingLabel, placeLoadingLabel } from '../kit/loading-label';
+import { Screen } from '@enums';
 
 export class HudLoading implements Widget {
   private el: Container | null = null;
@@ -15,9 +13,7 @@ export class HudLoading implements Widget {
   mount(host: UIHost, root: Container): void {
     this.host = host;
     const el = new Container();
-    const label = makeLabel(t('loading.text'), { fontSize: FontSize.BIG, fill: 0xffffff, fontWeight: '700' });
-    label.anchor.set(0.5, 0.5);
-    el.addChild(label);
+    el.addChild(makeLoadingLabel());
     root.addChild(el);
     this.el = el;
     this.layout();
@@ -29,10 +25,7 @@ export class HudLoading implements Widget {
 
   private layout = (): void => {
     if (!this.el || !this.host) return;
-    this.el.position.set(
-      this.host.app.screen.width / 2,
-      (this.host.app.screen.height - TOOLBAR_HEIGHT) / 2,
-    );
+    placeLoadingLabel(this.el, this.host.app.screen.width, this.host.app.screen.height);
   };
 
   private update(): void {

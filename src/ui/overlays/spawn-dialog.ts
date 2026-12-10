@@ -201,7 +201,6 @@ export class SpawnDialog extends PopupDialog {
     const name = makeLabel(t('spawn.cannot', { unit: UNIT_TYPE_NAMES[type] }), {
       fontSize: FontSize.SMALL,
       fill: 0xffffff,
-      fontWeight: '700'
     });
     name.position.set(0, 0);
     content.addChild(name);

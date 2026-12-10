@@ -1,3 +1,4 @@
+import { destroyingDrawn } from '../gfx/suppress-pixi-warnings';
 import { DEFAULT_AI_DIFFICULTY } from '@/game/ai/config/difficulty';
 import { builderBuildable } from '@/game/economy/buildings';
 import { exploreVillageSights } from '@/game/economy/village';
@@ -35,7 +36,7 @@ import { localizeVillageName } from '@/i18n/lists';
 import type { HostMessage } from '@/net/peer-session';
 import { tileElevation } from '@/render/elevation';
 import { detailHiddenAt, MapView, type OverlayItem } from '@/render/map-renderer';
-import { adoptTerrainTextures, createTerrainTextures, createTextures, destroyTextureSet, suppressPixiWarnings, type TerrainTextures, type TextureSet } from '@/render/texture-factory';
+import { adoptTerrainTextures, createTerrainTextures, createTextures, destroyTextureSet, type TerrainTextures, type TextureSet } from '@/render/texture-factory';
 import { pickTileAt } from '@/render/tile-pick';
 import { type Viewport } from '@/render/tile-signature';
 import { sfx } from '@/sound/sfx';
@@ -196,9 +197,9 @@ class GameController {
     this.mapView?.refreshTerrainSprites();
     // Freed a moment later so animations still holding an old sprite texture draw it safely.
     setTimeout(() => {
-      suppressPixiWarnings(() => {
+      destroyingDrawn(() => {
         for (const tex of superseded) if (!tex.destroyed) tex.destroy(true);
-      }, 'was destroyed while still bound to a shader');
+      });
     }, TEXTURE_RELEASE_DELAY_MS);
   }
 
@@ -479,7 +480,8 @@ class GameController {
     if (!this.sim) return;
     const current = this.deriveKnownTribes();
     const firstSync = this.knownTribeIds.size === 0;
-    if (notify && !firstSync) {
+    // The tutorial's scripted enemy is not announced.
+    if (notify && !firstSync && !useGameStore.getState().tutorial) {
       const met = [...current].filter((id) => !this.knownTribeIds.has(id)).map((id) => tribeById(id)).filter((tr): tr is NonNullable<typeof tr> => !!tr);
       if (met.length > 0) {
         this.centerOnMetTribe(met[0]!.id);
@@ -801,11 +803,9 @@ class GameController {
     return this.app.screen.height;
   }
 
-  /** Labels (hp text, village names) are hidden while more than 60% of the map's
-   *  width and 90% of its height are visible on screen. */
+  /** Labels (hp text, village names) are hidden while the hexes on screen are small. */
   private labelsHidden(): boolean {
-    if (!this.camera || !this.app || !this.sim) return false;
-    return detailHiddenAt(this.app.screen.width, this.app.screen.height, this.camera.scale, this.sim.map.radius, HEX_SIZE);
+    return this.camera !== null && this.camera !== undefined && detailHiddenAt(this.camera.scale, HEX_SIZE);
   }
 
   /** Current camera pan (screen px); zero before the camera exists. */

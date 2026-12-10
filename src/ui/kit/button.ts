@@ -10,9 +10,6 @@ const SHADOW_OFFSET_X = 4;
 const SHADOW_OFFSET_Y = 4;
 /** Gap between a button's icon and its text. */
 const ICON_GAP = 6;
-/** MENU style: accent bar width and how far the label slides when active. */
-const MENU_BAR_WIDTH = 4;
-const MENU_SLIDE = 8;
 /** Flat popup / segment styles. */
 const FLAT_RADIUS = 6;
 const SEGMENT_INSET = 2;
@@ -85,8 +82,6 @@ export class Button extends Container {
   private readonly shadow: boolean;
   private readonly paddingX: number;
   private style: ButtonStyle;
-  /** MENU style: current label nudge. */
-  private slide = 0;
   private readonly corners: ButtonCorners;
   private _disabled = false;
   private _selected = false;
@@ -144,16 +139,6 @@ export class Button extends Container {
         // Keyboard selection shows as an underline.
         if (this._selected) this.bg.rect(this.text.x, this.text.y + this.text.height, this.text.width, 1).fill(0xffffff);
         return;
-      case ButtonStyle.MENU: {
-        this.hitArea = new Rectangle(0, 0, this.w, this.h);
-        if (!idle) {
-          this.bg.rect(0, 0, this.w, this.h).fill({ color: 0xffffff, alpha: pressed ? 0.22 : 0.12 });
-          this.bg.rect(0, 0, MENU_BAR_WIDTH, this.h).fill(THEME.highlight);
-        }
-        this.slide = idle ? 0 : MENU_SLIDE;
-        this.layoutContent();
-        return;
-      }
       case ButtonStyle.POPUP: {
         const color = idle ? ACCENT : pressed ? THEME.buttonPressed : ACCENT_HOVER;
         this.bg.roundRect(0, 0, this.w, this.h, FLAT_RADIUS).fill(color);
@@ -264,7 +249,7 @@ export class Button extends Container {
 
   /** Centres the icon + text group in the button. */
   private layoutContent(): void {
-    const x = this.style === ButtonStyle.MENU ? this.paddingX + this.slide : (this.w - this.contentWidth()) / 2;
+    const x = (this.w - this.contentWidth()) / 2;
     const iconW = this.icon ? this.icon.width + ICON_GAP : 0;
     if (this.icon) this.icon.position.set(x, this.h / 2);
     this.text.position.set(x + iconW, (this.h - this.text.height) / 2);

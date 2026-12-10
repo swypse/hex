@@ -11,21 +11,24 @@ import { markDirty } from '../../gfx/render-gate';
 import { type ScreenController, type UIHost } from '../host';
 import { ScreenScroll } from '../kit/vertical-scroll';
 import { TiltLogo } from '../kit/tilt-logo';
+import { StartTerrain } from './start-terrain';
+import { HudScrim } from '../hud/hud-scrim';
+import { showLoadingThen } from '../show-loading-then';
 
 /** Logo display size: the 194x170 hex-terra.png at its native size. Layout
  *  reserves it statically so the menu column never jumps when the logo image
  *  finishes loading (the sprite's height is 0 until then). */
 const TITLE_WIDTH = 194;
 const TITLE_HEIGHT = 170;
-const TITLE_HALF = TITLE_HEIGHT / 2;
+/** Small screens (both sides shorter than this) get a smaller logo. */
+const SMALL_SCREEN_SIDE = 950;
+const SMALL_LOGO_SCALE = 0.5;
 /** Menu column: row width, row gap and how far below the logo the first row sits. */
 const MENU_WIDTH = 300;
-const ROW_GAP = 6;
+const ROW_GAP = 12;
 const MENU_TOP_GAP = 40;
 const ROW_PAD_Y = 10;
 const ROW_PAD_X = 20;
-/** Below this width the column is centred instead of hugging the left. */
-const COMPACT_WIDTH = 640;
 const DIVIDER_GAP = 18;
 const FOOTER_GAP = 14;
 import { t } from '../../i18n';
@@ -38,7 +41,7 @@ import { Popup } from '../kit/popup';
 import { setLanguage } from '../../storage/settings';
 import { ensureCanvasResource } from '../../gfx/image-texture';
 import { useAuthStore } from '../../auth/auth-store';
-import { AiDifficulty, AuthStatus, AuthStep, ButtonStyle, FontSize, Language, Screen, StartModal } from '@enums';
+import { AiDifficulty, AuthStatus, AuthStep, ButtonStyle, FontSize, Language, Screen, ScrimSide, StartModal } from '@enums';
 import { AuthBar } from '../auth-bar';
 import { APP_VERSION_LABEL } from '../../util/app-version';
 import { MULTIPLAYER_ENABLED } from '../../util/build-flags';
@@ -52,9 +55,8 @@ interface ModalView {
   hide(onDone: () => void): void;
 }
 
-/** Shared options of the main-menu rows. */
+/** Shared options of the main-menu buttons. */
 const MENU_ROW = {
-  style: ButtonStyle.MENU,
   width: MENU_WIDTH,
   paddingX: ROW_PAD_X,
   paddingY: ROW_PAD_Y,
@@ -182,6 +184,8 @@ export class StartScreen implements ScreenController {
   private unsubscribeAuth: (() => void) | null = null;
   private modal: ModalView | null = null;
   private bg: Graphics | null = null;
+  private terrain: StartTerrain | null = null;
+  private scrim: HudScrim | null = null;
 
   mount(host: UIHost): void {
     this.host = host;
@@ -190,6 +194,11 @@ export class StartScreen implements ScreenController {
 
     this.addGradientBackground();
     this.stars = new MenuStars(host.app, this.root);
+    this.terrain = new StartTerrain(host.app);
+    this.root.addChild(this.terrain);
+    // The game screen's bottom shade, over the terrain and under the menu.
+    this.scrim = new HudScrim({ side: ScrimSide.BOTTOM });
+    this.scrim.mount(host, this.root);
     this.scroll = new ScreenScroll(host.app, this.root);
 
     this.title = new Container();
@@ -219,7 +228,7 @@ export class StartScreen implements ScreenController {
       { label: t('start.tutorial'), gated: false, onClick: () => void gameController.startTutorial() },
     ];
     if (saveRepository.hasSave()) {
-      rows.unshift({ label: t('start.resume'), gated: MULTIPLAYER_ENABLED, onClick: () => gameController.resumeGame() });
+      rows.unshift({ label: t('start.resume'), gated: MULTIPLAYER_ENABLED, onClick: () => showLoadingThen(host, () => gameController.resumeGame()) });
     }
     // A reloaded client re-enters the running match (freshly saved match only).
     if (MULTIPLAYER_ENABLED && activeMatchStore.loadFresh()) {
@@ -241,12 +250,14 @@ export class StartScreen implements ScreenController {
     this.aboutBtn = new Button({
       label: t('start.about'),
       style: ButtonStyle.TEXT,
+      paddingX: 0,
       fontSize: FontSize.SMALL,
       onClick: () => this.openModal(StartModal.ABOUT)
     });
     this.settingsBtn = new Button({
       label: t('start.settings'),
       style: ButtonStyle.TEXT,
+      paddingX: 0,
       fontSize: FontSize.SMALL,
       onClick: () => this.openModal(StartModal.SETTINGS)
     });
@@ -336,23 +347,25 @@ export class StartScreen implements ScreenController {
     if (!this.root || !this.host) return;
     const w = this.host.app.screen.width;
     const h = this.host.app.screen.height;
-    const compact = w < COMPACT_WIDTH;
     const colW = Math.min(MENU_WIDTH, w - 32);
-    const colX = compact ? (w - colW) / 2 : Math.max(40, w * 0.1);
+    const colX = (w - colW) / 2;
     const hintsH = this.hints?.visible ? this.hints.height + 24 : 0;
 
+    const logoScale = Math.max(w, h) < SMALL_SCREEN_SIDE ? SMALL_LOGO_SCALE : 1;
+    const titleH = TITLE_HEIGHT * logoScale;
     // Column offsets from the logo's top edge.
-    const firstRowTop = TITLE_HEIGHT + MENU_TOP_GAP;
+    const firstRowTop = titleH + MENU_TOP_GAP;
     const rowsHeight = this.buttons.reduce((sum, b) => sum + b.boxHeight + ROW_GAP, 0);
     const dividerTop = firstRowTop + rowsHeight + DIVIDER_GAP - ROW_GAP;
     const footerTop = dividerTop + FOOTER_GAP;
     const footerH = Math.max(this.settingsBtn?.boxHeight ?? 0, this.aboutBtn?.boxHeight ?? 0);
     const columnBottom = footerTop + footerH;
     const topPad = 56;
-    const free = h - hintsH;
+    const free = h - Math.max(hintsH, this.terrain?.landHeight(h) ?? 0);
     const glyphTop = Math.max(topPad, (free - columnBottom) / 2);
 
-    this.title!.position.set(colX + TITLE_WIDTH / 2, glyphTop + TITLE_HALF);
+    this.title!.scale.set(logoScale);
+    this.title!.position.set(w / 2, glyphTop + titleH / 2);
     let y = glyphTop + firstRowTop;
     for (const b of this.buttons) {
       b.position.set(colX, y);
@@ -360,12 +373,14 @@ export class StartScreen implements ScreenController {
     }
     this.divider?.clear().rect(0, 0, colW, 1).fill({ color: 0xffffff, alpha: 0.25 });
     this.divider?.position.set(colX, glyphTop + dividerTop);
+    // Footer links sit flush with the two edges of the button column.
     this.settingsBtn?.position.set(colX, glyphTop + footerTop);
-    this.aboutBtn?.position.set(colX + (this.settingsBtn?.width ?? 0) + 20, glyphTop + footerTop);
-    if (this.hints) placeKeyHints(this.hints, w, h);
+    this.aboutBtn?.position.set(colX + colW - this.aboutBtn.boxWidth, glyphTop + footerTop);
+    if (this.hints) placeKeyHints(this.hints, h);
     this.versionLabel?.position.set(w - this.versionLabel.width - 8, h - this.versionLabel.height - 6);
     if (this.authBar) this.authBar.position.set(w - this.authBar.width - 16, 14);
     this.paintGradient();
+    this.terrain?.resize(w, h);
     this.scroll?.resize();
     this.scroll?.refresh();
   }
@@ -419,6 +434,10 @@ export class StartScreen implements ScreenController {
     window.removeEventListener('resize', this.onResize);
     window.removeEventListener('pointermove', this.onPointerMove);
     this.host?.app.ticker.remove(this.onTick);
+    this.terrain?.destroy();
+    this.scrim?.destroy();
+    this.scrim = null;
+    this.terrain = null;
     this.stars?.destroy();
     this.stars = null;
     this.scroll?.destroy();

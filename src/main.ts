@@ -36,9 +36,17 @@ async function boot(): Promise<void> {
     resolution: mobile ? Math.min(dpr, MOBILE_MAX_RESOLUTION) : dpr,
     autoDensity: true,
     preference: ['webgpu', 'webgl'],
+    // The game uses Tab itself: Pixi's accessibility layer must not claim it.
+    accessibilityOptions: { activateOnTab: false },
     ...(format ? { format } : {}),
   });
   if (mobile) app.ticker.maxFPS = MOBILE_MAX_FPS;
+  // Pixi resizes a frame after the window event, but screens lay out during it:
+  // resize first (this listener is added before theirs), or they read the old size.
+  window.addEventListener('resize', () => {
+    app.resize();
+    markDirty();
+  });
   document.getElementById('root')!.appendChild(app.canvas);
   // Global error/unhandled-rejection reporting + in-game notice.
   initErrorReporter(app);
@@ -102,7 +110,7 @@ async function boot(): Promise<void> {
     installResultRecorder();
   }
   // The start screen is up: use its idle time to prepare what a game needs.
-  void preloadStartupWork();
+  void preloadStartupWork((source) => app.renderer.texture.initSource(source));
 }
 
 void boot();

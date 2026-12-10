@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { axialKey, hexDistance } from '../src/game/map/hex';
-import { isLandType, isMountainType, isWaterType, TileType } from '../src/game/map/tile-types';
+import { isForestType, isLandType, isMountainType, isWaterType } from '../src/game/map/tile-types';
 import { upgradeVillage } from '../src/game/economy/village';
 import {
   TUTORIAL_CAPITAL, TUTORIAL_RADIUS, TUTORIAL_START_WARRIOR_ID,
@@ -55,12 +55,21 @@ describe('tutorial map', () => {
     // Sawmill land (0,1) stays land next to a forest (-1,1).
     const sawmill = tileAt(map, 0, 1)!;
     expect(isLandType(sawmill.terrain)).toBe(true);
-    expect(map.tiles.some((t) => isForestTypeFor(t) && hexDistance(t, sawmill) === 1)).toBe(true);
+    expect(map.tiles.some((t) => isForestType(t.terrain) && hexDistance(t, sawmill) === 1)).toBe(true);
     // Mine mountain (2,-2) becomes owned after the level-2 claim.
     const mine = tileAt(map, 2, -2)!;
     expect(isMountainType(mine.terrain)).toBe(true);
     upgradeVillage(map, cap);
     expect(tileAt(map, 2, -2)!.ownedBy).toBe(TUTORIAL_HUMAN);
+  });
+
+  it('shows every biome and keeps forests near the capital apart', () => {
+    const map = buildTutorialMap();
+    expect(new Set(map.tiles.map((t) => t.biome)).size).toBe(5);
+    const near = map.tiles.filter((t) => isForestType(t.terrain) && hexDistance(t, TUTORIAL_CAPITAL) <= 3);
+    for (const a of near) {
+      expect(map.tiles.some((b) => isForestType(b.terrain) && hexDistance(a, b) === 1)).toBe(false);
+    }
   });
 
   it('builds one human (rich) and one inactive dummy player', () => {
@@ -78,11 +87,3 @@ describe('tutorial map', () => {
     expect(dummy.isActive).toBe(false);
   });
 });
-
-function isForestTypeFor(t: { terrain: TileType }): boolean {
-  return t.terrain === TileType.GrasslandForest
-    || t.terrain === TileType.DesertForest
-    || t.terrain === TileType.TundraForest
-    || t.terrain === TileType.TaigaForest
-    || t.terrain === TileType.RainforestForest;
-}

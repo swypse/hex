@@ -1,3 +1,4 @@
+import { THEME } from '../src/gfx/theme';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Application, BitmapText, Container, Graphics, ImageSource, Sprite, Texture } from 'pixi.js';
 import { detailHiddenAt, MapView } from '../src/render/map-renderer';
@@ -1262,6 +1263,24 @@ describe('MapView hp bar anchoring', () => {
     const containerGraphics = view.container.children.filter((c) => c instanceof Graphics);
     expect(containerGraphics.length).toBe(1);
     expect(view.container.children[view.container.children.length - 1]).toBe(containerGraphics[0]);
+  });
+
+  it('draws the tutorial border above the selected border on the same hex', () => {
+    const selection: import('../src/game/units/selection').Selection = { kind: SelectionKind.TILE, q: 0, r: 0 };
+    view.update(map, players, selection, new Set(), new Set(), 0, new Set(), {
+      x: 400,
+      y: 300,
+      scale: 1,
+      width: 800,
+      height: 600,
+    }, new Set(['0,0']));
+    const tv = (view as unknown as { tileViews: Map<string, { el: Container }> }).tileViews.get('0,0')!;
+    const strokeColor = (g: Graphics): number =>
+      (g.context as unknown as { instructions: { data: { style: { color: number } } }[] }).instructions[0]!.data.style.color;
+    for (const layer of [tv.el, view.container]) {
+      const borders = layer.children.filter((c) => c instanceof Graphics) as Graphics[];
+      expect(borders.map(strokeColor).slice(-2)).toEqual([0x000000, THEME.highlight]);
+    }
   });
 
   it('draws the split selected border as open polylines without a closing segment', () => {
@@ -2943,15 +2962,9 @@ describe('MapView marker reveal deferral', () => {
 });
 
 describe('detailHiddenAt', () => {
-  const radius = 10;
-  const mapWidth = 2 * Math.sqrt(3) * radius * 40;
-  const mapHeight = 3 * radius * 40 * HEX_TILT;
-
-  it('hides labels once more than 60% of the map width and 90% of its height are on screen', () => {
-    expect(detailHiddenAt(mapWidth * 0.7, mapHeight * 0.95, 1, radius, 40)).toBe(true);
-    expect(detailHiddenAt(mapWidth * 0.5, mapHeight * 0.95, 1, radius, 40)).toBe(false);
-    expect(detailHiddenAt(mapWidth * 0.7, mapHeight * 0.85, 1, radius, 40)).toBe(false);
-    // Zooming in (a larger scale) shows less of the map.
-    expect(detailHiddenAt(mapWidth * 0.7, mapHeight * 0.95, 2, radius, 40)).toBe(false);
+  it('hides labels when a hex is narrower than 100 px on screen', () => {
+    const scale = 100 / (Math.sqrt(3) * 40);
+    expect(detailHiddenAt(scale * 0.99, 40)).toBe(true);
+    expect(detailHiddenAt(scale * 1.01, 40)).toBe(false);
   });
 });

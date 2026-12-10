@@ -1,5 +1,6 @@
 import { Rectangle, Texture } from 'pixi.js';
 import { ensureCanvasResource } from './image-texture';
+import { queueGpuUpload } from './gpu-upload';
 
 const TEXTURE_BASE = `${import.meta.env.BASE_URL}textures/`;
 
@@ -56,6 +57,7 @@ export function createAtlas(spec: AtlasSpec): Atlas {
         try {
           texture = Texture.from(img);
           ensureCanvasResource(texture);
+          queueGpuUpload(texture.source);
         } catch {
           console.error(`[${spec.tag}] Texture.from failed for`, url);
         }

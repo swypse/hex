@@ -1,3 +1,5 @@
+import { tribeUnitTypes } from '../../game/tribes';
+import type { OverlayState } from '../../store/game-store';
 import { t } from '../../i18n';
 import { Circle, Container, Graphics, Rectangle } from 'pixi.js';
 import { gameController } from '../../controller/game-controller';
@@ -40,13 +42,14 @@ import { earthquakeProtected, stormProtected, weatherEffectsAt, WEATHER_RULES } 
 import { tileAt } from '../../game/map/tile-index';
 import { suggestedSkillActions } from './suggested-skills';
 
-/** Overlay kinds that open a help dialog from a row of the selection panel. */
-type HelpKind =
-  | OverlayKind.UNIT_HELP
-  | OverlayKind.SETTLEMENT_HELP
-  | OverlayKind.BUILDING_HELP
-  | OverlayKind.BUILDING_LIMIT_HELP
-  | OverlayKind.BRIDGE_HELP;
+
+/** A tribe's unit opens the help's Units tab at its entry; ships and pirates are not listed
+ *  there, so they get the short popup. */
+function unitHelpOverlay(unit: Unit, players: readonly Player[]): OverlayState {
+  const tribe = players[unit.owner]?.tribe;
+  if (tribe === undefined || isShip(unit) || !tribeUnitTypes(tribe).includes(unit.type)) return { kind: OverlayKind.UNIT_HELP };
+  return { kind: OverlayKind.HELP, unit: { tribe, type: unit.type } };
+}
 
 function unitDefenseBuffs(map: GameMap, unit: Unit, tile: MapTile): { key: string; amount: number }[] {
   const out: { key: string; amount: number }[] = [];
@@ -66,8 +69,6 @@ interface IconRow {
   slots?: { kind: BuildingKind; count: number }[];
   /** Free slots, shown as one empty circle that says how many more there are (+N). */
   freeSlots?: number;
-  /** Draw the values in gold (tutorial emphasis). */
-  highlight?: boolean;
   name: string;
   pairs: { icon: string; value: string }[];
   hp?: number;
@@ -150,7 +151,6 @@ export class HudSelected implements Widget {
     let buildingLineIndex = -1;
     /** Plain icon rows without a title (the village income line), by line index. */
     const extraRows = new Map<number, IconRow>();
-    const highlightBuildingsLine = s.tutorial && s.tutorialStep === TutorialStepId.UPGRADE_VILLAGE3;
     let buildingLimitLineIndex = -1;
     let bridgeLineIndex = -1;
     let unitRow: IconRow | null = null;
@@ -174,24 +174,30 @@ export class HudSelected implements Widget {
       if (unit.isStealthed) statusBits.push(t('hud.selected.stealth'));
       const defenseBuffs = unitDefenseBuffs(map, unit, tile);
       const bonusDefense = defenseBuffs.reduce((sum, b) => sum + b.amount, 0);
+      const bonusSources = defenseBuffs.map((b) => t(b.key)).join(', ');
+      const defense = unit.defense ?? 0;
       unitRow = {
         name:
           t('hud.selected.unit', { name: UNIT_TYPE_NAMES[unit.type] }) +
           (statusBits.length > 0 ? ` (${statusBits.join(' ')})` : ''),
         pairs: [
-          // A veteran carries a star with its kill count.
-          ...(unit.veteran ? [{ icon: 'star-32', value: String(unit.kills ?? 0) }] : []),
           { icon: 'attack-32', value: rageBonus > 0 ? `${attackDamage(unit)} +${rageBonus}` : String(attackDamage(unit)) },
-          { icon: 'def-32', value: bonusDefense > 0 ? `${unit.defense ?? 0} + ${bonusDefense}` : String(unit.defense ?? 0) },
-          { icon: 'gold-32', value: String(unitMaintenance(unit)) },
-          ...(unitFoodEaten(unit) > 0 ? [{ icon: 'food-32', value: `-${unitFoodEaten(unit)}` }] : []),
+          { icon: 'def-32', value: bonusDefense > 0 ? `${defense} + ${bonusDefense} (${bonusSources})` : String(defense) },
+          ...(unit.owner >= 0 ? [{ icon: 'skull-32', value: String(unit.kills ?? 0) }] : []),
         ],
       };
       lines.push(''); // placeholder — the unit line renders as a composite icon row
       bolds.push(true);
-      // The unit's own kill count, right below its characteristics.
+      // What the unit costs per turn, on its own line.
       if (unit.owner >= 0) {
-        lines.push(t('hud.selected.kills', { n: unit.kills ?? 0 }));
+        extraRows.set(lines.length, {
+          name: t('hud.selected.unitUpkeep'),
+          pairs: [
+            { icon: 'gold-32', value: String(unitMaintenance(unit)) },
+            ...(unitFoodEaten(unit) > 0 ? [{ icon: 'food-32', value: String(unitFoodEaten(unit)) }] : []),
+          ],
+        });
+        lines.push('');
         bolds.push(false);
       }
       // A stormcaller of the local player shows how long its lightning still recharges.
@@ -206,11 +212,6 @@ export class HudSelected implements Widget {
           lines.push(t('hud.selected.stormRecharge', { n: stormLeft }));
           bolds.push(false);
         }
-      }
-      for (const buff of defenseBuffs) {
-        extraRows.set(lines.length, { name: '', pairs: [{ icon: 'def-32', value: t(buff.key, { n: buff.amount }) }] });
-        lines.push('');
-        bolds.push(false);
       }
       if (unit.type === UnitType.PIRATE) {
         const friends: string[] = [];
@@ -270,7 +271,7 @@ export class HudSelected implements Widget {
         const grouped = new Map<BuildingKind, number>();
         for (const kind of built) grouped.set(kind, (grouped.get(kind) ?? 0) + 1);
         const slots = [...grouped].map(([kind, count]) => ({ kind, count }));
-        extraRows.set(lines.length, { name: '', pairs: [], slots, freeSlots: Math.max(0, limit - built.length), highlight: highlightBuildingsLine });
+        extraRows.set(lines.length, { name: '', pairs: [], slots, freeSlots: Math.max(0, limit - built.length) });
         lines.push('');
         bolds.push(false);
         // Cost to upgrade to the next village level (your own village only).
@@ -425,8 +426,8 @@ export class HudSelected implements Widget {
       if (iconRow) {
         const row =
           extraRows.get(i) ?? (i === unitLineIndex ? unitRow : i === settlementLineIndex ? settlementRow : buildingRow)!;
-        const fill = row.highlight ? 0xffd700 : 0xeeeeee;
-        const title = makeLabel(row.name, { fontSize: FontSize.VERY_SMALL, fill, fontWeight: '700', wordWrap: true, wordWrapWidth: innerW });
+        const fill = 0xeeeeee;
+        const title = makeLabel(row.name, { fontSize: FontSize.VERY_SMALL, fill, wordWrap: true, wordWrapWidth: innerW });
         title.position.set(10, y);
         const r = new Container();
         r.addChild(title);
@@ -446,7 +447,7 @@ export class HudSelected implements Widget {
             const cx = x + SLOT_SIZE / 2;
             const cy = y + SLOT_SIZE / 2;
             const circle = new Graphics();
-            circle.circle(cx, cy, SLOT_SIZE / 2 - 1).fill({ color: 0x000000, alpha: kind ? 0.45 : 0.2 }).stroke({ width: 2, color: row.highlight ? 0xffd700 : 0x8a8a9a, alpha: kind ? 1 : 0.6 });
+            circle.circle(cx, cy, SLOT_SIZE / 2 - 1).fill({ color: 0x000000, alpha: kind ? 0.45 : 0.2 }).stroke({ width: 2, color: 0x8a8a9a, alpha: kind ? 1 : 0.6 });
             r.addChild(circle);
             if (kind) {
               const icon = makeActionButtonIcon(kind, SLOT_SIZE - 8);
@@ -497,7 +498,6 @@ export class HudSelected implements Widget {
       const t = makeLabel(lines[i]!, {
         fontSize: FontSize.VERY_SMALL,
         fill: redLines.has(i) ? 0xff4d4d : 0xeeeeee,
-        fontWeight: bolds[i]! ? '700' : undefined,
         wordWrap: true,
         wordWrapWidth: innerW,
       });
@@ -582,21 +582,18 @@ export class HudSelected implements Widget {
 
     const HELP_SIZE = 16;
 
-    const helpRows: { index: number; kind: HelpKind }[] = [];
-    if (bridgeLineIndex >= 0) helpRows.push({ index: bridgeLineIndex, kind: OverlayKind.BRIDGE_HELP });
-    if (tile.unit) helpRows.push({ index: unitLineIndex, kind: OverlayKind.UNIT_HELP });
-    if (tile.settlement) helpRows.push({ index: settlementLineIndex, kind: OverlayKind.SETTLEMENT_HELP });
-    if (tile.building) helpRows.push({ index: buildingLineIndex, kind: OverlayKind.BUILDING_HELP });
-    if (buildingLimitLineIndex >= 0) helpRows.push({ index: buildingLimitLineIndex, kind: OverlayKind.BUILDING_LIMIT_HELP });
+    const helpRows: { index: number; overlay: OverlayState }[] = [];
+    if (bridgeLineIndex >= 0) helpRows.push({ index: bridgeLineIndex, overlay: { kind: OverlayKind.BRIDGE_HELP } });
+    if (tile.unit) helpRows.push({ index: unitLineIndex, overlay: unitHelpOverlay(tile.unit, s.players) });
+    if (tile.settlement) helpRows.push({ index: settlementLineIndex, overlay: { kind: OverlayKind.SETTLEMENT_HELP } });
+    if (tile.building) helpRows.push({ index: buildingLineIndex, overlay: { kind: OverlayKind.BUILDING_HELP } });
+    if (buildingLimitLineIndex >= 0) helpRows.push({ index: buildingLimitLineIndex, overlay: { kind: OverlayKind.BUILDING_LIMIT_HELP } });
 
     let contentW = maxW;
     for (const row of helpRows) {
       contentW = Math.max(contentW, lineWidths[row.index]! + 6 + HELP_SIZE);
     }
-    // Reserve the panel's top-right corner for the close button.
-    const CLOSE_SIZE = 16;
-    const CLOSE_GAP = 6;
-    const bgW = Math.min(contentW + 10 + CLOSE_GAP + CLOSE_SIZE + 8, capW);
+    const bgW = Math.min(contentW + 20, capW);
     // Button-style drop shadow under the info panel.
     const SHADOW_OFFSET = 4;
     const shadow = makePanel(bgW, this.measured, {
@@ -623,16 +620,21 @@ export class HudSelected implements Widget {
       btn.eventMode = 'static';
       btn.cursor = 'pointer';
       btn.hitArea = new Circle(HELP_SIZE / 2, HELP_SIZE / 2, HELP_SIZE / 2);
-      btn.on('pointertap', () => useGameStore.getState().setOverlay({ kind: row.kind }));
+      btn.on('pointertap', () => useGameStore.getState().setOverlay(row.overlay));
       btn.position.set(10 + lineWidths[row.index]! + 6, (rowY[row.index] ?? 8) + ((rowH[row.index] ?? lineH) - HELP_SIZE) / 2);
       this.el.addChild(btn);
     }
 
-    // The close button is just the close-32 icon, no background.
+    // The close button sits outside the panel, beside its top-right corner.
+    const CLOSE_SIZE = 28;
+    const CLOSE_ICON = 12;
+    const CLOSE_GAP = 6;
     const close = new Container();
-    const closeIcon = makeIcon('close-32', CLOSE_SIZE);
-    closeIcon.anchor.set(0, 0);
-    close.addChild(closeIcon);
+    const disc = new Graphics().circle(CLOSE_SIZE / 2, CLOSE_SIZE / 2, CLOSE_SIZE / 2).fill(THEME.dialogBg);
+    const closeIcon = makeIcon('close-32', CLOSE_ICON);
+    closeIcon.anchor.set(0.5, 0.5);
+    closeIcon.position.set(CLOSE_SIZE / 2, CLOSE_SIZE / 2);
+    close.addChild(disc, closeIcon);
     close.eventMode = 'static';
     close.cursor = 'pointer';
     close.hitArea = new Rectangle(0, 0, CLOSE_SIZE, CLOSE_SIZE);
@@ -641,7 +643,7 @@ export class HudSelected implements Widget {
       this.closed = true;
       this.update();
     });
-    close.position.set(bgW - 8 - CLOSE_SIZE, 8);
+    close.position.set(bgW + CLOSE_GAP, 0);
     this.el.addChild(close);
 
     this.layout();

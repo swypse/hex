@@ -85,19 +85,4 @@ describe('SetupScreen', () => {
     expect(s.tribe).not.toBe(before);
   });
 
-  it('paints a solid 20px tribe-colour strip along the top at mount', () => {
-    const s = screen as unknown as { bg: Graphics | null; bgColor: number | null };
-    expect(s.bgColor).not.toBeNull();
-    const bounds = s.bg!.getLocalBounds();
-    expect(bounds.width).toBe(1280);
-    expect(bounds.height).toBe(20);
-  });
-
-  it('starts a strip cross-fade when the tribe changes by arrow keys', () => {
-    const s = screen as unknown as { setTribe: (id: unknown) => void; bgTweenRemove: (() => void) | null; tribe: unknown };
-    s.setTribe('warriors');
-    // A tween listener is registered while the fade runs.
-    expect(s.bgTweenRemove).not.toBeNull();
-    expect(s.tribe).toBe('warriors');
-  });
 });

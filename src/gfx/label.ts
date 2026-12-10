@@ -1,6 +1,6 @@
-import { BitmapText, type TextStyleFontWeight, type TextStyleOptions } from 'pixi.js';
+import { BitmapText, type TextStyleOptions } from 'pixi.js';
 import { THEME } from './theme';
-import { fontFamilyForWeight, sizedFontFamily } from './bitmap-fonts';
+import { FONT_REGULAR, sizedFontFamily } from './bitmap-fonts';
 import { FontSize } from '@enums';
 
 /** Line height of multi-line body text in popups (multiple of the font size). */
@@ -12,7 +12,6 @@ export function makeLabel(
     /** One of the shared text sizes; see `FontSize`. */
     fontSize?: FontSize;
     fill?: number;
-    fontWeight?: TextStyleFontWeight;
     anchor?: [number, number];
     wordWrap?: boolean;
     wordWrapWidth?: number;
@@ -32,7 +31,7 @@ export function makeLabel(
   const bake = Math.max(1, opts.bake ?? 1);
   const fontSize = (opts.fontSize ?? FontSize.NORMAL) * bake;
   const style: TextStyleOptions = {
-    fontFamily: sizedFontFamily(fontFamilyForWeight(opts.fontWeight), fontSize),
+    fontFamily: sizedFontFamily(FONT_REGULAR, fontSize),
     fontSize,
     fill: opts.fill ?? THEME.text,
   };

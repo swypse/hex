@@ -9,13 +9,6 @@ describe('makeLabel', () => {
   it('defaults to Roboto Regular', () => {
     expect(makeLabel('x').style.fontFamily).toBe('Roboto Regular');
   });
-  it('uses Roboto Black for 700+', () => {
-    expect(makeLabel('x', { fontWeight: '700' }).style.fontFamily).toBe('Roboto Black');
-    expect(makeLabel('x', { fontWeight: '900' }).style.fontFamily).toBe('Roboto Black');
-  });
-  it('keeps Roboto Regular for 600', () => {
-    expect(makeLabel('x', { fontWeight: '600' }).style.fontFamily).toBe('Roboto Regular');
-  });
   it('applies fill', () => {
     expect(makeLabel('x', { fill: 0xff0000 }).style.fill).toBe(0xff0000);
   });

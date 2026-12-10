@@ -2,7 +2,8 @@ import { describe, it, expect, vi } from 'vitest';
 import { TileType } from '../src/game/map/tile-types';
 import { type MapTile } from '../src/game/map/map-gen';
 import { tileElevation } from '../src/render/elevation';
-import { coastWaterBrightness, destroyTextureSet, suppressPixiWarnings, type TextureSet } from '../src/render/texture-factory';
+import { coastWaterBrightness, destroyTextureSet, type TextureSet } from '../src/render/texture-factory';
+import { suppressPixiWarnings } from '../src/gfx/suppress-pixi-warnings';
 
 function tile(terrain: TileType, height: number): MapTile {
   return {
