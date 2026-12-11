@@ -14,7 +14,7 @@ import { Popup } from '../kit/popup';
 import { Button } from '../kit/button';
 import { RESOURCE_PANEL_TOP_MARGIN } from './layout';
 import { RESOURCE_TOOLTIPS } from './resource-tooltips';
-import { FontSize, ResourceKind } from '@enums';
+import { FontSize, ResourceKind, GameFont } from '@enums';
 import { tileAt } from '../../game/map/tile-index';
 
 export class HudResourcePanel implements Widget {
@@ -123,7 +123,7 @@ export class HudResourcePanel implements Widget {
       icon.position.set(x + iconSize / 2 + 6, cy);
       const open = (): void => this.openResourcePopup(row.key as ResourceKind);
       icon.on('pointertap', open);
-      const value = makeLabel(row.value, { fontSize });
+      const value = makeLabel(row.value, { font: GameFont.SEMIBOLD, fontSize });
       value.eventMode = 'static';
       value.cursor = 'pointer';
       value.position.set(x + iconSize + 11, cy - value.height / 2);
@@ -131,7 +131,7 @@ export class HudResourcePanel implements Widget {
       this.el.addChild(icon, value);
       let rowW = value.width;
       if (row.income !== '') {
-        const income = makeLabel(row.income, { fontSize: FontSize.VERY_SMALL, fill: 0xffffff });
+        const income = makeLabel(row.income, { font: GameFont.SEMIBOLD, fontSize: FontSize.VERY_SMALL, fill: 0xffffff });
         income.alpha = 0.8;
         income.eventMode = 'static';
         income.cursor = 'pointer';

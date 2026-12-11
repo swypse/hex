@@ -3,7 +3,7 @@ import { type Tribe, tribeById, TRIBES } from '@/game/tribes';
 import { t } from '@/i18n';
 import { loadSettings } from '@/storage/settings';
 import { useGameStore } from '@/store/game-store';
-import { AiDifficulty, ButtonStyle, FontSize, GameMode, Screen, TextStyle } from '@enums';
+import { AiDifficulty, ButtonStyle, FontSize, GameMode, Screen, TextStyle, GameFont } from '@enums';
 import { BitmapText, Container, Graphics } from 'pixi.js';
 import { type ScreenController, type UIHost } from '../host';
 import { Button } from '../kit/button';
@@ -92,11 +92,11 @@ export class SetupScreen implements ScreenController {
 
     this.tribeTitle = makeStyledLabel(t('common.chooseTribe'), TextStyle.H1);
     this.tribeTitle.anchor.set(0.5, 0.5);
-    this.enemiesTitle = makeLabel(t('setup.enemies'), { fontSize: FontSize.NORMAL, fill: 0xffffff });
+    this.enemiesTitle = makeLabel(t('setup.enemies'), { font: GameFont.SEMIBOLD, fontSize: FontSize.NORMAL, fill: 0xffffff });
     this.enemiesTitle.anchor.set(0.5, 0.5);
     this.quickHint = makeLabel('', { fontSize: FontSize.SMALL, fill: 0x888888 });
     this.quickHint.anchor.set(0.5, 0.5);
-    this.modeTitle = makeLabel(t('common.mode'), { fontSize: FontSize.NORMAL, fill: 0xffffff });
+    this.modeTitle = makeLabel(t('common.mode'), { font: GameFont.SEMIBOLD, fontSize: FontSize.NORMAL, fill: 0xffffff });
     this.modeTitle.anchor.set(0.5, 0.5);
 
     for (const tr of TRIBES) {

@@ -1,5 +1,4 @@
 import { Application, BitmapText, Circle, ColorMatrixFilter, Container, Graphics, ImageSource, Sprite, Texture } from 'pixi.js';
-import { FONT_OUTLINED, FONT_REGULAR } from '../gfx/bitmap-fonts';
 import {
   type Axial, axialKey, compareTileY, hexCorners, HEX_TILT, hexDistance, hexEdge, hexEdgeNeighbor, hexNeighbors, hexToPixel, splitHexBorder
 } from '../game/map/hex';
@@ -42,7 +41,7 @@ import { unitGlowColor } from './unit-glow-color';
 import { activeWeather, weatherOverlayAt } from '../game/weather/weather';
 import { HP_BAR_BOX_TOP, HP_BAR_ICON_GAP } from './hp-bar-layout';
 import { icons32FrameTexture, makeIcon32 } from '../gfx/icons32';
-import { BuildingKind, FontSize, HpBarSide, PortDirection, Season, SelectionKind, UnitFacing, UnitType, WeatherEffectKind, WeatherType } from '@enums';
+import { BuildingKind, FontSize, HpBarSide, PortDirection, Season, SelectionKind, UnitFacing, UnitType, WeatherEffectKind, WeatherType, GameFont } from '@enums';
 import { tileMapByKey } from '../game/map/tile-index';
 
 /** Diameter of a pirate-deal dot (screen px; the row does not scale with zoom). */
@@ -2436,7 +2435,7 @@ export class MapView {
       const text = this.pool.takeText(part.text, {
         fontSize: VILLAGE_LABEL_FONT_SIZE,
         fill: 0xffffff,
-        fontFamily: FONT_OUTLINED,
+        fontFamily: GameFont.OUTLINED,
       });
       text.anchor.set(0, 0.5);
       text.zIndex = 1;
@@ -2483,7 +2482,7 @@ export class MapView {
     const label = this.pool.takeText((tile.settlement!.name ?? '').trim(), {
       fontSize: VILLAGE_LABEL_FONT_SIZE,
       fill: villageLabelTextColor(tribe, this.knownOwners.has(owner)),
-      fontFamily: FONT_REGULAR
+      fontFamily: GameFont.SEMIBOLD
     });
     label.anchor.set(0, 0.5);
     if (icon) {
@@ -2531,7 +2530,7 @@ export class MapView {
       const tag = this.pool.takeText('S', {
         fontSize: VILLAGE_LABEL_FONT_SIZE,
         fill: 0xff4d4d,
-        fontFamily: FONT_REGULAR,
+        fontFamily: GameFont.SEMIBOLD,
       });
       tag.anchor.set(1, 0.5);
       const tagRight = x0 - padX - 2;

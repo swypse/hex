@@ -1,8 +1,9 @@
 import { Application, Container, Graphics, BitmapText, type FederatedPointerEvent, type FederatedWheelEvent } from 'pixi.js';
 import { Button } from './button';
+import { Scrollbar, SCROLLBAR_WIDTH } from './scrollbar';
 import { makeLabel } from '../../gfx/label';
 import { THEME } from '../../gfx/theme';
-import { ButtonStyle, FontSize, PopupPosition } from '@enums';
+import { ButtonStyle, FontSize, PopupPosition, GameFont } from '@enums';
 import { clamp } from '../../util/math';
 import { easeOutCubic } from '../../util/easing';
 import { markDirty } from '../../gfx/render-gate';
@@ -15,6 +16,8 @@ const TITLE_GAP = 28;
 const FOOTER_GAP = 34;
 const BUTTON_GAP = 12;
 const CARD_RADIUS = 10;
+/** Space between the card and the scrollbar beside it. */
+const SCROLLBAR_GAP = 6;
 const BACKDROP_COLOR = 0x000000;
 const BACKDROP_ALPHA = 0.6;
 const CARD_COLOR = 0x23273f;
@@ -47,6 +50,8 @@ interface PopupOpts {
   modal?: boolean;
   /** Allow scroll gestures inside the content area when content overflows. Default true. */
   scrollable?: boolean;
+  /** Show a scrollbar beside the card's right side while the content overflows. Default false. */
+  scrollbar?: boolean;
   /** Close when the backdrop is tapped. Requires onClose. Default modal && !!onClose. */
   closeOnBackdrop?: boolean;
   /** Close on the Escape key. Requires onClose. Default true. */
@@ -119,6 +124,7 @@ export class Popup {
   private contentNaturalHeight = 0;
   private scrollOffset = 0;
   private scrollMax = 0;
+  private readonly scrollbar: Scrollbar | null;
   private closing = false;
   private disposed = false;
   private rafId: number | null = null;
@@ -174,7 +180,7 @@ export class Popup {
     if (interactive) this.card.on('pointertap', () => opts.onTap?.());
     this.bg = new Graphics();
     this.titleText = opts.title
-      ? makeLabel(opts.title, { fontSize: FontSize.NORMAL, fill: 0xffffff, wordWrap: true, wordWrapWidth: Math.max(120, this.contentWidth) })
+      ? makeLabel(opts.title, { font: GameFont.SEMIBOLD, fontSize: FontSize.NORMAL, fill: 0xffffff, wordWrap: true, wordWrapWidth: Math.max(120, this.contentWidth) })
       : null;
 
     this.viewport = new Container();
@@ -190,6 +196,12 @@ export class Popup {
     this.card.addChild(this.viewport);
     this.card.addChild(this.footer);
     this.el.addChild(this.card);
+
+    this.scrollbar = opts.scrollbar ? new Scrollbar((offset) => this.scrollTo(offset)) : null;
+    if (this.scrollbar) {
+      this.scrollbar.on('wheel', this.onWheel);
+      this.card.addChild(this.scrollbar);
+    }
 
     this.buttons = [...(opts.buttons ?? [])];
     this.buttons.forEach((b) => this.footer.addChild(b));
@@ -346,8 +358,9 @@ export class Popup {
     this.card.pivot.set(this.cardWidth / 2, this.cardHeight / 2);
     this.card.position.set(this.app.screen.width / 2, cardTop + this.cardHeight / 2);
     if ((this.opts.interactive ?? true) && this.cardWidth > 0) {
+      // The scrollbar hangs outside the card: it must stay hittable, and a press on it must not reach the backdrop.
       this.card.hitArea = { contains: (x: number, y: number): boolean =>
-        x >= 0 && y >= 0 && x <= this.cardWidth && y <= this.cardHeight,
+        (x >= 0 && y >= 0 && x <= this.cardWidth && y <= this.cardHeight) || this.isOnScrollbar(x, y),
       };
     }
 
@@ -373,6 +386,13 @@ export class Popup {
     this.scrollOffset = clamp(this.scrollOffset, 0, this.scrollMax);
     this.content.position.y = -this.scrollOffset;
     this.content.mask = this.clip;
+
+    if (this.scrollbar) {
+      this.scrollbar.visible = this.scrollMax > 0 && this.scrollable;
+      this.scrollbar.position.set(this.cardWidth + SCROLLBAR_GAP, contentY);
+      this.scrollbar.resize(this.contentHeight, this.contentNaturalHeight);
+      this.scrollbar.setOffset(this.scrollOffset);
+    }
 
     const canScroll = this.scrollMax > 0 && this.scrollable;
     this.scrollPad.eventMode = canScroll ? 'static' : 'none';
@@ -417,8 +437,24 @@ export class Popup {
 
   /** Scrolls the content by `dy` px (clamped); `null` jumps back to the top. */
   scrollBy(dy: number | null): void {
-    this.scrollOffset = dy === null ? 0 : clamp(this.scrollOffset + dy, 0, this.scrollMax);
+    this.applyScroll(dy === null ? 0 : this.scrollOffset + dy);
+  }
+
+  private scrollTo(offset: number): void {
+    this.stopInertia();
+    this.applyScroll(offset);
+  }
+
+  private applyScroll(offset: number): void {
+    this.scrollOffset = clamp(offset, 0, this.scrollMax);
     this.content.position.y = -this.scrollOffset;
+    this.scrollbar?.setOffset(this.scrollOffset);
+  }
+
+  private isOnScrollbar(x: number, y: number): boolean {
+    const bar = this.scrollbar;
+    if (!bar?.visible) return false;
+    return x >= bar.x && x <= bar.x + SCROLLBAR_WIDTH && y >= bar.y && y <= bar.y + this.contentHeight;
   }
 
   /** Keeps scrolling after a drag is released, slowing down until it stops or hits an end. */
@@ -427,8 +463,7 @@ export class Popup {
     const fn = (t: { deltaMS: number }): void => {
       const dt = Math.min(0.05, t.deltaMS / 1000);
       const before = this.scrollOffset;
-      this.scrollOffset = clamp(before + this.scrollVelocity * dt, 0, this.scrollMax);
-      this.content.position.y = -this.scrollOffset;
+      this.applyScroll(before + this.scrollVelocity * dt);
       this.scrollVelocity *= Math.pow(INERTIA_DECAY, dt);
       markDirty();
       if (this.scrollOffset === before || Math.abs(this.scrollVelocity) < INERTIA_STOP_SPEED) this.stopInertia();
@@ -446,8 +481,7 @@ export class Popup {
   private onWheel = (e: FederatedWheelEvent): void => {
     this.stopInertia();
     if (this.scrollMax <= 0 || e.deltaY === 0) return;
-    this.scrollOffset = clamp(this.scrollOffset + e.deltaY, 0, this.scrollMax);
-    this.content.position.y = -this.scrollOffset;
+    this.applyScroll(this.scrollOffset + e.deltaY);
   };
 
   private onScrollPointerDown = (e: FederatedPointerEvent): void => {
@@ -471,8 +505,7 @@ export class Popup {
     const dt = Math.max(1, now - this.lastMoveTime) / 1000;
     this.lastMoveTime = now;
     this.scrollVelocity = this.scrollVelocity * 0.8 + (-dy / dt) * 0.2;
-    this.scrollOffset = clamp(this.scrollOffset - dy, 0, this.scrollMax);
-    this.content.position.y = -this.scrollOffset;
+    this.applyScroll(this.scrollOffset - dy);
   };
 
   private onWindowUp = (e: PointerEvent): void => {

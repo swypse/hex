@@ -9,8 +9,10 @@ import { finishIntro } from '../../util/intro-gate';
 
 const HEX_SIZE = 54;
 /** Rows rise into place one after another, the front (bottom) one first. */
-const ROW_DELAY_MS = 150;
-const ROW_APPEAR_MS = 450;
+const ROW_DELAY_MS = 120;
+/** Within a row the centre hex rises first; each hex further out waits this much longer. */
+const HEX_DELAY_MS = 35;
+const ROW_APPEAR_MS = 360;
 const ROW_RISE_PX = 40;
 /** Rows of land; the water behind them may run under the menu. */
 const LAND_ROWS = 4;
@@ -30,11 +32,11 @@ export class StartTerrain extends Container {
   private screenW = 0;
   private screenH = 0;
   private readonly resolution: number;
-  /** Row containers, back row first. */
-  private rows: Container[] = [];
+  /** The hexes on screen, with where each ends up and when it starts to appear. */
+  private hexes: { sprite: Sprite; y: number; delayMs: number }[] = [];
   /** When the appearance started; null until the textures are on the GPU. */
   private appearStart: number | null = null;
-  /** Frames drawn with the rows all but invisible, so uploading the textures does not eat the animation. */
+  /** Frames drawn with the hexes all but invisible, so uploading the textures does not eat the animation. */
   private warmUpFrames = 2;
 
   constructor(private readonly app: Application) {
@@ -75,25 +77,25 @@ export class StartTerrain extends Container {
     this.freeTextures();
   }
 
-  /** Places every row for the time passed; stops itself once all of them have arrived. */
+  /** Places every hex for the time passed; stops itself once all of them have arrived. */
   private animate = (): void => {
     if (this.warmUpFrames > 0) {
       this.warmUpFrames--;
       // Not 0: Pixi skips fully transparent containers.
-      for (const row of this.rows) row.alpha = 0.001;
+      for (const { sprite } of this.hexes) sprite.alpha = 0.001;
       markDirty();
       return;
     }
     this.appearStart ??= performance.now();
     const elapsed = performance.now() - this.appearStart;
     let done = true;
-    this.rows.forEach((row, i) => {
-      const t = Math.max(0, Math.min(1, (elapsed - (this.rows.length - 1 - i) * ROW_DELAY_MS) / ROW_APPEAR_MS));
+    for (const { sprite, y, delayMs } of this.hexes) {
+      const t = Math.max(0, Math.min(1, (elapsed - delayMs) / ROW_APPEAR_MS));
       const eased = 1 - (1 - t) ** 3;
-      row.alpha = eased;
-      row.y = (1 - eased) * ROW_RISE_PX;
+      sprite.alpha = eased;
+      sprite.y = y + (1 - eased) * ROW_RISE_PX;
       if (t < 1) done = false;
-    });
+    }
     if (done) {
       this.app.ticker.remove(this.animate);
       finishIntro();
@@ -120,7 +122,9 @@ export class StartTerrain extends Container {
     const first = Math.max(1, Math.floor((cols - visible) / 2));
     const bottomY = hexToPixel({ q: 0, r: rows - 1 }, HEX_SIZE).y;
     // Back rows first, so nearer hexes overlap the ones behind.
-    this.rows = Array.from({ length: rows }, () => this.addChild(new Container()));
+    const rowLayers = Array.from({ length: rows }, () => this.addChild(new Container()));
+    const centerX = this.screenW / scale / 2;
+    this.hexes = [];
     for (const tile of this.map.tiles) {
       // One extra column on the left fills the half-hex step of the shifted rows.
       if (tile.col < first - 1 || tile.col > first + visible) continue;
@@ -130,11 +134,13 @@ export class StartTerrain extends Container {
       sprite.scale.set(1 / this.resolution);
       // The texture's anchor already accounts for the elevation.
       sprite.position.set((tile.col - first + (tile.row % 2) / 2) * hexW, hexToPixel(tile, HEX_SIZE).y - bottomY);
-      this.rows[tile.row]!.addChild(sprite);
+      rowLayers[tile.row]!.addChild(sprite);
+      const delayMs = (rows - 1 - tile.row) * ROW_DELAY_MS + (Math.abs(sprite.x - centerX) / hexW) * HEX_DELAY_MS;
+      this.hexes.push({ sprite, y: sprite.y, delayMs });
     }
     this.scale.set(scale);
     this.position.set(0, this.screenH);
-    // Rebuilt rows start fully visible: put them where the intro has them.
+    // Rebuilt hexes start fully visible: put them where the intro has them.
     this.animate();
     markDirty();
   }

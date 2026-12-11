@@ -3,7 +3,7 @@ import { t } from '../../i18n';
 import { gameController } from '../../controller/game-controller';
 import { WEATHER_RULES } from '../../game/weather/weather';
 import { useGameStore } from '../../store/game-store';
-import { FontSize } from '@enums';
+import { FontSize, GameFont } from '@enums';
 import { type UIHost, type Widget } from '../host';
 import { makeLabel } from '../../gfx/label';
 import { THEME } from '../../gfx/theme';
@@ -54,7 +54,7 @@ export class HudWeather implements Widget {
     this.lastKey = key;
     // Keep one label per line; surplus labels are hidden rather than rebuilt.
     while (this.lines.length < Math.min(texts.length, WEATHER_RULES.maxActive + 1)) {
-      const label = makeLabel('', { fontSize: FontSize.SMALL, fill: THEME.skillTree.openedSkillStroke });
+      const label = makeLabel('', { font: GameFont.SEMIBOLD, fontSize: FontSize.SMALL, fill: THEME.skillTree.openedSkillStroke });
       label.anchor.set(0, 0.5);
       label.position.set(SCORE_PAD, SCORE_TEXT_Y + FIRST_LINE_GAP + this.lines.length * LINE_HEIGHT);
       label.eventMode = 'static';

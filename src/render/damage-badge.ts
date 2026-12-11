@@ -1,5 +1,5 @@
 import { Application, BitmapText, Container, Graphics } from 'pixi.js';
-import { FONT_REGULAR, sizedFontFamily } from '../gfx/bitmap-fonts';
+import { sizedFontFamily } from '../gfx/bitmap-fonts';
 import { axialKey, hexToPixel } from '../game/map/hex';
 import { tileElevation } from './elevation';
 import { resolveCombat, counterDamageTo, attackBuffSplit } from '../game/units/combat';
@@ -8,7 +8,7 @@ import type { GameMap, MapTile } from '../game/map/map-gen';
 import type { Player } from '../game/players';
 import type { Unit } from '../game/units/units';
 import type { Viewport } from './tile-signature';
-import { BadgeAnimPhase, FontSize } from '@enums';
+import { BadgeAnimPhase, FontSize, GameFont } from '@enums';
 import { t } from '../i18n';
 import { HP_LABEL_UP } from './hp-bar-layout';
 
@@ -226,7 +226,7 @@ export class DamageBadgeLayer {
       style: {
         fontSize: DAMAGE_BADGE_FONT_SIZE,
         fill: 0xffffff,
-        fontFamily: sizedFontFamily(FONT_REGULAR, DAMAGE_BADGE_FONT_SIZE),
+        fontFamily: sizedFontFamily(GameFont.SEMIBOLD, DAMAGE_BADGE_FONT_SIZE),
       },
     });
     label.anchor.set(0.5, 0.5);

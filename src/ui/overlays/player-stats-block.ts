@@ -9,7 +9,7 @@ import type { GameMap } from '../../game/map/map-gen';
 import type { Player } from '../../game/players';
 import { makeIconChip } from '../kit/tribe-chip';
 import { makeLabel } from '../../gfx/label';
-import { FontSize } from '@enums';
+import { FontSize, GameFont } from '@enums';
 
 export function placeColor(place: number): number {
   if (place === 1) return 0xffd700;
@@ -20,6 +20,10 @@ export function placeColor(place: number): number {
 
 const CHIP_SIZE = 32;
 const HEADER_LINE = 40;
+/** Space between the tribe header and the details under it. */
+const HEADER_GAP = 12;
+/** Space under the details list, before the next block's divider. */
+const LIST_GAP = 12;
 const ROW_LINE = 18;
 const ROW_GAP = 6;
 const BLOCK_GAP = 14;
@@ -28,6 +32,8 @@ export interface PlayerBlockOptions {
   player: Player;
   /** 1-based place in the ranking. */
   place: number;
+  /** The game-over look: the place ("1st") beside the score and the name in the tribe colour. */
+  gameOver?: boolean;
   map: GameMap;
   /** Tribes the local player knows; others show as "Unknown tribe". */
   known: Set<number>;
@@ -38,7 +44,7 @@ export interface PlayerBlockOptions {
 }
 
 /** Draws one player's stats block (header with tribe chip, name, score and
- *  place; score breakdown rows; achievements) into `content` starting at `y`,
+ *  optional place; score breakdown rows; achievements) into `content` starting at `y`,
  *  with a divider above it unless it is the first block. Returns the y below. */
 export function drawPlayerStatsBlock(content: Container, cw: number, y: number, first: boolean, o: PlayerBlockOptions): number {
   const { player: p, place, map } = o;
@@ -70,32 +76,36 @@ export function drawPlayerStatsBlock(content: Container, cw: number, y: number, 
     content.addChild(unknown);
   }
 
-  const name = makeLabel(tribeName, { fontSize: FontSize.SMALL, fill: o.dimmed ? 0x777777 : tribeColor });
+  const name = makeLabel(tribeName, { font: GameFont.SEMIBOLD, fontSize: FontSize.SMALL, fill: o.dimmed ? 0x777777 : o.gameOver ? tribeColor : 0xffffff });
   name.anchor.set(0, 0.5);
   name.position.set(CHIP_SIZE + 8, headerCentre);
   content.addChild(name);
 
   const score = totalScore(map, p);
-  const scoreLabel = makeLabel(t('stats.pts', { score }), { fontSize: FontSize.BIG, fill: 0xff8c00 });
+  const scoreLabel = makeLabel(t('stats.pts', { score }), { font: GameFont.SEMIBOLD, fontSize: FontSize.BIG, fill: 0xff8c00 });
   scoreLabel.anchor.set(1, 0.5);
   scoreLabel.position.set(cw, headerCentre);
   content.addChild(scoreLabel);
-  const placeLabel = makeLabel(placeWord(place), { fontSize: FontSize.VERY_SMALL, fill: placeColor(place) });
-  placeLabel.anchor.set(1, 0.5);
-  placeLabel.position.set(cw - scoreLabel.width - 8, headerCentre);
-  content.addChild(placeLabel);
+  if (o.gameOver) {
+    const placeLabel = makeLabel(placeWord(place), { fontSize: FontSize.VERY_SMALL, fill: placeColor(place) });
+    placeLabel.anchor.set(1, 0.5);
+    placeLabel.position.set(cw - scoreLabel.width - 8, headerCentre);
+    content.addChild(placeLabel);
+  }
 
-  y += HEADER_LINE;
+  y += HEADER_LINE + HEADER_GAP;
+
+  const points = (value: number): string => t('stats.pts', { score: value });
 
   const rows = gameOverRows(map, p, o.fastBonus ?? 0).filter((row) => row.count !== 0 || row.score !== 0);
   for (const row of rows) {
     const centre = y + ROW_LINE / 2;
-    const title = makeLabel(row.label, { fontSize: FontSize.VERY_SMALL, fill: 0xaaaaaa });
+    const title = makeLabel(row.label, { fontSize: FontSize.VERY_SMALL, fill: 0xffffff });
     title.anchor.set(0, 0.5);
     title.position.set(0, centre);
     content.addChild(title);
     const valueText =
-      row.count === 0 ? `+${row.score}` : row.score > 0 ? `${row.count} · +${row.score}` : String(row.count);
+      row.count === 0 ? points(row.score) : row.score > 0 ? `${row.count} · ${points(row.score)}` : String(row.count);
     const value = makeLabel(valueText, { fontSize: FontSize.VERY_SMALL, fill: 0xff8c00 });
     value.anchor.set(1, 0.5);
     value.position.set(cw, centre);
@@ -105,22 +115,22 @@ export function drawPlayerStatsBlock(content: Container, cw: number, y: number, 
 
   const achievementIds = unlockedAchievements(p);
   if (achievementIds.length > 0) {
-    const achTitle = makeLabel(t('stats.detailAchievements'), { fontSize: FontSize.VERY_SMALL, fill: 0xaaaaaa });
+    const achTitle = makeLabel(t('stats.detailAchievements'), { font: GameFont.SEMIBOLD, fontSize: FontSize.VERY_SMALL, fill: 0xffffff });
     achTitle.anchor.set(0, 0);
     achTitle.position.set(0, y);
     content.addChild(achTitle);
-    const achPts = makeLabel(`+${achievementTotalScore(p)}`, { fontSize: FontSize.VERY_SMALL, fill: 0xff8c00 });
+    const achPts = makeLabel(points(achievementTotalScore(p)), { fontSize: FontSize.VERY_SMALL, fill: 0xff8c00 });
     achPts.anchor.set(1, 0);
     achPts.position.set(cw, y);
     content.addChild(achPts);
     y += ROW_LINE + ROW_GAP;
     for (const id of achievementIds) {
-      const line = makeLabel(t(achievementNameKey(id)), { fontSize: FontSize.VERY_SMALL, fill: 0xeeeeee });
+      const line = makeLabel(t(achievementNameKey(id)), { fontSize: FontSize.VERY_SMALL, fill: 0xffffff });
       line.anchor.set(1, 0);
       line.position.set(cw, y);
       content.addChild(line);
       y += ROW_LINE + ROW_GAP;
     }
   }
-  return y;
+  return y + LIST_GAP;
 }

@@ -5,7 +5,7 @@ import { t } from '@/i18n';
 import { buildJoinLink, consumePendingJoin } from '@/net/join-link';
 import { playerName, setPlayerName } from '@/storage/settings';
 import { useGameStore } from '@/store/game-store';
-import { ConnectionState, FontSize, GameMode, LobbyRole, LobbyView, Screen } from '@enums';
+import { ConnectionState, FontSize, GameMode, LobbyRole, LobbyView, Screen, GameFont } from '@enums';
 import { Container } from 'pixi.js';
 import { type ScreenController, type UIHost } from '../host';
 import { Button } from '../kit/button';
@@ -102,7 +102,7 @@ export class LobbyScreen implements ScreenController {
   }
 
   private title(text: string): void {
-    const t = makeLabel(text, { fontSize: FontSize.BIG, fill: 0xffffff });
+    const t = makeLabel(text, { font: GameFont.SEMIBOLD, fontSize: FontSize.BIG, fill: 0xffffff });
     t.anchor.set(0.5, 0.5);
     t.position.set(this.host!.app.screen.width / 2, 48);
     this.viewContent.addChild(t);
@@ -528,7 +528,7 @@ export class LobbyScreen implements ScreenController {
     }
     y += 20;
 
-    const tribeLabel = makeLabel(t('common.chooseTribe'), { fontSize: FontSize.BIG, fill: 0xffffff });
+    const tribeLabel = makeLabel(t('common.chooseTribe'), { font: GameFont.SEMIBOLD, fontSize: FontSize.BIG, fill: 0xffffff });
     tribeLabel.anchor.set(0.5, 0.5);
     tribeLabel.position.set(cx, y);
     this.viewContent.addChild(tribeLabel);

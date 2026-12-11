@@ -4,48 +4,29 @@ Add a line under *Unreleased* with every player-visible change. `npm version pat
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-11
+
 ### Added
-- itch.io build: no multiplayer, accounts or cheat codes
-- Build version on the start screen and in About
+- itch.io build without multiplayer and cheats; build version on the start screen
+- Animated terrain strip on the start screen, appearing from the centre outwards
+- Slide animation when the selected hex panel is opened or closed
+- Scrollbar in the stats, settings, help and achievement popups
+- Tutorial: road steps, more terrain types, "Exit to main menu"
 - Builder can build a university
-- Smoother start screen animation: fonts are prepared after it
-- Less of a freeze on Resume and Start: images are sent to the graphics card beforehand
-- Resume shows Loading... as soon as it is pressed
-- Terrain strip with all biomes at the bottom of the start screen
-- Smaller start screen logo on small screens
-- Start screen logo and menu are centred
-- Tutorial steps for roads: why they matter, the Roads skill, connecting two villages
-- "Exit to main menu" button in the tutorial
-- The tutorial highlights the Capture button
 
 ### Changed
-- PixiJS updated to 8.23.0
-- The unit help button opens the help at that unit, on the Units tab
-- Selected hex panel: the close button is a round button outside its top-right corner
-- Tribe screen: the second row of tribes is centred; the itch.io build shows no stars or games count
-- Selected unit panel: kills and defense bonus sources are on the unit line; upkeep has its own line
-- All text uses the regular font weight; the bold font is removed
-- The tribe screen no longer has the coloured strip at the top
-- Builder discount is 1/3 (was 20%)
-- Online players are listed under the help button
-- Camera centres on a new veteran before the bonus choice
-- Village upgrade cost shows resource icons
-- Faster unit hop; larger exploration score over the fog
-- Tutorial map has forests, mountains, desert, tundra, taiga and rainforest
-- No "You meet" message in the tutorial
-- Map labels are hidden when a hex is narrower than 100 px
-- Help: Keyboard is the last tab
-- Sounds are `.m4a`
-- A raging Berserker counter-attacks when hit
-- Units score for their owner, wherever they stand
-- 30 Turns mode plays all 30 turns
+- Unit `?` opens the help at that unit; clearer selected unit panel with a new close button
+- Stats and game over: more readable player blocks, points written as "100 pts"; no places in the stats popup
+- Help: tribe icons on the Units tab are no longer faded
+- Roboto for text, Roboto Condensed Semibold for headings, map labels and the top bar
+- Tribe screen tidied up
+- Builder discount is 1/3; units score for their owner anywhere; 30 Turns plays all 30
+- PixiJS 8.23.0
 
 ### Fixed
-- No more console warnings about the app icon, destroyed textures and audio autoplay
-- Screens lay out correctly after a phone is rotated or the window is resized
-- In-game help matches the real unit stats and rules
-- A raging Berserker takes no counter-attack damage when it attacks
-- Multiplayer rooms can no longer be set above 7 players
-- Building limit help text matches the real rule
-- Keyboard cursor is visible in the skill tree
-- The game no longer fails when the browser blocks local storage
+- Smoother start screen and Resume, with a loading screen
+- Screen redraws correctly after rotation or resize
+- Help texts match the real rules; Berserker counter-attacks
+- Console warnings
+- Keyboard shortcuts in the help are no longer clipped
+

@@ -16,7 +16,7 @@ import {
   SCORE_TEXT_Y,
   buffRowPosition,
 } from './layout';
-import { BuffId, FontSize, NetMode, SkillId } from '@enums';
+import { BuffId, FontSize, NetMode, SkillId, GameFont } from '@enums';
 import { makeSkillMedallion } from '../kit/skill-medallion';
 
 const SCORE_FONT_SIZE = FontSize.BIG;
@@ -58,6 +58,7 @@ export class HudScore implements Widget {
     this.host = host;
     const el = new Container();
     const text = makeLabel('0', {
+      font: GameFont.SEMIBOLD,
       fontSize: SCORE_FONT_SIZE,
       fill: SCORE_COLOR,
     });

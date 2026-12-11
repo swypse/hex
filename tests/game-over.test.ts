@@ -182,7 +182,7 @@ describe('GameOver screen', () => {
     const texts = allTexts(r);
     expect(texts.includes('Quick capture')).toBe(true);
     // 3 players × 20 = 60 points.
-    expect(texts.includes('+60')).toBe(true);
+    expect(texts.includes('60 pts')).toBe(true);
   });
 
   it('hides the quick-capture row when the win is too slow', () => {

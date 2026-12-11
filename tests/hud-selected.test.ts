@@ -172,23 +172,6 @@ describe('HudSelected village building constraints', () => {
     expect(texts().some((x) => x.startsWith('Stored: 5/20 stone, 9/20 ore'))).toBe(true);
   });
 
-  it('lays the drop shadow beneath the info panel background', () => {
-    mount(1, 1, 0);
-    const el = (hud as unknown as { el: Container }).el!;
-    const panels = el.children.filter(
-      (c): c is Graphics => c instanceof Graphics && (c as Graphics).context.instructions.some((i) => i.action === 'fill'),
-    );
-    const fills = (g: Graphics): number[] =>
-      g.context.instructions
-        .filter((i) => i.action === 'fill')
-        .map((i) => (i as { data: { style: { alpha: number } } }).data.style.alpha);
-    const shadow = panels.find((g) => fills(g).includes(0.3))!;
-    const bg = panels.find((g) => fills(g).includes(1))!;
-    expect(shadow).toBeDefined();
-    expect(bg).toBeDefined();
-    expect(el.children.indexOf(shadow)).toBeLessThan(el.children.indexOf(bg));
-  });
-
   it('shows a circle per slot and an upgrade hint when the village is full', () => {
     mount(2, 2, 0);
     const all = texts().join('\n');
@@ -265,7 +248,7 @@ describe('HudSelected village building constraints', () => {
       .filter((w) => w === 16);
     // 3 unit stats (attack/defense/kills) and its money upkeep + the money and food icons
     // on the income line, the units icon on the village line, the wood/stone/money icons of the upgrade cost, plus the three 16px help
-    // buttons (unit / settlement / building limit) (the close icon is 12px, outside the panel).
+    // buttons (unit / settlement / building limit) (the close icon is 10px, outside the panel).
     expect(widths).toEqual(Array(13).fill(16));
   });
 
@@ -292,18 +275,10 @@ describe('HudSelected village building constraints', () => {
     expect(texts()).toContain('0');
   });
 
-  it('draws a button-style drop shadow behind the info panel', () => {
+  it('draws the info panel without a drop shadow', () => {
     mount(1, 1, 0, { unitOnVillage: true });
     const el = (hud as unknown as { el: Container }).el!;
-    const shapes = el.children.filter((c) => c instanceof Graphics) as Graphics[];
-    const shadow = shapes[0]!;
-    const panel = shapes[1]!;
-    expect(shadow.position.x).toBe(4);
-    expect(shadow.position.y).toBe(4);
-    // The shadow card has the same footprint as the panel (before its 4px offset).
-    expect(shadow.getLocalBounds().maxX).toBeGreaterThan(0);
-    expect(shadow.getLocalBounds().maxX).toBeCloseTo(panel.getLocalBounds().maxX, 0);
-    expect(shadow.getLocalBounds().maxY).toBeCloseTo(panel.getLocalBounds().maxY, 0);
+    expect(el.children.filter((c) => c instanceof Graphics)).toHaveLength(1);
   });
 
   it('shows one help button on the Buildings line of an owned village', () => {
@@ -1034,6 +1009,45 @@ describe('HudSelected close button and collapsed state', () => {
     boot();
     expect(texts().join('\n')).toContain('Warrior');
     expect(closeButton()).toBeDefined();
+  });
+
+  it('pins the close button to the right side of the panel, level with its top', () => {
+    boot();
+    const panel = (hud as unknown as { el: Container }).el!.children[0]!;
+    const close = closeButton()!;
+    expect(close.position.y).toBe(0);
+    expect(close.position.x).toBeCloseTo(panel.getLocalBounds().maxX, 0);
+  });
+
+  it('slides the panel out to the left, then the i icon in from off screen, and back', () => {
+    const frames: ((now: number) => void)[] = [];
+    const g = globalThis as { requestAnimationFrame?: unknown; cancelAnimationFrame?: unknown };
+    g.requestAnimationFrame = (cb: (now: number) => void) => frames.push(cb);
+    g.cancelAnimationFrame = () => {};
+    let now = 0;
+    const frame = (ms: number): void => frames.shift()!((now += ms));
+    const x = (): number => (hud as unknown as { el: Container }).el!.position.x;
+    const tap = (c: Container): void => void c.emit('pointertap', {} as never);
+    try {
+      boot();
+      for (const [button, next] of [[closeButton, collapsedIcon], [collapsedIcon, closeButton]] as const) {
+        tap(button()!);
+        frame(16);
+        frame(90);
+        expect(x()).toBeLessThan(0);
+        expect(next()).toBeUndefined();
+        frame(1000);
+        expect(next()).toBeDefined();
+        expect(x()).toBeLessThan(0);
+        frame(16);
+        frame(1000);
+        expect(x()).toBe(0);
+        expect(frames).toHaveLength(0);
+      }
+    } finally {
+      delete g.requestAnimationFrame;
+      delete g.cancelAnimationFrame;
+    }
   });
 
   it('collapses to the action-info icon when closed', () => {

@@ -10,9 +10,9 @@ import { useGameStore } from '../store/game-store';
 import { EXPLORED_SCORE } from '../game/score';
 import { makeLabel } from '../gfx/label';
 import { makeIcon32 } from '../gfx/icons32';
-import { FONT_REGULAR, sizedFontFamily } from '../gfx/bitmap-fonts';
+import { sizedFontFamily } from '../gfx/bitmap-fonts';
 import { markDirty } from '../gfx/render-gate';
-import { FontSize } from '@enums';
+import { FontSize, GameFont } from '@enums';
 
 import type { EventHost } from './event-presenter';
 
@@ -162,8 +162,7 @@ export class EventEffects {
       }
       const label = new BitmapText({
         text: part.text,
-        // Plated badges (income, score) use the regular weight; plain hp numbers stay bold.
-        style: { fontFamily: sizedFontFamily(FONT_REGULAR, fontSize), fontSize, fill: part.color },
+        style: { fontFamily: sizedFontFamily(GameFont.SEMIBOLD, fontSize), fontSize, fill: part.color },
       });
       label.anchor.set(0, 0.5);
       label.position.set(x, 0);
@@ -565,7 +564,7 @@ export class EventEffects {
     const mapRoot = mapView.container;
     const world = hexToPixel(tile, HEX_SIZE);
     const anchor = { x: world.x, y: world.y - tileElevation(tile, HEX_SIZE) - HEX_SIZE };
-    const label = makeLabel(text, { fontSize: FontSize.SMALL, fill: THEME.white });
+    const label = makeLabel(text, { font: GameFont.SEMIBOLD, fontSize: FontSize.SMALL, fill: THEME.white });
     const padX = 10;
     const padY = 8;
     const triH = 6;
@@ -615,7 +614,7 @@ export class EventEffects {
     el.zIndex = 10;
     mapRoot.addChild(el);
 
-    const score = makeLabel(`+${EXPLORED_SCORE}`, { fontSize: FontSize.BIG, fill: 0xffffff, roundPixels: false });
+    const score = makeLabel(`+${EXPLORED_SCORE}`, { font: GameFont.SEMIBOLD, fontSize: FontSize.BIG, fill: 0xffffff, roundPixels: false });
     score.anchor.set(0.5, 0.5);
     el.addChild(score);
     // Sprite and label follow the hex through camera pan and zoom.

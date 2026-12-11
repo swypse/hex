@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { Container, Text } from 'pixi.js';
+import { Container, Graphics, Rectangle, Text } from 'pixi.js';
+import { Scrollbar } from '../src/ui/kit/scrollbar';
 import { Popup } from '../src/ui/kit/popup';
 import { makeLabel } from '../src/gfx/label';
 import { FontSize } from '@enums';
@@ -63,6 +64,43 @@ describe('Popup card height', () => {
   it('keeps the minimum height for ordinary popups', () => {
     const popup = oneLinePopup(false);
     expect(popup.height).toBe(80);
+    popup.destroy();
+  });
+});
+
+describe('Popup scrollbar', () => {
+  function tallPopup(contentHeight: number): { popup: Popup; bar: Scrollbar } {
+    install();
+    const app = { screen: { width: 800, height: 600 } } as never;
+    const popup = new Popup({ app, scrollbar: true });
+    popup.content.addChild(new Graphics().rect(0, 0, 10, contentHeight).fill(0xffffff));
+    popup.finish();
+    const bar = popup.cardEl.children.find((c): c is Scrollbar => c instanceof Scrollbar)!;
+    return { popup, bar };
+  }
+
+  it('stands outside the card beside its right side, over the content area, and can be hit there', () => {
+    const { popup, bar } = tallPopup(2000);
+    expect(bar.visible).toBe(true);
+    expect(bar.x).toBeGreaterThan(popup.width);
+    expect((bar.hitArea as Rectangle).height).toBe(popup.contentAreaHeight);
+    expect((popup.cardEl.hitArea as { contains(x: number, y: number): boolean }).contains(bar.x + 1, bar.y + 1)).toBe(true);
+    popup.destroy();
+  });
+
+  it('moves its thumb with the content', () => {
+    const { popup, bar } = tallPopup(2000);
+    const thumb = bar.children[1]!;
+    popup.scrollBy(100);
+    expect(thumb.y).toBeGreaterThan(0);
+    popup.scrollBy(10000);
+    expect(thumb.y + thumb.getLocalBounds().height).toBeCloseTo(popup.contentAreaHeight, 0);
+    popup.destroy();
+  });
+
+  it('is hidden while the content fits', () => {
+    const { popup, bar } = tallPopup(20);
+    expect(bar.visible).toBe(false);
     popup.destroy();
   });
 });

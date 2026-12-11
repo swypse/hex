@@ -72,6 +72,7 @@ class SettingsPanel {
       app,
       title: t('settings.title'),
       buttons: [close],
+      scrollbar: true,
       onClose,
     });
     this.popup = popup;

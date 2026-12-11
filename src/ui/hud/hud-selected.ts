@@ -32,12 +32,13 @@ import { makeLabel } from '../../gfx/label';
 import { makeIcon } from '../kit/icon';
 import { makeSkillIcon, SKILL_ICON_FILES } from '../../gfx/skill-icons';
 import { makePanel } from '../kit/panel';
+import { slide } from '../kit/slide';
 import { THEME } from '../../gfx/theme';
 import { makeActionButtonIcon } from '../../gfx/action-button-icons';
 import { ACTION_BUTTON_ICON_FILES } from '../../gfx/action-button-icons';
 import { selectedInfoClosed, setSelectedInfoClosed } from '../../storage/settings';
 import { TOOLBAR_HEIGHT, TURN_BAR_HEIGHT } from './layout';
-import { BuffId, BuildingKind, FontSize, OverlayKind, SkillId, TutorialStepId, UnitType } from '@enums';
+import { BuffId, BuildingKind, FontSize, OverlayKind, SkillId, TutorialStepId, UnitType, GameFont } from '@enums';
 import { earthquakeProtected, stormProtected, weatherEffectsAt, WEATHER_RULES } from '../../game/weather/weather';
 import { tileAt } from '../../game/map/tile-index';
 import { suggestedSkillActions } from './suggested-skills';
@@ -75,6 +76,8 @@ interface IconRow {
 }
 
 const HP_SQUARE = 6;
+/** Time each half of the open/close slide takes. */
+const SLIDE_MS = 180;
 const HP_SQUARE_GAP = 3;
 /** Diameter of a building-slot circle and the gap between circles. */
 const SLOT_SIZE = 36;
@@ -88,6 +91,8 @@ export class HudSelected implements Widget {
   private onResize: (() => void) | null = null;
   private measured = 0;
   private closed = false;
+  /** Stops the open/close slide in progress; null when nothing is sliding. */
+  private cancelSlide: (() => void) | null = null;
 
   mount(host: UIHost, root: Container): void {
     this.host = host;
@@ -110,15 +115,37 @@ export class HudSelected implements Widget {
     if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return;
     const s = useGameStore.getState();
     if (s.overlay !== null || s.texturesLoading) return;
-    this.closed = !this.closed;
-    setSelectedInfoClosed(this.closed);
-    this.update();
+    this.setClosed(!this.closed);
   };
+
+  /** Slides what is shown (panel or i icon) out to the left, then the other one in. */
+  private setClosed(closed: boolean): void {
+    const el = this.el;
+    if (!el || this.cancelSlide) return;
+    setSelectedInfoClosed(closed);
+    if (!el.visible) {
+      this.closed = closed;
+      this.update();
+      return;
+    }
+    const offscreen = (): number => -el.getLocalBounds().maxX;
+    const move = (x: number): void => {
+      el.position.x = x;
+    };
+    this.cancelSlide = slide(0, offscreen(), SLIDE_MS, move, () => {
+      this.closed = closed;
+      this.update();
+      this.cancelSlide = slide(offscreen(), 0, SLIDE_MS, move, () => {
+        this.cancelSlide = null;
+      });
+    });
+  }
 
   private layout = (): void => {
     if (!this.el || !this.host) return;
     const bottom = TOOLBAR_HEIGHT + TURN_BAR_HEIGHT + 8;
-    this.el.position.set(0, this.host.app.screen.height - bottom - this.measured);
+    // x belongs to the open/close slide.
+    this.el.position.y = this.host.app.screen.height - bottom - this.measured;
   };
 
   private update(): void {
@@ -427,7 +454,7 @@ export class HudSelected implements Widget {
         const row =
           extraRows.get(i) ?? (i === unitLineIndex ? unitRow : i === settlementLineIndex ? settlementRow : buildingRow)!;
         const fill = 0xeeeeee;
-        const title = makeLabel(row.name, { fontSize: FontSize.VERY_SMALL, fill, wordWrap: true, wordWrapWidth: innerW });
+        const title = makeLabel(row.name, { font: GameFont.SEMIBOLD, fontSize: FontSize.VERY_SMALL, fill, wordWrap: true, wordWrapWidth: innerW });
         title.position.set(10, y);
         const r = new Container();
         r.addChild(title);
@@ -496,6 +523,7 @@ export class HudSelected implements Widget {
         continue;
       }
       const t = makeLabel(lines[i]!, {
+        font: bolds[i] ? GameFont.SEMIBOLD : GameFont.REGULAR,
         fontSize: FontSize.VERY_SMALL,
         fill: redLines.has(i) ? 0xff4d4d : 0xeeeeee,
         wordWrap: true,
@@ -594,18 +622,8 @@ export class HudSelected implements Widget {
       contentW = Math.max(contentW, lineWidths[row.index]! + 6 + HELP_SIZE);
     }
     const bgW = Math.min(contentW + 20, capW);
-    // Button-style drop shadow under the info panel.
-    const SHADOW_OFFSET = 4;
-    const shadow = makePanel(bgW, this.measured, {
-      fill: 0x000000,
-      alpha: 0.3,
-      rightRadiusOnly: true,
-    });
-    shadow.position.set(SHADOW_OFFSET, SHADOW_OFFSET);
-    const bg = makePanel(bgW, this.measured, { fill: THEME.dialogBg, alpha: 1, rightRadiusOnly: true });
-    bg.position.set(0, 0);
-    this.el.addChildAt(shadow, 0);
-    this.el.addChildAt(bg, 1);
+    const bg = makePanel(bgW, this.measured, { fill: THEME.dialogBg, alpha: 1, rightRadiusOnly: true, squareTopRight: true });
+    this.el.addChildAt(bg, 0);
     for (const { row, top, h } of actionRows) row.hitArea = new Rectangle(0, top, bgW, h);
 
     for (const row of helpRows) {
@@ -625,25 +643,20 @@ export class HudSelected implements Widget {
       this.el.addChild(btn);
     }
 
-    // The close button sits outside the panel, beside its top-right corner.
-    const CLOSE_SIZE = 28;
-    const CLOSE_ICON = 12;
-    const CLOSE_GAP = 6;
+    // The close button is a tab pinned to the panel's right side, level with its top.
+    const CLOSE_SIZE = 22;
+    const CLOSE_ICON = 10;
     const close = new Container();
-    const disc = new Graphics().circle(CLOSE_SIZE / 2, CLOSE_SIZE / 2, CLOSE_SIZE / 2).fill(THEME.dialogBg);
+    const tab = makePanel(CLOSE_SIZE, CLOSE_SIZE, { fill: THEME.dialogBg, alpha: 1, rightRadiusOnly: true });
     const closeIcon = makeIcon('close-32', CLOSE_ICON);
     closeIcon.anchor.set(0.5, 0.5);
     closeIcon.position.set(CLOSE_SIZE / 2, CLOSE_SIZE / 2);
-    close.addChild(disc, closeIcon);
+    close.addChild(tab, closeIcon);
     close.eventMode = 'static';
     close.cursor = 'pointer';
     close.hitArea = new Rectangle(0, 0, CLOSE_SIZE, CLOSE_SIZE);
-    close.on('pointertap', () => {
-      setSelectedInfoClosed(true);
-      this.closed = true;
-      this.update();
-    });
-    close.position.set(bgW + CLOSE_GAP, 0);
+    close.on('pointertap', () => this.setClosed(true));
+    close.position.set(bgW, 0);
     this.el.addChild(close);
 
     this.layout();
@@ -660,15 +673,13 @@ export class HudSelected implements Widget {
     holder.eventMode = 'static';
     holder.cursor = 'pointer';
     holder.hitArea = new Circle(ICON_SIZE / 2, ICON_SIZE / 2, ICON_SIZE / 2);
-    holder.on('pointertap', () => {
-      setSelectedInfoClosed(false);
-      this.closed = false;
-      this.update();
-    });
+    holder.on('pointertap', () => this.setClosed(false));
     this.el.addChild(holder);
   }
 
   destroy(): void {
+    this.cancelSlide?.();
+    this.cancelSlide = null;
     if (this.unsub) this.unsub();
     if (this.onResize) window.removeEventListener('resize', this.onResize);
     window.removeEventListener('keydown', this.onKeyDown);

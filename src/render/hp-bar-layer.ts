@@ -1,10 +1,9 @@
 import { Application, BitmapText, Container, Graphics, Sprite } from 'pixi.js';
 import type { ObjectPool } from './object-pool';
 import type { TextureSet } from './texture-factory';
-import { FONT_OUTLINED } from '../gfx/bitmap-fonts';
 import { HP_BAR_BOX_TOP, HP_BAR_HEIGHT, HP_BAR_INNER_W, HP_BAR_OUTER_H, HP_BAR_OUTER_W, HP_BAR_PADDING, HP_LABEL_GAP, HP_LABEL_PAD_X, HP_LABEL_PLATE_GAP } from './hp-bar-layout';
 import { makeIcon32 } from '../gfx/icons32';
-import { FontSize, HpBarSide } from '@enums';
+import { FontSize, HpBarSide, GameFont } from '@enums';
 import { clamp, clamp01 } from '../util/math';
 
 const HP_BAR_GREEN = 0x49cc5d;
@@ -204,7 +203,7 @@ export class HpBarLayer {
     const label = this.deps.pool.takeText(spec.label, {
       fontSize: FontSize.VERY_SMALL,
       fill: 0xffffff,
-      fontFamily: FONT_OUTLINED,
+      fontFamily: GameFont.OUTLINED,
     });
     label.anchor.set(0.5, 1);
     label.position.set(0, boxTop - HP_LABEL_GAP);
@@ -273,7 +272,7 @@ export class HpBarLayer {
       bar.bonusIcon = icon;
     }
     if (!bar.bonusText) {
-      const text = this.deps.pool.takeText(`+${spec.bonus}`, { fontSize: FontSize.VERY_SMALL, fill: 0xffcc00, fontFamily: FONT_OUTLINED });
+      const text = this.deps.pool.takeText(`+${spec.bonus}`, { fontSize: FontSize.VERY_SMALL, fill: 0xffcc00, fontFamily: GameFont.OUTLINED });
       text.anchor.set(0, 1);
       text.zIndex = 1;
       bar.el.addChild(text);
@@ -306,7 +305,7 @@ export class HpBarLayer {
       bar.defenseIcon = icon;
     }
     if (!bar.defenseText) {
-      const text = this.deps.pool.takeText(`+${value}`, { fontSize: FontSize.VERY_SMALL, fill: 0x7fc8ff, fontFamily: FONT_OUTLINED });
+      const text = this.deps.pool.takeText(`+${value}`, { fontSize: FontSize.VERY_SMALL, fill: 0x7fc8ff, fontFamily: GameFont.OUTLINED });
       text.anchor.set(0, 1);
       text.zIndex = 1;
       bar.el.addChild(text);
@@ -356,7 +355,7 @@ export class HpBarLayer {
       return;
     }
     if (!bar.starveTag) {
-      const text = this.deps.pool.takeText('S', { fontSize: FontSize.VERY_SMALL, fill: 0xff4d4d, fontFamily: FONT_OUTLINED });
+      const text = this.deps.pool.takeText('S', { fontSize: FontSize.VERY_SMALL, fill: 0xff4d4d, fontFamily: GameFont.OUTLINED });
       text.anchor.set(1, 1);
       text.zIndex = 1;
       bar.el.addChild(text);

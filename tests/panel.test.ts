@@ -41,4 +41,9 @@ describe('makePanel', () => {
     expect(actions).not.toContain('roundRect');
     expect(actions).toContain('arcTo');
   });
+
+  it('rounds only the bottom-right corner when the top-right one is squared', () => {
+    const actions = pathActions(makePanel(100, 40, { rightRadiusOnly: true, squareTopRight: true }));
+    expect(actions.filter((a) => a === 'arcTo')).toHaveLength(1);
+  });
 });

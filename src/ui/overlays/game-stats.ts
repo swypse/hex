@@ -18,6 +18,7 @@ export class GameStats {
     this.host = host;
     const close = new Button({ label: t('common.close'), onClick: () => useGameStore.getState().setOverlay(null) });
     const popup = new Popup({
+      scrollbar: true,
       app: host.app,
       title: t('stats.title'),
       buttons: [close],

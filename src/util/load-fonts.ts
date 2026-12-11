@@ -1,7 +1,7 @@
-import { enableSizedFonts, loadBitmapFonts } from '../gfx/bitmap-fonts';
+import { CSS_FACES, enableSizedFonts, loadBitmapFonts } from '../gfx/bitmap-fonts';
 
 export async function loadFonts() {
-  await document.fonts.load('16px "Roboto"');
+  await Promise.all(Object.values(CSS_FACES).map(({ family, weight }) => document.fonts.load(`${weight} 16px "${family}"`)));
   await loadBitmapFonts();
   enableSizedFonts();
 }

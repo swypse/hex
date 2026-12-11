@@ -30,6 +30,7 @@ export * from './command-type.enum';
 export * from './compass-direction.enum';
 export * from './connection-state.enum';
 export * from './disconnect-choice.enum';
+export * from './game-font.enum';
 export * from './font-size.enum';
 export * from './food-pressure.enum';
 export * from './game-event-type.enum';

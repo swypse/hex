@@ -2,7 +2,6 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { Container, Sprite, BitmapText } from 'pixi.js';
 import { HudScore } from '../src/ui/hud/hud-score';
 import { totalScore } from '../src/game/score';
-import { FONT_REGULAR } from '../src/gfx/bitmap-fonts';
 import { useGameStore } from '../src/store/game-store';
 import { gameController } from '../src/controller/game-controller';
 import { type UIHost } from '../src/ui/host';
@@ -13,7 +12,7 @@ import { SeededRandom } from '../src/util/random';
 import { Simulator } from '../src/game/simulator';
 import { TileType } from '../src/game/map/tile-types';
 import { SCORE_PAD, SCORE_TOP_OFFSET, SCORE_CHIP_RADIUS, SCORE_TEXT_Y } from '../src/ui/hud/layout';
-import { BuildingKind, GameMode, Screen } from '@enums';
+import { BuildingKind, GameMode, Screen, GameFont } from '@enums';
 import { t } from '../src/i18n';
 
 function makeHost(): UIHost {
@@ -78,13 +77,13 @@ describe('HudScore buff icons', () => {
     const hudAny = hud as unknown as { text: BitmapText | null; tribeChip: Container | null };
     expect(hudAny.tribeChip).not.toBeNull();
     expect(hudAny.text).not.toBeNull();
-    // White regular (Roboto Regular) ~18px score label; pixi may normalise the
+    // White semibold ~18px score label; pixi may normalise the
     // exact fontSize against the shared style cache, but it is never bold.
     const fs = Number(hudAny.text!.style.fontSize);
     expect(fs).toBeGreaterThanOrEqual(18);
     expect(fs).toBeLessThanOrEqual(20);
     expect(hudAny.text!.style.fill).toBe(0xffffff);
-    expect(hudAny.text!.style.fontFamily).toBe(FONT_REGULAR);
+    expect(hudAny.text!.style.fontFamily).toBe(GameFont.SEMIBOLD);
     // The chip holds a white circle + clipped tribe icon sprite.
     expect(hudAny.tribeChip!.children.some((c) => c instanceof Sprite)).toBe(true);
     // The chip stays top-right; the score text is centred below the resource

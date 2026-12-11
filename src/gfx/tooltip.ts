@@ -1,7 +1,7 @@
 import { Application, Container, Graphics, BitmapText } from 'pixi.js';
 import { makeLabel } from './label';
 import { markDirty } from './render-gate';
-import { FontSize } from '@enums';
+import { FontSize, GameFont } from '@enums';
 
 const TRIANGLE_H = 8;
 const TRIANGLE_W = 14;
@@ -37,7 +37,7 @@ export class Tooltip {
     this.el.eventMode = 'static';
     this.el.zIndex = 1000;
     this.bg = new Graphics();
-    this.title = makeLabel('', { fontSize: FontSize.SMALL, fill: 0xffffff });
+    this.title = makeLabel('', { font: GameFont.SEMIBOLD, fontSize: FontSize.SMALL, fill: 0xffffff });
     this.text = makeLabel('', { fontSize: FontSize.VERY_SMALL, fill: 0xeeeeee });
     this.el.addChild(this.bg, this.title, this.text);
     this.el.on('pointerover', () => this.cancelHide());

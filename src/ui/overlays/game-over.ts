@@ -11,7 +11,7 @@ import { makeActionButtonIcon } from '../../gfx/action-button-icons';
 import { makeLabel } from '../../gfx/label';
 import { Popup } from '../kit/popup';
 import { drawPlayerStatsBlock, placeColor } from './player-stats-block';
-import { FontSize, GameMode, Screen } from '@enums';
+import { FontSize, GameMode, Screen, GameFont } from '@enums';
 import { easeOutBack } from '../../util/easing';
 
 export { placeColor };
@@ -54,6 +54,7 @@ export class GameOver {
 
     let y = 0;
     const banner = makeLabel(t('gameover.wins', { name: winner.name, tribe: tribe.name }), {
+      font: GameFont.SEMIBOLD,
       fontSize: FontSize.BIG,
       fill: tribe.color,
       wordWrap: true,
@@ -114,7 +115,7 @@ export class GameOver {
         p.index === s.winnerIndex && s.mode === GameMode.CAPTURE && s.turn <= quickCaptureTurnsCount(s.players.length)
           ? quickCaptureScore(s.players.length)
           : 0;
-      y = drawPlayerStatsBlock(content, cw, y, rank === 0, { player: p, place: rank + 1, map, known, fastBonus });
+      y = drawPlayerStatsBlock(content, cw, y, rank === 0, { player: p, place: rank + 1, gameOver: true, map, known, fastBonus });
     });
 
     root.addChild(popup.el);

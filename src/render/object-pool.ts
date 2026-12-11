@@ -1,5 +1,6 @@
+import { GameFont } from '@enums';
 import { BitmapText, Graphics, type TextStyleOptions } from 'pixi.js';
-import { FONT_REGULAR, sizedFontFamily } from '../gfx/bitmap-fonts';
+import { sizedFontFamily } from '../gfx/bitmap-fonts';
 
 /** Reuses Graphics and BitmapText objects across overlay rebuilds. */
 export class ObjectPool {
@@ -27,7 +28,7 @@ export class ObjectPool {
   takeText(text: string, style: TextStyleOptions): BitmapText {
     const sized: TextStyleOptions = {
       ...style,
-      fontFamily: sizedFontFamily(String(style.fontFamily ?? FONT_REGULAR), Number(style.fontSize ?? 16)),
+      fontFamily: sizedFontFamily((style.fontFamily as GameFont | undefined) ?? GameFont.SEMIBOLD, Number(style.fontSize ?? 16)),
     };
     const key = `${text}|${sized.fontFamily}|${sized.fontSize}|${String(sized.fill)}`;
     const exact = this.texts.get(key)?.pop();

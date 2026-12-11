@@ -8,7 +8,7 @@ import { Button } from '../kit/button';
 import { makeLabel } from '../../gfx/label';
 import { makeAchievementChip } from '../kit/tribe-chip';
 import { Popup } from '../kit/popup';
-import { FontSize } from '@enums';
+import { FontSize, GameFont } from '@enums';
 
 const ROW_ICON = 64;
 const ICON_LABEL_GAP = 18;
@@ -45,6 +45,7 @@ export class AchievementsDialog {
     const popup = new Popup({
       app: host.app,
       title: t('ach.dialog-title'),
+      scrollbar: true,
       buttons: [close],
       onClose: () => this.close(),
     });
@@ -65,6 +66,7 @@ export class AchievementsDialog {
         border: opened.has(a.id) ? { width: OPENED_BORDER_WIDTH, color: OPENED_BORDER_COLOR } : undefined,
       });
       const name = makeLabel(t(a.nameKey), {
+        font: GameFont.SEMIBOLD,
         fontSize: FontSize.SMALL,
         fill: opened.has(a.id) ? 0xffffff : 0x999999,
         wordWrap: true,

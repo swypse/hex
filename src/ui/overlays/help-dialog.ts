@@ -17,7 +17,7 @@ import { makeRichLabel } from '../kit/rich-label';
 import { makeTribeOption } from '../kit/tribe-option';
 import { hasKeyboard } from '../kit/touch';
 import { PopupDialog } from './popup-dialog';
-import { FontSize, HelpTab, OverlayKind, Tribe, type UnitType } from '@enums';
+import { FontSize, HelpTab, OverlayKind, Tribe, type UnitType, GameFont } from '@enums';
 
 const WIDTH = 480;
 /** Line height of the content text, as a multiple of the font size. */
@@ -31,6 +31,8 @@ const SECTION_GAP = 12;
 const ICON_SIZE = 40;
 const ICON_GAP = 12;
 const KEY_COLUMN = 130;
+/** Keeps the key caps' outline off the content's left edge, which would clip it. */
+const KEY_INSET = 4;
 /** Tribe picker circles are drawn at this fraction of the setup screen's size; the unselected ones are dimmed. */
 const TRIBE_SCALE = 0.75;
 /** Radius of a tribe option circle (as in the setup screen), the gap between them and their selection stroke. */
@@ -49,7 +51,6 @@ const BADGE_PAD_Y = 2;
 const BADGE_COLOR = 0xffd27a;
 /** Pixels one Up / Down key press scrolls. */
 const SCROLL_STEP = 60;
-const INACTIVE_ALPHA = 0.6;
 const TEXT_COLOR = 0xeeeeee;
 const MUTED_COLOR = 0xb8bccc;
 /** Share of the screen height the dialog takes; fixed so switching tabs doesn't resize it. */
@@ -81,6 +82,7 @@ export class HelpDialog extends PopupDialog {
     const popup = new Popup({
       app: host.app,
       title: t('guide.title'),
+      scrollbar: true,
       width: WIDTH,
       height: Math.floor(host.app.screen.height * HEIGHT_SHARE),
       buttons: [new Button({ label: t('common.close'), onClick: close })],
@@ -172,7 +174,7 @@ export class HelpDialog extends PopupDialog {
   /** A bold title above wrapped lines, to the right of an optional left column of `indent` px; returns the height used. */
   private addBlock(y: number, indent: number, title: string, lines: string[], muted = false, badge?: string): number {
     const width = this.contentWidth - indent;
-    const head = makeLabel(title, { fontSize: FontSize.NORMAL, fill: 0xffffff });
+    const head = makeLabel(title, { font: GameFont.SEMIBOLD, fontSize: FontSize.NORMAL, fill: 0xffffff });
     head.position.set(indent, y);
     this.body.addChild(head);
     if (badge) {
@@ -220,7 +222,7 @@ export class HelpDialog extends PopupDialog {
       cap.position.set(6, 3);
       const key = new Container();
       key.addChild(box, cap);
-      key.position.set(0, y);
+      key.position.set(KEY_INSET, y);
       const label = this.text(t(labelKey), this.contentWidth - KEY_COLUMN);
       label.position.set(KEY_COLUMN, y);
       this.body.addChild(key, label);
@@ -280,7 +282,6 @@ export class HelpDialog extends PopupDialog {
         if (c instanceof BitmapText) c.visible = false;
       });
       opt.el.scale.set(TRIBE_SCALE);
-      opt.el.alpha = tr.id === this.tribe ? 1 : INACTIVE_ALPHA;
       opt.el.position.set(TRIBE_RADIUS + i * step, TRIBE_RADIUS + TRIBE_STROKE);
       row.addChild(opt.el);
     });

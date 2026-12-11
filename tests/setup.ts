@@ -3,7 +3,7 @@
 // are hoisted, and pixi reads `navigator` at module scope on Node 20 where it
 // does not exist.
 import { BitmapFont } from 'pixi.js';
-import { FontSize } from '@enums';
+import { FontSize, GameFont } from '@enums';
 
 function range(from: number, to: number): string {
   let out = '';
@@ -19,4 +19,6 @@ const TEST_FONT_CHARS =
   range(0x2190, 0x2193) +
   '\u2212\u2713';
 
-BitmapFont.install({ name: 'Roboto Regular', style: { fontSize: FontSize.NORMAL, fill: 0xffffff }, chars: TEST_FONT_CHARS });
+for (const name of [GameFont.REGULAR, GameFont.SEMIBOLD]) {
+  BitmapFont.install({ name, style: { fontSize: FontSize.NORMAL, fill: 0xffffff }, chars: TEST_FONT_CHARS });
+}
