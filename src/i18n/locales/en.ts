@@ -109,6 +109,7 @@ export default {
 'spawn.reasonWood': 'Not enough wood — need {need}, have {have}',
 'spawn.reasonOre': 'Not enough ore — need {need}, have {have}',
 'spawn.reasonSkill': 'Requires the {skill} skill',
+  'spawn.needsSkill': 'Needs {skill} skill',
   'spawn.reasonTribe': 'Available only to the {tribe} tribe',
   'spawn.cannot': '{unit} — cannot spawn',
 'shipLanding.title': 'Become a {unit} again?',

@@ -1,5 +1,5 @@
 import { t } from '../../i18n';
-import type { Application, Container } from 'pixi.js';
+import type { Container } from 'pixi.js';
 import { gameController } from '../../controller/game-controller';
 import { hasSkill } from '../../game/skills';
 import { networkStock } from '../../game/economy/stock';
@@ -9,23 +9,24 @@ import type { Player } from '../../game/players';
 import { useGameStore } from '../../store/game-store';
 import { type UIHost } from '../host';
 import { Button } from '../kit/button';
-import { ACTION_CELL_H, ACTION_CELL_W, makeActionCircleButton, resourceCostParts } from '../kit/action-circle-button';
+import { makeUnitRow, UNIT_ROW_H, type UnitCostPart } from '../kit/unit-row';
 import { makeLabel } from '../../gfx/label';
 import { Popup } from '../kit/popup';
 import { PopupDialog } from './popup-dialog';
-import { FontSize, SkillId, UnitType } from '@enums';
+import { FontSize, type UnitType } from '@enums';
+import { UNIT_SKILL } from '../../game/units/unit-skills';
 import { tileAt } from '../../game/map/tile-index';
 import { THEME } from '../../gfx/theme';
 
-// Fixed 3-icon grid: 3 columns, 4px margins around each cell.
-const COLS = 3;
-const ITEM_PAD = 4;
-const EMPTY_COST = { wood: 0, stone: 0, money: 0, ore: 0, food: 0 };
-// The circle buttons are drawn flush with (0, 0) inside their cell, and their
-// stroke is centered on the circle path, so it overhangs the fill by half its
-// width. Without this margin the popup's content mask (which starts exactly
-// at the grid's own top-left corner) clips that overhang off the top row.
-const GRID_MARGIN = 4;
+const ROW_GAP = 5;
+const COL_GAP = 6;
+const COL_W = 270;
+/** Narrowest row that still holds the longest name and price. */
+const MIN_COL_W = 240;
+const POPUP_PAD = 40;
+const MAX_HEIGHT_SHARE = 0.9;
+/** Card height around the list: title, divider and paddings. */
+const CARD_CHROME = 80;
 
 /** The special unit types (one per tribe). */
 const SPECIAL_TYPES = Object.values(TRIBE_SPECIAL_UNIT) as UnitType[];
@@ -56,10 +57,11 @@ const ARROW_STEPS: Record<string, { dx: number; dy: number }> = {
 };
 
 export class SpawnDialog extends PopupDialog {
-  /** Grid index chosen with the keyboard. */
+  /** List index chosen with the keyboard. */
   private selected = 0;
   private showingReasons = false;
-  private app?: Application;
+  private cols = 1;
+
   mount(host: UIHost, root: Container): void {
     const s = useGameStore.getState();
     const map = gameController.getMap();
@@ -69,19 +71,23 @@ export class SpawnDialog extends PopupDialog {
     const player = s.players[s.localPlayerIndex];
     if (!village || !village.settlement || !player) return;
 
+    // A low, wide screen (a phone on its side) gets a second column instead of scrolling.
+    const { width: screenW, height: screenH } = host.app.screen;
+    const listH = spawnableTypesFor(player).length * (UNIT_ROW_H + ROW_GAP) - ROW_GAP;
+    const low = listH > screenH * MAX_HEIGHT_SHARE - CARD_CHROME;
+    this.cols = low && screenW * 0.9 - POPUP_PAD >= 2 * MIN_COL_W + COL_GAP ? 2 : 1;
     const popup = new Popup({
       app: host.app,
       title: t('spawn.title'),
-      // Sized so the content area holds exactly 3 columns + the inter-cell
-      // margins, plus a 4px margin on each side of the grid itself.
-      width: 2 * 20 + 2 * GRID_MARGIN + COLS * ACTION_CELL_W + (COLS - 1) * ITEM_PAD,
+      width: POPUP_PAD + this.cols * COL_W + (this.cols - 1) * COL_GAP,
+      maxHeightShare: MAX_HEIGHT_SHARE,
+      scrollbar: true,
       onClose: () => useGameStore.getState().setOverlay(null),
     });
     root.addChild(popup.el);
     this.popup = popup;
-    this.app = host.app;
     this.selected = Math.max(0, this.types().findIndex((type) => this.reasons(type).length === 0));
-    this.drawGrid();
+    this.drawList();
     popup.finish();
     window.addEventListener('keydown', this.onKeyDown);
   }
@@ -91,14 +97,14 @@ export class SpawnDialog extends PopupDialog {
     super.destroy();
   }
 
-  /** Arrows move the selection over the grid, Enter spawns the selected unit (or explains why it can't). */
+  /** Arrows move the selection over the list, Enter spawns the selected unit (or explains why it can't). */
   private onKeyDown = (e: KeyboardEvent): void => {
     if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
     if (e.key === 'Enter') {
       e.preventDefault();
       if (e.repeat) return;
       if (this.showingReasons) {
-        this.drawGrid();
+        this.drawList();
         return;
       }
       const type = this.types()[this.selected];
@@ -110,11 +116,11 @@ export class SpawnDialog extends PopupDialog {
     const step = ARROW_STEPS[e.key];
     if (!step || this.showingReasons) return;
     e.preventDefault();
-    const col = this.selected % COLS + step.dx;
-    const next = this.selected + step.dx + step.dy * COLS;
-    if (col < 0 || col >= COLS || next < 0 || next >= this.types().length) return;
+    const col = this.selected % this.cols + step.dx;
+    const next = this.selected + step.dx + step.dy * this.cols;
+    if (col < 0 || col >= this.cols || next < 0 || next >= this.types().length) return;
     this.selected = next;
-    this.drawGrid();
+    this.drawList();
   };
 
   private types(): Exclude<UnitType, 'pirate'>[] {
@@ -122,6 +128,24 @@ export class SpawnDialog extends PopupDialog {
     const player = s.players[s.localPlayerIndex];
     if (!player) return BASE_PLAYABLE;
     return spawnableTypesFor(player);
+  }
+
+  /** Wood and ore come from the spawning village's network. */
+  private stock(): { wood: number; ore: number } {
+    const map = gameController.getMap();
+    const sel = useGameStore.getState().selection;
+    const village = map && sel ? tileAt(map, sel.q, sel.r) : undefined;
+    return map && village?.settlement ? networkStock(map, village) : { wood: 0, ore: 0 };
+  }
+
+  private cost(type: UnitType, player: Player): UnitCostPart[] {
+    const info = UNIT_TYPES[type];
+    const stock = this.stock();
+    return [
+      { icon: 'gold-32', amount: info.price, missing: player.resources.money < info.price },
+      { icon: 'wood-32', amount: info.priceWood, missing: stock.wood < info.priceWood },
+      { icon: 'ore-32', amount: info.priceOre, missing: stock.ore < info.priceOre },
+    ].filter((part) => part.amount > 0);
   }
 
   private reasons(type: UnitType): string[] {
@@ -137,11 +161,7 @@ export class SpawnDialog extends PopupDialog {
       need: info.price,
       have: player.resources.money
     }));
-    // Wood and ore come from the spawning village's network.
-    const map = gameController.getMap();
-    const sel = s.selection;
-    const village = map && sel ? tileAt(map, sel.q, sel.r) : undefined;
-    const stock = map && village?.settlement ? networkStock(map, village) : { wood: 0, stone: 0, ore: 0, food: 0 };
+    const stock = this.stock();
     if (info.priceWood > 0 && stock.wood < info.priceWood) out.push(t('spawn.reasonWood', {
       need: info.priceWood,
       have: stock.wood
@@ -150,50 +170,46 @@ export class SpawnDialog extends PopupDialog {
       need: info.priceOre,
       have: stock.ore
     }));
-    if (type === UnitType.RIDER && !hasSkill(player, SkillId.RIDING)) out.push(t('spawn.reasonSkill', { skill: t('skill.riding.name') }));
-    if (type === UnitType.KNIGHT && !hasSkill(player, SkillId.KNIGHTS)) out.push(t('spawn.reasonSkill', { skill: t('skill.knights.name') }));
-    if (type === UnitType.SWORDSMAN && !hasSkill(player, SkillId.SWORDSMAN)) out.push(t('spawn.reasonSkill', { skill: t('skill.swordsman.name') }));
-    if (type === UnitType.SHIELD && !hasSkill(player, SkillId.SHIELDS)) out.push(t('spawn.reasonSkill', { skill: t('skill.shields.name') }));
-    if (type === UnitType.ARCHER && !hasSkill(player, SkillId.ARCHER)) out.push(t('spawn.reasonSkill', { skill: t('skill.archer.name') }));
-    if (type === UnitType.CATAPULT && !hasSkill(player, SkillId.CATAPULT)) out.push(t('spawn.reasonSkill', { skill: t('skill.catapult.name') }));
+    const skill = UNIT_SKILL[type];
+    if (skill && !hasSkill(player, skill)) out.push(t('spawn.reasonSkill', { skill: t(`skill.${skill}.name`) }));
     return out;
   }
 
   private clearContent(): void {
     if (!this.popup) return;
-    this.popup.content.removeChildren();
+    for (const child of this.popup.content.removeChildren()) child.destroy({ children: true });
     this.popup.setButtons([]);
   }
 
-  private drawGrid(): void {
-    if (!this.popup) return;
+  private drawList(): void {
+    const popup = this.popup;
+    const s = useGameStore.getState();
+    const player = s.players[s.localPlayerIndex];
+    if (!popup || !player) return;
     this.clearContent();
     this.showingReasons = false;
-    const types = this.types();
-    const cols = COLS;
-    const content = this.popup.content;
-    types.forEach((type, i) => {
-      const col = i % cols;
-      const row = Math.floor(i / cols);
-      const reasons = this.reasons(type);
-      const disabled = reasons.length > 0;
-      const info = UNIT_TYPES[type];
-      const item = makeActionCircleButton({
-        app: this.app,
-        icon: `action-spawn-${type}`,
-        name: UNIT_TYPE_NAMES[type],
-        cost: resourceCostParts({ ...EMPTY_COST, money: info.price, wood: info.priceWood, ore: info.priceOre }),
-        dimmed: disabled,
+    const width = (popup.contentWidth - (this.cols - 1) * COL_GAP) / this.cols;
+    const rowY = (i: number): number => Math.floor(i / this.cols) * (UNIT_ROW_H + ROW_GAP);
+    this.types().forEach((type, i) => {
+      const skill = UNIT_SKILL[type];
+      const row = makeUnitRow({
+        tribe: player.tribe,
+        type,
+        width,
+        cost: this.cost(type, player),
+        locked: skill && !hasSkill(player, skill) ? t('spawn.needsSkill', { skill: t(`skill.${skill}.name`) }) : undefined,
         highlighted: i === this.selected,
         onClick: () => {
-          if (disabled) this.drawReasons(type);
+          if (popup.wasDragged) return;
+          if (this.reasons(type).length > 0) this.drawReasons(type);
           else gameController.actions.spawnSelectedVillage(type);
         },
       });
-      item.position.set(GRID_MARGIN + col * (ACTION_CELL_W + ITEM_PAD), GRID_MARGIN + row * (ACTION_CELL_H + ITEM_PAD));
-      content.addChild(item);
+      row.position.set((i % this.cols) * (width + COL_GAP), rowY(i));
+      popup.content.addChild(row);
     });
-    this.popup.reflow();
+    popup.reflow();
+    popup.reveal(rowY(this.selected), rowY(this.selected) + UNIT_ROW_H);
   }
 
   private drawReasons(type: UnitType): void {
@@ -220,7 +236,7 @@ export class SpawnDialog extends PopupDialog {
       y += t.height + 6;
       content.addChild(t);
     }
-    const back = new Button({ label: t('common.back'), width: 120, onClick: () => this.drawGrid() });
+    const back = new Button({ label: t('common.back'), width: 120, onClick: () => this.drawList() });
     this.popup.setButtons([back]);
     this.popup.reflow();
   }

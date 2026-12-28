@@ -12,9 +12,11 @@ Add a line under *Unreleased* with every player-visible change. `npm version pat
 - Selected hex panel: larger text, shorter lines, unit HP, owner and terrain; two columns on low screens
 - Buildings, ships, units and icons share one palette of wood, gray and accent colors
 - Selected, error, success and hint colors are the same on every screen
+- Spawn menu is a list: each unit as it looks on the map, its stats, price and what it still needs
+- Icons in the context menu and the builder's menu fit inside their circles
 
 ### Fixed
-- Action button icons and the rings around them are smooth at small sizes
+- The rings around action buttons are smooth at small sizes
 - Multiplayer: leaving a room or game disconnects at once; the others are told when a player or the host is gone
 - Multiplayer: nobody can take the seat of a player who is online by joining under their name
 - Multiplayer: a full room or a running game turns extra players away with a message

@@ -28,6 +28,9 @@ const CARD_BORDER_ALPHA = 0.12;
 const DIVIDER_ALPHA = 0.12;
 const ANIM_MS = 140;
 const DEFAULT_WIDTH = 420;
+const MAX_HEIGHT_SHARE = 0.6;
+/** Finger travel (px) that makes a press a scroll, not a tap. */
+const DRAG_SLOP = 6;
 const MIN_CARD_HEIGHT = 80;
 /** Release glide: residual speed per second, and the pause (ms) before release that cancels it. */
 const INERTIA_DECAY = 0.01;
@@ -44,6 +47,8 @@ interface PopupOpts {
   width?: number;
   /** Fixed card height. When omitted the card sizes itself to the content and is capped at 60% of the screen height. */
   height?: number;
+  /** Share of the screen height the card may take. Default 0.6. */
+  maxHeightShare?: number;
   /** Footer buttons, laid out in a fixed row below the (possibly scrolling) content area. */
   buttons?: Button[];
   /** Dim the screen behind and block map interaction. Default true. */
@@ -130,6 +135,7 @@ export class Popup {
   private rafId: number | null = null;
   private pointerId: number | null = null;
   private lastClientY = 0;
+  private dragTravel = 0;
   private listening = false;
   /** Scroll velocity (px/s) of the drag, and the ticker callback of the release glide. */
   private scrollVelocity = 0;
@@ -150,7 +156,7 @@ export class Popup {
     const screenW = this.app.screen.width;
     const screenH = this.app.screen.height;
     const maxW = Math.floor(screenW * 0.9);
-    const maxH = Math.floor(screenH * 0.6);
+    const maxH = Math.floor(screenH * (opts.maxHeightShare ?? MAX_HEIGHT_SHARE));
     // In fit-content mode start at the width cap so text can wrap; the card
     // shrinks down to the actual content width during layout.
     this.cardWidth = this.fitContent ? maxW : clamp(opts.width ?? DEFAULT_WIDTH, 0, maxW);
@@ -326,7 +332,7 @@ export class Popup {
 
     if (!this.isFixedHeight) {
       const screenH = this.app.screen.height;
-      const maxH = Math.floor(screenH * 0.6);
+      const maxH = Math.floor(screenH * (this.opts.maxHeightShare ?? MAX_HEIGHT_SHARE));
       const natural = overhead + this.contentNaturalHeight;
       // A message card hugs its text (equal padding top and bottom); other
       // popups keep a minimum height so short dialogs do not look squashed.
@@ -382,7 +388,9 @@ export class Popup {
     this.viewport.addChild(this.content);
     this.content.position.set(0, -this.scrollOffset);
 
-    this.scrollMax = this.contentNaturalHeight > this.contentHeight ? this.contentNaturalHeight - this.contentHeight : 0;
+    // Less than a pixel is a rounding remainder, not hidden content.
+    const hidden = this.contentNaturalHeight - this.contentHeight;
+    this.scrollMax = hidden >= 1 ? hidden : 0;
     this.scrollOffset = clamp(this.scrollOffset, 0, this.scrollMax);
     this.content.position.y = -this.scrollOffset;
     this.content.mask = this.clip;
@@ -440,6 +448,16 @@ export class Popup {
     this.applyScroll(dy === null ? 0 : this.scrollOffset + dy);
   }
 
+  /** Scrolls just enough to show the content between `top` and `bottom`. */
+  reveal(top: number, bottom: number): void {
+    this.applyScroll(Math.min(top, Math.max(this.scrollOffset, bottom - this.contentHeight)));
+  }
+
+  /** The last press scrolled the content, so its release is not a tap on what lies under it. */
+  get wasDragged(): boolean {
+    return this.dragTravel > DRAG_SLOP;
+  }
+
   private scrollTo(offset: number): void {
     this.stopInertia();
     this.applyScroll(offset);
@@ -489,6 +507,7 @@ export class Popup {
     this.stopInertia();
     this.pointerId = e.pointerId;
     this.lastClientY = e.clientY;
+    this.dragTravel = 0;
     this.scrollVelocity = 0;
     this.lastMoveTime = performance.now();
     window.addEventListener('pointermove', this.onWindowMove);
@@ -501,6 +520,7 @@ export class Popup {
     const dy = e.clientY - this.lastClientY;
     this.lastClientY = e.clientY;
     if (dy === 0) return;
+    this.dragTravel += Math.abs(dy);
     const now = performance.now();
     const dt = Math.max(1, now - this.lastMoveTime) / 1000;
     this.lastMoveTime = now;

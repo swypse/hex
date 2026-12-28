@@ -1,6 +1,6 @@
-import { GameMode, OverlayKind, SelectionKind, UnitType } from '@enums';
+import { GameMode, OverlayKind, SelectionKind, SkillId, UnitType } from '@enums';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { Container, Sprite, Text } from 'pixi.js';
+import { BitmapText, Container, Sprite, Text } from 'pixi.js';
 import { SpawnDialog, spawnableTypesFor } from '../src/ui/overlays/spawn-dialog';
 import { gameController } from '../src/controller/game-controller';
 import { useGameStore } from '../src/store/game-store';
@@ -12,6 +12,7 @@ import { Tribe } from '../src/game/tribes';
 import { SeededRandom } from '../src/util/random';
 import { axialKey } from '../src/game/map/hex';
 import { UNIT_TYPES } from '../src/game/units/units';
+import { THEME } from '../src/gfx/theme';
 
 type KeyboardEventLike = { key: string; preventDefault: () => void };
 
@@ -91,41 +92,63 @@ describe('SpawnDialog', () => {
     dialog.destroy();
   });
 
-  it('uses the packed action-buttons atlas for unit icons instead of separate images', () => {
+  const popupOf = (dialog: SpawnDialog): { content: Container; contentWidth: number } =>
+    (dialog as unknown as { popup: { content: Container; contentWidth: number } }).popup;
+  const rowsOf = (dialog: SpawnDialog): Container[] => popupOf(dialog).content.children.filter((c) => c.cursor === 'pointer');
+  const textsOf = (c: Container): string[] =>
+    c.children.flatMap((ch) => (ch instanceof BitmapText ? [ch.text] : textsOf(ch as Container)));
+
+  it("shows the units of the player's tribe as on the map, from the tribe's atlas", () => {
     const dialog = new SpawnDialog();
     dialog.mount(host, root);
-
-    // The atlas load is shared module-wide, so check every image requested so far.
-    // All unit spawn icons (archer included) come from the single atlas,
-    // never from separate files.
-    for (const old of ['fist.png', 'horse.png', 'sword.png', 'shield.png', 'catapult.png', 'knight.png', 'arch.png']) {
-      expect(requestedImages.some((u) => u.endsWith(old))).toBe(false);
-    }
-    expect(requestedImages.some((u) => u.endsWith('action-buttons-atlas.png'))).toBe(true);
+    expect(requestedImages.some((u) => u.endsWith('cats-atlas.png'))).toBe(true);
     dialog.destroy();
   });
 
-  it('lays out spawn icons at 3 per row and gives the popup exactly 3 columns', () => {
+  it('lists every spawnable unit in one column of full-width rows', () => {
     const dialog = new SpawnDialog();
     dialog.mount(host, root);
-    const popup = (dialog as unknown as { popup: { content: Container; contentWidth: number } }).popup;
-    const items = popup.content.children.filter((c) => c instanceof Container && c.cursor === 'pointer');
-    // One icon per type the player's tribe can spawn (base + tribe special), 3 per row.
-    const playable = useGameStore.getState().players[0] ? spawnableTypesFor(useGameStore.getState().players[0]!).length : 0;
-    expect(items.length).toBe(playable);
-    const expectedRows = Math.ceil(playable / 3);
-    const ys = items.map((c) => c.position.y);
-    const xs = items.map((c) => c.position.x);
-    const rowY = [...new Set(ys)].sort();
-    expect(rowY.length).toBe(expectedRows);
-    // First row exactly 3 icons with 4px gaps.
-    const firstRow = items.filter((c) => c.position.y === rowY[0]!);
-    expect(firstRow).toHaveLength(3);
-    const rowXs = firstRow.map((c) => c.position.x).sort((a, b) => a - b);
-    expect(rowXs[1]! - rowXs[0]!).toBeCloseTo(92 + 4, 5);
-    expect(rowXs[2]! - rowXs[1]!).toBeCloseTo(92 + 4, 5);
-    // Popup width fits exactly 3 cells + 2 * 4px inter-cell gaps + a 4px grid margin on each side.
-    expect(popup.contentWidth).toBeCloseTo(3 * 92 + 2 * 4 + 2 * 4, 5);
+    const rows = rowsOf(dialog);
+    expect(rows).toHaveLength(spawnableTypesFor(useGameStore.getState().players[0]!).length);
+    expect(new Set(rows.map((r) => r.position.x))).toEqual(new Set([0]));
+    expect(new Set(rows.map((r) => r.position.y)).size).toBe(rows.length);
+    dialog.destroy();
+  });
+
+  it('uses two columns that fit the popup on a low, wide screen', () => {
+    (host.app as unknown as { screen: unknown }).screen = { width: 844, height: 390 };
+    const dialog = new SpawnDialog();
+    dialog.mount(host, root);
+    const xs = [...new Set(rowsOf(dialog).map((r) => r.position.x))];
+    expect(xs).toHaveLength(2);
+    expect(rowsOf(dialog)[1]!.position.y).toBe(rowsOf(dialog)[0]!.position.y);
+    expect(xs[1]! * 2).toBeLessThanOrEqual(popupOf(dialog).contentWidth + 6);
+    dialog.destroy();
+  });
+
+  it('names the missing skill in the row and shows stats once it is learned', () => {
+    const player = useGameStore.getState().players[0]!;
+    const riderRow = (dialog: SpawnDialog): string[] => textsOf(rowsOf(dialog)[spawnableTypesFor(player).indexOf(UnitType.RIDER)]!);
+    player.skills = [];
+    const locked = new SpawnDialog();
+    locked.mount(host, root);
+    expect(riderRow(locked)).toContain('Needs Riding skill');
+    locked.destroy();
+    player.skills = [SkillId.RIDING];
+    const open = new SpawnDialog();
+    open.mount(host, root);
+    expect(riderRow(open)).not.toContain('Needs Riding skill');
+    expect(riderRow(open)).toContain(String(UNIT_TYPES.rider.maxHp));
+    open.destroy();
+  });
+
+  it('marks a price the player cannot pay in red', () => {
+    const player = useGameStore.getState().players[0]!;
+    player.resources.money = UNIT_TYPES.warrior.price - 1;
+    const dialog = new SpawnDialog();
+    dialog.mount(host, root);
+    const price = rowsOf(dialog)[0]!.children.find((c) => c instanceof BitmapText && c.text === String(UNIT_TYPES.warrior.price)) as BitmapText;
+    expect(price.style.fill).toBe(THEME.status.errorText);
     dialog.destroy();
   });
 
@@ -141,11 +164,7 @@ describe('SpawnDialog', () => {
       }
     };
     walk(popup.content);
-    // Action icons are 56px; resource icons must be 16px.
     expect(spriteSizes).toContain(16);
-    for (const size of spriteSizes) {
-      expect(size).toBeGreaterThanOrEqual(16);
-    }
     dialog.destroy();
   });
 });

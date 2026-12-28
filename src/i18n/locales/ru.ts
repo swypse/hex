@@ -109,6 +109,7 @@ export default {
 'spawn.reasonWood': 'Не хватает дерева — нужно {need}, есть {have}',
 'spawn.reasonOre': 'Не хватает руды — нужно {need}, есть {have}',
 'spawn.reasonSkill': 'Требуется навык «{skill}»',
+  'spawn.needsSkill': 'Навык «{skill}»',
   'spawn.reasonTribe': 'Доступно только племени {tribe}',
   'spawn.cannot': '{unit} — нельзя создать',
 'shipLanding.title': 'Снова стать {unit}?',

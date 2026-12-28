@@ -20,10 +20,13 @@ import { toolbarSpecs } from './toolbar-specs';
 import { suggestedSkillActions } from './suggested-skills';
 import { canSpawnType } from '../../game/units/spawn';
 import { spawnableTypesFor } from '../overlays/spawn-dialog';
+import { makeUnitPortrait } from '../../render/unit-portrait';
 import { BuildingKind, FontSize } from '@enums';
 
 const BUILD_KEYS = new Set<string>([...Object.values(BuildingKind), 'road', 'bridge', 'build']);
 const ICON_SIZE = 34;
+/** Icon inside a ring: the largest square that fits it. */
+const ROUND_ICON_SIZE = 24;
 const ICON_GAP = 8;
 const ROW_GAP = 8;
 /** Max icons in the unlabeled upgrade/spawn row; extra icons wrap to further rows. */
@@ -46,7 +49,7 @@ const ANIM_MS = 80;
 interface MenuItem {
   /** Identifies the item in the rebuild key (items of equal count but different kinds). */
   id?: string;
-  /** Draw the icon clipped to a circle with a thin ring. */
+  /** Draw a thin ring around the icon. */
   round?: boolean;
   icon: Container;
   disabled: boolean;
@@ -142,7 +145,7 @@ export class HudContextMenu implements Widget {
           .map((type) => ({
             id: type,
             round: true,
-            icon: makeActionButtonIcon(`action-spawn-${type}`, ICON_SIZE),
+            icon: makeUnitPortrait(human.tribe, type, ROUND_ICON_SIZE),
             disabled: false,
             onClick: () => {
               close();
@@ -156,7 +159,7 @@ export class HudContextMenu implements Widget {
       spawn.unshift({
         id: 'upgrade',
         round: true,
-        icon: makeActionButtonIcon('upgrade', ICON_SIZE),
+        icon: makeActionButtonIcon('upgrade', ROUND_ICON_SIZE),
         disabled: false,
         onClick: () => {
           close();
@@ -170,7 +173,7 @@ export class HudContextMenu implements Widget {
       spawn.push({
         id: 'capture',
         round: true,
-        icon: makeActionButtonIcon('capture', ICON_SIZE),
+        icon: makeActionButtonIcon('capture', ROUND_ICON_SIZE),
         disabled: capture.disabled,
         onClick: () => {
           close();
@@ -184,7 +187,7 @@ export class HudContextMenu implements Widget {
       spawn.push({
         id: 'bonus',
         round: true,
-        icon: makeActionButtonIcon('bonus', ICON_SIZE),
+        icon: makeActionButtonIcon('bonus', ROUND_ICON_SIZE),
         disabled: bonus.disabled,
         onClick: () => {
           close();
@@ -275,11 +278,6 @@ export class HudContextMenu implements Widget {
         const btn = new Container();
         btn.position.set(PAD_X + rowStart(row) + j * (ICON_SIZE + ICON_GAP), y);
         item.icon.position.set(ICON_SIZE / 2, ICON_SIZE / 2);
-        if (item.round) {
-          const clip = new Graphics().circle(ICON_SIZE / 2, ICON_SIZE / 2, ICON_SIZE / 2).fill(THEME.white);
-          item.icon.mask = clip;
-          btn.addChild(clip);
-        }
         btn.addChild(item.icon);
         if (item.round) btn.addChild(new Graphics().circle(ICON_SIZE / 2, ICON_SIZE / 2, ICON_SIZE / 2 - 0.5).stroke({ width: 1.5, color: THEME.white, alpha: 0.8 }));
         btn.hitArea = new Rectangle(0, 0, ICON_SIZE, ICON_SIZE);

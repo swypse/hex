@@ -43,7 +43,7 @@ export const ACTION_BUTTON_ICON_FILES: Record<string, string> = {
   'log-out': 'action-log-out',
 };
 
-const atlas = createIconAtlas({ file: ACTION_BUTTON_ATLAS_FILE, cell: ACTION_BUTTON_ATLAS_CELL, frames: ACTION_BUTTON_ATLAS_FRAMES, tag: 'actionButtonIcons', mipmaps: true });
+const atlas = createIconAtlas({ file: ACTION_BUTTON_ATLAS_FILE, cell: ACTION_BUTTON_ATLAS_CELL, frames: ACTION_BUTTON_ATLAS_FRAMES, tag: 'actionButtonIcons' });
 
 /** Loads the single packed action-buttons atlas image once and shares the same
  *  load promise with every caller (sprites and direct frame slicing alike). */

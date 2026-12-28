@@ -1,4 +1,4 @@
-import { type Application, Container, Graphics } from 'pixi.js';
+import { type Application, Container } from 'pixi.js';
 import { makeActionButtonIcon } from '../../gfx/action-button-icons';
 import { makeLabel } from '../../gfx/label';
 import type { Resources } from '../../game/economy/resources';
@@ -10,11 +10,12 @@ import { THEME } from '../../gfx/theme';
 export const ACTION_CELL_W = 92;
 export const ACTION_CELL_H = 112;
 const RADIUS = 30;
+/** The largest square inside the ring, so no icon touches or crosses it. */
+const ICON_SIZE = 42;
 const NAME_Y = 66;
 const COST_Y = 84;
 const COST_ICON_SIZE = 16;
 const STROKE_COLOR = THEME.textDim;
-const HIGHLIGHT_COLOR = THEME.highlight;
 
 export interface CostPart {
   /** 32px-atlas icon key, e.g. `gold-32`. */
@@ -42,12 +43,8 @@ interface ActionCircleOpts {
   costFontSize?: FontSize;
   /** Draw each cost as `<icon> N` instead of `N <icon>`. */
   costIconFirst?: boolean;
-  /** Drawn faded; the click handler still fires. */
-  dimmed?: boolean;
   /** Drawn faded and inert: no click, no pointer cursor. */
   disabled?: boolean;
-  /** Keyboard selection: the circle's stroke turns yellow. */
-  highlighted?: boolean;
   onClick: () => void;
 }
 
@@ -59,18 +56,12 @@ export function makeActionCircleButton(opts: ActionCircleOpts): Container {
   item.cursor = 'pointer';
   const cx = ACTION_CELL_W / 2;
 
-  const circle = makeSmoothCircle(opts.app, { radius: RADIUS, fill: 0x333333, stroke: opts.highlighted ? HIGHLIGHT_COLOR : STROKE_COLOR, strokeWidth: 2 });
+  const circle = makeSmoothCircle(opts.app, { radius: RADIUS, fill: 0x333333, stroke: STROKE_COLOR, strokeWidth: 2 });
   circle.position.set(cx, RADIUS);
   item.addChild(circle);
 
-  // Clip the icon to the circle so its texture never spills past the border.
-  const clip = new Graphics();
-  clip.circle(cx, RADIUS, RADIUS).fill(THEME.white);
-  item.addChild(clip);
-
-  const icon = makeActionButtonIcon(opts.icon, RADIUS * 2);
+  const icon = makeActionButtonIcon(opts.icon, ICON_SIZE);
   icon.position.set(cx, RADIUS);
-  icon.mask = clip;
   item.addChild(icon);
 
   const name = makeLabel(opts.name, { fontSize: FontSize.SMALL, fill: THEME.white });
@@ -97,7 +88,7 @@ export function makeActionCircleButton(opts: ActionCircleOpts): Container {
   row.position.set((ACTION_CELL_W - x) / 2, COST_Y);
   item.addChild(row);
 
-  item.alpha = opts.dimmed || opts.disabled ? 0.4 : 1;
+  item.alpha = opts.disabled ? 0.4 : 1;
   if (opts.disabled) {
     item.eventMode = 'none';
     item.cursor = 'default';

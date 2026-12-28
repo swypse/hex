@@ -5,7 +5,8 @@ import { hasSkill } from '../skills';
 import { makeUnit, unitSpawnCost } from './units';
 import { unitsInVillage, villageCapacity } from '../economy/village';
 import { TRIBE_SPECIAL_UNIT } from '../tribes';
-import { SkillId, UnitType } from '@enums';
+import { UNIT_SKILL } from './unit-skills';
+import type { UnitType } from '@enums';
 
 let spawnSeq = 0;
 
@@ -27,12 +28,8 @@ function spawnAllowed(
   if (!settlement || settlement.owner !== player.index) return false;
   if (villageTile.unit) return false;
   if (unitsInVillage(map, villageTile) >= villageCapacity(settlement.level)) return false;
-  if (type === UnitType.RIDER && !hasSkill(player, SkillId.RIDING)) return false;
-  if (type === UnitType.KNIGHT && !hasSkill(player, SkillId.KNIGHTS)) return false;
-  if (type === UnitType.SWORDSMAN && !hasSkill(player, SkillId.SWORDSMAN)) return false;
-  if (type === UnitType.SHIELD && !hasSkill(player, SkillId.SHIELDS)) return false;
-  if (type === UnitType.ARCHER && !hasSkill(player, SkillId.ARCHER)) return false;
-  if (type === UnitType.CATAPULT && !hasSkill(player, SkillId.CATAPULT)) return false;
+  const skill = UNIT_SKILL[type];
+  if (skill && !hasSkill(player, skill)) return false;
   // Special units: a tribe's own special is allowed with no skill; another
   // tribe's special is never allowed.
   if (TRIBE_SPECIAL_UNIT[player.tribe] === type) {
