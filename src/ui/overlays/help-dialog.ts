@@ -18,6 +18,7 @@ import { makeTribeOption } from '../kit/tribe-option';
 import { hasKeyboard } from '../kit/touch';
 import { PopupDialog } from './popup-dialog';
 import { FontSize, HelpTab, OverlayKind, Tribe, type UnitType, GameFont } from '@enums';
+import { THEME } from '../../gfx/theme';
 
 const WIDTH = 480;
 /** Line height of the content text, as a multiple of the font size. */
@@ -48,11 +49,11 @@ const UNIT_STACK_WIDTH = 440;
 const BADGE_GAP = 8;
 const BADGE_PAD_X = 8;
 const BADGE_PAD_Y = 2;
-const BADGE_COLOR = 0xffd27a;
+const BADGE_COLOR = THEME.highlight;
 /** Pixels one Up / Down key press scrolls. */
 const SCROLL_STEP = 60;
-const TEXT_COLOR = 0xeeeeee;
-const MUTED_COLOR = 0xb8bccc;
+const TEXT_COLOR = THEME.text;
+const MUTED_COLOR = THEME.textMuted;
 /** Share of the screen height the dialog takes; fixed so switching tabs doesn't resize it. */
 const HEIGHT_SHARE = 0.9;
 
@@ -167,14 +168,14 @@ export class HelpDialog extends PopupDialog {
     this.popup?.scrollBy(null);
   }
 
-  private text(text: string, width: number, fill = TEXT_COLOR): Container {
+  private text(text: string, width: number, fill: number = TEXT_COLOR): Container {
     return makeRichLabel(text, { fontSize: FontSize.SMALL, fill, width, lineHeight: LINE_HEIGHT });
   }
 
   /** A bold title above wrapped lines, to the right of an optional left column of `indent` px; returns the height used. */
   private addBlock(y: number, indent: number, title: string, lines: string[], muted = false, badge?: string): number {
     const width = this.contentWidth - indent;
-    const head = makeLabel(title, { font: GameFont.SEMIBOLD, fontSize: FontSize.NORMAL, fill: 0xffffff });
+    const head = makeLabel(title, { font: GameFont.SEMIBOLD, fontSize: FontSize.NORMAL, fill: THEME.white });
     head.position.set(indent, y);
     this.body.addChild(head);
     if (badge) {
@@ -205,7 +206,7 @@ export class HelpDialog extends PopupDialog {
   /** Ends a row that spans down to `bottom`: a thin divider in the middle of the gap, unless it is the last row. Returns the next row's y. */
   private endRow(bottom: number, last: boolean): number {
     if (!last) {
-      const line = new Graphics().rect(0, bottom + ROW_GAP / 2, this.contentWidth, 1).fill({ color: 0xffffff, alpha: DIVIDER_ALPHA });
+      const line = new Graphics().rect(0, bottom + ROW_GAP / 2, this.contentWidth, 1).fill({ color: THEME.white, alpha: DIVIDER_ALPHA });
       this.body.addChild(line);
     }
     return bottom + ROW_GAP;
@@ -214,11 +215,11 @@ export class HelpDialog extends PopupDialog {
   private renderKeyboard(): void {
     let y = 0;
     for (const [i, { keys, labelKey }] of HELP_SHORTCUTS.entries()) {
-      const cap = makeLabel(keys, { fontSize: FontSize.VERY_SMALL, fill: 0xffffff });
+      const cap = makeLabel(keys, { fontSize: FontSize.VERY_SMALL, fill: THEME.white });
       const box = new Graphics()
         .roundRect(0, 0, cap.width + 12, cap.height + 6, 4)
-        .fill({ color: 0xffffff, alpha: 0.12 })
-        .stroke({ color: 0xffffff, alpha: 0.45, width: 1 });
+        .fill({ color: THEME.white, alpha: 0.12 })
+        .stroke({ color: THEME.white, alpha: 0.45, width: 1 });
       cap.position.set(6, 3);
       const key = new Container();
       key.addChild(box, cap);

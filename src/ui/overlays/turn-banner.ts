@@ -5,6 +5,7 @@ import { makeLabel } from '../../gfx/label';
 import { Popup, POPUP_BODY_SIZE } from '../kit/popup';
 import { easeOutBack, easeOutCubic } from '../../util/easing';
 import { PopupPosition } from '@enums';
+import { THEME } from '../../gfx/theme';
 
 const SHOW_MS = 1000;
 const IN_MS = 420;
@@ -54,7 +55,7 @@ export class TurnBanner {
       position: PopupPosition.TOP,
       topY: TOP_Y,
     });
-    const text = makeLabel(message, { fontSize: POPUP_BODY_SIZE, fill: 0xffffff });
+    const text = makeLabel(message, { fontSize: POPUP_BODY_SIZE, fill: THEME.white });
     popup.content.addChild(text);
     this.el.addChild(popup.el);
     this.popup = popup;

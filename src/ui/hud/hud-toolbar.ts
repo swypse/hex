@@ -14,6 +14,7 @@ import { IconButton } from '../kit/icon-button';
 import { tooltipsEnabled } from '../kit/tooltip-gate';
 import { TOOLBAR_HEIGHT, TURN_BAR_HEIGHT } from './layout';
 import { toolbarSpecs } from './toolbar-specs';
+import { THEME } from '../../gfx/theme';
 
 const ICON_ACTIONS: Record<string, string> = {
   upgrade: 'upgrade',
@@ -50,9 +51,9 @@ const ICON_ACTIONS: Record<string, string> = {
   lightning: 'lightning',
 };
 
-const LAST_TURN_COLOR = 0x9cff55;
+const LAST_TURN_COLOR = THEME.status.goodText;
 const SIDE_PADDING = 12;
-const FOCUS_RING_COLOR = 0xffd54a;
+const FOCUS_RING_COLOR = THEME.highlight;
 const FOCUS_RING_PAD = 4;
 /** Pointer travel (px) after which a press on the toolbar becomes a scroll drag, not a tap. */
 const DRAG_THRESHOLD = 6;
@@ -64,9 +65,9 @@ interface FocusEntry {
   activate: () => void;
 }
 const ACTION_BTN = {
-  color: { color: 0xffffff, alpha: 1 },
-  hoverColor: { color: 0xffffff, alpha: 1 },
-  pressedColor: { color: 0xffffff, alpha: 1 },
+  color: { color: THEME.white, alpha: 1 },
+  hoverColor: { color: THEME.white, alpha: 1 },
+  pressedColor: { color: THEME.white, alpha: 1 },
   borderWidth: 0,
   disabledAlpha: 0.6,
   transparentDisabled: true,
@@ -236,8 +237,8 @@ export class HudToolbar implements Widget {
     this.row.position.set(overflow ? SIDE_PADDING - this.scrollX : screenW / 2 - rowW / 2, barY);
     const clipX = overflow ? SIDE_PADDING : 0;
     const clipW = overflow ? maxW : screenW;
-    this.maskG?.clear().rect(clipX, barY - MASK_PAD_Y, clipW, 48 + MASK_PAD_Y * 2).fill(0xffffff);
-    this.pad?.clear().rect(clipX, barY - MASK_PAD_Y, clipW, 48 + MASK_PAD_Y * 2).fill({ color: 0x000000, alpha: 0.001 });
+    this.maskG?.clear().rect(clipX, barY - MASK_PAD_Y, clipW, 48 + MASK_PAD_Y * 2).fill(THEME.white);
+    this.pad?.clear().rect(clipX, barY - MASK_PAD_Y, clipW, 48 + MASK_PAD_Y * 2).fill({ color: THEME.black, alpha: 0.001 });
     if (this.viewport) this.viewport.hitArea = new Rectangle(clipX, barY - MASK_PAD_Y, clipW, 48 + MASK_PAD_Y * 2);
   };
 
@@ -360,7 +361,7 @@ export class HudToolbar implements Widget {
       if (!tutorialKey || key !== tutorialKey || this.actionPulse) return;
       const ring = new Graphics();
       ring.position.set(btn.position.x, 0);
-      ring.circle(24, 24, 26).stroke({ width: 4, color: 0xffd700, alpha: 0.9 });
+      ring.circle(24, 24, 26).stroke({ width: 4, color: THEME.highlight, alpha: 0.9 });
       this.row!.addChild(ring);
       this.actionPulse = ring;
       this.startActionPulse();
@@ -414,7 +415,7 @@ export class HudToolbar implements Widget {
     if (store.tutorial && skillPulseStep(store.tutorialStep) && !store.aiActive) {
       const ring = new Graphics();
       ring.position.set(skillsBtn.position.x, 0);
-      ring.circle(24, 24, 26).stroke({ width: 4, color: 0xffd700, alpha: 0.9 });
+      ring.circle(24, 24, 26).stroke({ width: 4, color: THEME.highlight, alpha: 0.9 });
       this.row.addChild(ring);
       this.skillsPulse = ring;
       this.startSkillsPulse();
@@ -445,7 +446,7 @@ export class HudToolbar implements Widget {
     if (store.tutorialHighlightEndTurn && !store.aiActive) {
       const ring = new Graphics();
       ring.position.set(endTurn.position.x, 0);
-      ring.circle(24, 24, 26).stroke({ width: 4, color: 0xffd700, alpha: 0.9 });
+      ring.circle(24, 24, 26).stroke({ width: 4, color: THEME.highlight, alpha: 0.9 });
       this.row.addChild(ring);
       this.endTurnPulse = ring;
       this.startEndTurnPulse();
@@ -465,7 +466,7 @@ export class HudToolbar implements Widget {
     if (noActions && !store.tutorialHighlightEndTurn && !this.endTurnPulse) {
       const ring = new Graphics();
       ring.position.set(endTurn.position.x, 0);
-      ring.circle(24, 24, 26).stroke({ width: 4, color: 0xffd700, alpha: 0.9 });
+      ring.circle(24, 24, 26).stroke({ width: 4, color: THEME.highlight, alpha: 0.9 });
       this.row.addChild(ring);
       this.endTurnPulse = ring;
       this.startEndTurnPulse();
@@ -488,7 +489,7 @@ export class HudToolbar implements Widget {
       }
       const phase = ((performance.now() - start) % 900) / 900;
       const r = 24 + 2 * Math.abs(Math.sin(phase * Math.PI * 2));
-      this.endTurnPulse.clear().circle(24, 24, r).stroke({ width: 4, color: 0xffd700, alpha: 0.9 });
+      this.endTurnPulse.clear().circle(24, 24, r).stroke({ width: 4, color: THEME.highlight, alpha: 0.9 });
     };
     ticker.add(fn);
     this.stopEndTurnPulse = () => ticker.remove(fn);
@@ -506,7 +507,7 @@ export class HudToolbar implements Widget {
       }
       const phase = ((performance.now() - start) % 900) / 900;
       const r = 24 + 2 * Math.abs(Math.sin(phase * Math.PI * 2));
-      this.actionPulse.clear().circle(24, 24, r).stroke({ width: 4, color: 0xffd700, alpha: 0.9 });
+      this.actionPulse.clear().circle(24, 24, r).stroke({ width: 4, color: THEME.highlight, alpha: 0.9 });
     };
     ticker.add(fn);
     this.stopActionPulse = () => ticker.remove(fn);
@@ -524,7 +525,7 @@ export class HudToolbar implements Widget {
       }
       const phase = ((performance.now() - start) % 900) / 900;
       const r = 24 + 2 * Math.abs(Math.sin(phase * Math.PI * 2));
-      this.skillsPulse.clear().circle(24, 24, r).stroke({ width: 4, color: 0xffd700, alpha: 0.9 });
+      this.skillsPulse.clear().circle(24, 24, r).stroke({ width: 4, color: THEME.highlight, alpha: 0.9 });
     };
     ticker.add(fn);
     this.stopSkillsPulse = () => ticker.remove(fn);

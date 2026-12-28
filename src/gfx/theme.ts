@@ -1,21 +1,49 @@
 
-import { FontSize } from '@enums';export const THEME = {
+import { FontSize } from '@enums';
+
+export const THEME = {
   bg: 0x1a1a2e,
   button: 0x4b516f,
-  buttonHover: 0x5297FF,
-  buttonPressed: 0x3977D8,
-  buttonSelected: 0x5297FF,
+  buttonHover: 0x5297ff,
+  buttonPressed: 0x3977d8,
+  buttonSelected: 0x5297ff,
+  /** Blue of selected rows, switches and primary buttons. */
+  accent: 0x5297ff,
+  accentHover: 0x74adff,
+  /** Orange of scores and opened skills. */
+  brand: 0xff8c00,
   panelBg: 0x000000,
   panelAlpha: 0.6,
   dialogBg: 0x222222,
+  /** Popup card. */
+  card: 0x23273f,
+  /** Sunken track of segmented controls. */
+  track: 0x14172a,
+  /** Backing of achievement and skill chips. */
+  chipBg: 0x373748,
+  /** Anything selected, focused or pulsing. */
   highlight: 0xffd700,
+  /** Places 1, 2 and 3. */
+  medals: [0xffd700, 0xc0c0c0, 0xcd7f32],
+  status: {
+    good: 0x49cc5d,
+    goodText: 0x7be08a,
+    warningText: 0xffb347,
+    /** Fills behind white text, dots. */
+    error: 0xd9534f,
+    errorText: 0xff6b6b,
+  },
   /** Flat status button fills: idle, hover and pressed. */
   success: { base: 0x3f9d5b, hover: 0x57b874, pressed: 0x2f7d46 },
   warning: { base: 0xd9822b, hover: 0xeb9a47, pressed: 0xb56a1e },
   radius: 4,
   fontFamily: 'Roboto, system-ui, sans-serif',
-  text: 0xeeeeee,
   white: 0xffffff,
+  black: 0x000000,
+  text: 0xeeeeee,
+  textMuted: 0xcccccc,
+  /** Hints, disabled and unfocused text. */
+  textDim: 0x888888,
   skillTree: {
     bg: 0x202032,
     openedLabelText: 0xffffff,
@@ -36,7 +64,9 @@ import { FontSize } from '@enums';export const THEME = {
   /** Map-layer UI palette (selection highlights, route strokes). */
   map: {
     /** Selected/attackable or capture-adjacent border highlight. */
-    selected: 0xEB1F00,
+    selected: 0xeb1f00,
+    /** Floating damage numbers and starving marks. */
+    damage: 0xff4d4d,
     /** Own road stroke. */
     road: 0xff8c00,
     /** Own auto water-route stroke. */

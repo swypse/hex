@@ -23,6 +23,7 @@ import { HudWatchExit } from '../hud/hud-watch-exit';
 import { HudPerf } from '../hud/hud-perf';
 import { HudScrim } from '../hud/hud-scrim';
 import { OverlayKind, ScrimSide, Season, WeatherType } from '@enums';
+import { THEME } from '../../gfx/theme';
 
 /** The score HUD: tapping the player's chip opens the stats popup. */
 function scoreHud(): HudScore {
@@ -206,7 +207,7 @@ export class GameScreen implements ScreenController {
     if (!this.mapMask || !this.host) return;
     // The map always covers the full screen height (including under the
     // toolbar), regardless of screen width.
-    this.mapMask.clear().rect(0, 0, this.host.app.screen.width, this.host.app.screen.height).fill(0xffffff);
+    this.mapMask.clear().rect(0, 0, this.host.app.screen.width, this.host.app.screen.height).fill(THEME.white);
   }
 
   destroy(): void {

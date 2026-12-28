@@ -3,12 +3,13 @@ import { FontSize } from '@enums';
 import { type UIHost } from '../host';
 import { BODY_LINE_HEIGHT, makeLabel } from '../../gfx/label';
 import { Popup } from '../kit/popup';
+import { THEME } from '../../gfx/theme';
 
 /** Wrapped grey hint text at the top of a popup body; returns its height. */
 export function addPopupHint(popup: Popup, text: string): number {
   const label = makeLabel(text, {
     fontSize: FontSize.SMALL,
-    fill: 0xcccccc,
+    fill: THEME.textMuted,
     lineHeight: BODY_LINE_HEIGHT,
     wordWrap: true,
     wordWrapWidth: popup.contentWidth,

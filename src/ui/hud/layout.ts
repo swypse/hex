@@ -1,3 +1,4 @@
+import { THEME } from '../../gfx/theme';
 export const TOOLBAR_HEIGHT = 64;
 export const TURN_BAR_HEIGHT = 18;
 /** Skills/achievements action buttons. */
@@ -23,8 +24,8 @@ const SCORE_BUFF_BUTTON_GAP = 6;
 /** Size of each temple-buff icon under the score chip. */
 const SCORE_BUFF_ICON = 16;
 /** Skills/achievements button translucent black fill. */
-export const SCORE_ACTION_BG = { color: 0x000000, alpha: 0.2 };
-export const SCORE_ACTION_BG_ACTIVE = { color: 0x000000, alpha: 0.4 };
+export const SCORE_ACTION_BG = { color: THEME.black, alpha: 0.2 };
+export const SCORE_ACTION_BG_ACTIVE = { color: THEME.black, alpha: 0.4 };
 
 /** Wide screens get a centered, capped-width bottom bar and a full-height map. */
 export function isWideScreen(width: number): boolean {

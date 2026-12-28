@@ -1,6 +1,7 @@
 import { Container, Graphics, Rectangle, type FederatedPointerEvent } from 'pixi.js';
 import { clamp } from '../../util/math';
 import { markDirty } from '../../gfx/render-gate';
+import { THEME } from '../../gfx/theme';
 
 export const SCROLLBAR_WIDTH = 6;
 const MIN_THUMB = 24;
@@ -32,8 +33,8 @@ export class Scrollbar extends Container {
     this.maxOffset = Math.max(0, contentHeight - viewHeight);
     this.thumbHeight = clamp((viewHeight * viewHeight) / Math.max(1, contentHeight), Math.min(MIN_THUMB, viewHeight), viewHeight);
     const radius = SCROLLBAR_WIDTH / 2;
-    this.track.clear().roundRect(0, 0, SCROLLBAR_WIDTH, viewHeight, radius).fill({ color: 0xffffff, alpha: TRACK_ALPHA });
-    this.thumb.clear().roundRect(0, 0, SCROLLBAR_WIDTH, this.thumbHeight, radius).fill({ color: 0xffffff, alpha: THUMB_ALPHA });
+    this.track.clear().roundRect(0, 0, SCROLLBAR_WIDTH, viewHeight, radius).fill({ color: THEME.white, alpha: TRACK_ALPHA });
+    this.thumb.clear().roundRect(0, 0, SCROLLBAR_WIDTH, this.thumbHeight, radius).fill({ color: THEME.white, alpha: THUMB_ALPHA });
     this.hitArea = new Rectangle(0, 0, SCROLLBAR_WIDTH, viewHeight);
     this.setOffset(this.offset);
   }

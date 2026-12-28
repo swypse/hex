@@ -94,7 +94,7 @@ export class OverlayManager {
     if (inGame && s.centerMessage !== null) active.add('center');
     if (inGame && s.tutorial) active.add('tutorial');
     if (inGame && s.gameOver && s.winnerIndex !== null) active.add('gameover');
-    if (inGame && s.paused === PauseReason.DISCONNECT) active.add('disconnect');
+    if (inGame && s.paused === PauseReason.DISCONNECT && !s.pausePromptHidden) active.add('disconnect');
     if (inGame) {
       switch (s.overlay?.kind) {
         case OverlayKind.DISBAND:

@@ -3,14 +3,15 @@ import { makeLabel } from '../../gfx/label';
 import { markDirty } from '../../gfx/render-gate';
 import { sfx } from '../../sound/sfx';
 import { FontSize } from '@enums';
+import { THEME } from '../../gfx/theme';
 
 const TRACK_W = 40;
 const TRACK_H = 22;
 const KNOB_R = 8;
 const KNOB_PAD = 3;
-const COLOR_ON = 0x5297ff;
-const COLOR_OFF = 0x4b516f;
-const KNOB_COLOR = 0xffffff;
+const COLOR_ON = THEME.accent;
+const COLOR_OFF = THEME.button;
+const KNOB_COLOR = THEME.white;
 const SLIDE_MS = 120;
 
 export interface Switch {
@@ -84,7 +85,7 @@ export function makeSwitch(
   el.on('pointertap', tap);
 
   if (options.label) {
-    const label: BitmapText = makeLabel(options.label, { fontSize: FontSize.SMALL, fill: 0xcccccc });
+    const label: BitmapText = makeLabel(options.label, { fontSize: FontSize.SMALL, fill: THEME.textMuted });
     label.position.set(TRACK_W + labelGap, Math.max(0, (TRACK_H - label.height) / 2));
     label.eventMode = 'static';
     label.cursor = 'pointer';

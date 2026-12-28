@@ -97,7 +97,7 @@ const ARROW_DIRECTIONS: Record<string, { dx: number; dy: number }> = {
 /** Screen margins the keyboard cursor is kept inside by panning (the bottom one leaves room for the buttons). */
 const CURSOR_MARGIN_X = 70;
 const CURSOR_MARGIN_Y = 130;
-const CURSOR_COLOR = 0xffd54a;
+const CURSOR_COLOR = THEME.highlight;
 /** Medallion zoom while hovered / under the keyboard cursor, and while pressed. */
 const HOVER_SCALE = 1.12;
 const PRESSED_SCALE = 1.2;
@@ -107,7 +107,7 @@ const SCALE_EASE_RATE = 18;
 const GROW_MS = 250;
 const POP_MS = 400;
 const POP_PEAK = 0.35;
-const GROW_LINE_COLOR = 0xff8c00;
+const GROW_LINE_COLOR = THEME.brand;
 /** Gap below a button row to the key-hint line. */
 const HINT_GAP = 14;
 
@@ -564,7 +564,7 @@ export class SkillTree {
       }
     }
 
-    const rootChip = makeIconChip(`${tribe.code}-icon.png`, MEDALLION_SIZE, { bgColor: 0xffffff, border: { width: 4, color: THEME.skillTree.openedSkillStroke, alignment: 0 } });
+    const rootChip = makeIconChip(`${tribe.code}-icon.png`, MEDALLION_SIZE, { bgColor: THEME.white, border: { width: 4, color: THEME.skillTree.openedSkillStroke, alignment: 0 } });
     rootChip.position.set(CX, CY);
     ring.addChild(rootChip);
 
@@ -574,8 +574,8 @@ export class SkillTree {
       const opened = hasSkill(human, id) && !growing;
       if (!opened && highlight.has(id)) {
         const halo = new Graphics();
-        halo.circle(pos.x, pos.y, 35).stroke({ width: 5, color: 0xffd700, alpha: 0.95 });
-        halo.circle(pos.x, pos.y, 40).stroke({ width: 2, color: 0xffd700, alpha: 0.5 });
+        halo.circle(pos.x, pos.y, 35).stroke({ width: 5, color: THEME.highlight, alpha: 0.95 });
+        halo.circle(pos.x, pos.y, 40).stroke({ width: 2, color: THEME.highlight, alpha: 0.5 });
         ring.addChild(halo);
       }
       // Skill nodes are intentionally not Pixi-interactive: panning, zooming
@@ -675,23 +675,23 @@ export class SkillTree {
     content.addChild(medallion);
     const textX = iconBox + ROW_GAP;
     const textW = popup.contentWidth - textX;
-    const desc = makeRichLabel(info.description, { fontSize: FontSize.SMALL, fill: 0xcccccc, width: textW });
+    const desc = makeRichLabel(info.description, { fontSize: FontSize.SMALL, fill: THEME.textMuted, width: textW });
     desc.position.set(textX, 0);
     content.addChild(desc);
     // Status / cost sit under the description, in the same text column.
     y = desc.height + 12;
     if (opened) {
-      const state = makeLabel(t('skill.opened'), { fontSize: FontSize.SMALL, fill: 0xeeeeee, wordWrap: true, wordWrapWidth: textW });
+      const state = makeLabel(t('skill.opened'), { fontSize: FontSize.SMALL, fill: THEME.text, wordWrap: true, wordWrapWidth: textW });
       state.position.set(textX, y);
       content.addChild(state);
       y += state.height;
     } else {
-      const label = makeLabel(t('skill.costLabel'), { fontSize: FontSize.SMALL, fill: 0xeeeeee });
+      const label = makeLabel(t('skill.costLabel'), { fontSize: FontSize.SMALL, fill: THEME.text });
       label.position.set(textX, y);
       const coin = makeIcon('gold-32', 18);
       coin.anchor.set(0, 0.5);
       coin.position.set(textX + label.width + 6, y + label.height / 2);
-      const price = makeLabel(String(skillCost(id, human.skills.length)), { fontSize: FontSize.SMALL, fill: 0xeeeeee });
+      const price = makeLabel(String(skillCost(id, human.skills.length)), { fontSize: FontSize.SMALL, fill: THEME.text });
       price.position.set(coin.x + 22, y);
       content.addChild(label, coin, price);
       y += label.height;

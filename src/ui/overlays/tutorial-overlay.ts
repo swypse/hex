@@ -8,6 +8,7 @@ import { Popup } from '../kit/popup';
 import { STEP_CONFIG, stepCounter } from '../../game/tutorial/tutorial-steps';
 import { gameController } from '../../controller/game-controller';
 import { FontSize, PopupPosition, Screen, TutorialStepId } from '@enums';
+import { THEME } from '../../gfx/theme';
 
 const WIDTH = 480;
 
@@ -77,7 +78,7 @@ export class TutorialOverlay {
     });
     const body = makeLabel(text, {
       fontSize: FontSize.SMALL,
-      fill: 0xcccccc,
+      fill: THEME.textMuted,
       wordWrap: true,
       wordWrapWidth: popup.contentWidth,
     });
@@ -103,7 +104,7 @@ export class TutorialOverlay {
     });
     const body = makeLabel(text, {
       fontSize: FontSize.SMALL,
-      fill: 0xeeeeee,
+      fill: THEME.text,
       wordWrap: true,
       wordWrapWidth: popup.contentWidth,
     });

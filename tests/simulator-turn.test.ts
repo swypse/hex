@@ -2,6 +2,7 @@ import { CommandType, GameEventType, GameMode, UnitType } from '@enums';
 import { describe, expect, it } from 'vitest';
 import { hexNeighbors } from '../src/game/map/hex';
 import { buildMultiplayerPlayers, buildPlayers } from '../src/game/players';
+import { seasonForTurn } from '../src/game/season';
 import { Simulator } from '../src/game/simulator';
 import { TileType } from '../src/game/map/tile-types';
 import { Tribe } from '../src/game/tribes';
@@ -80,6 +81,13 @@ describe('Simulator turn engine', () => {
     sim.applyCommand({ type: CommandType.END_TURN });
     return sim;
   }
+
+  it('turns30 keeps the season of turn 30 when the game ends', () => {
+    const sim = turns30At(30);
+    expect(sim.gameOver).toBe(true);
+    expect(sim.map.season).toBe(seasonForTurn(30));
+    expect(sim.drainEvents().some((e) => e.type === GameEventType.SEASON_CHANGED)).toBe(false);
+  });
 
   it('turns30 lets turn 30 be played', () => {
     const sim = turns30At(29);

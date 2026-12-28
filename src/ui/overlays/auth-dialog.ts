@@ -8,11 +8,12 @@ import { Button } from '../kit/button';
 import { Popup } from '../kit/popup';
 import { TextInputOverlay } from '../kit/text-input-overlay';
 import { AuthError, AuthStep, FontSize } from '@enums';
+import { THEME } from '../../gfx/theme';
 
 const WIDTH = 360;
 const FIELD_HEIGHT = 34;
-const ERROR_COLOR = 0xff8a80;
-const INFO_COLOR = 0x9be29b;
+const ERROR_COLOR = THEME.status.errorText;
+const INFO_COLOR = THEME.status.goodText;
 
 /** Login / register / e-mail confirmation as one popup that swaps its body. */
 export class AuthDialog {
@@ -81,7 +82,7 @@ export class AuthDialog {
     this.primary = primary;
 
     let y = 0;
-    const text = (value: string, fill = 0xeeeeee): BitmapText => {
+    const text = (value: string, fill: number = THEME.text): BitmapText => {
       const label = makeLabel(value, { fontSize: FontSize.SMALL, fill, lineHeight: BODY_LINE_HEIGHT, wordWrap: true, wordWrapWidth: popup.contentWidth });
       label.position.set(0, y);
       popup.content.addChild(label);
@@ -115,7 +116,7 @@ export class AuthDialog {
       if (step === AuthStep.REGISTER) field('auth.name', this.name, (v) => (this.name = v));
       field('auth.email', this.email, (v) => (this.email = v));
       field('auth.password', this.password, (v) => (this.password = v), 'password');
-      if (step === AuthStep.REGISTER) text(t('auth.passwordHint'), 0xaaaaaa);
+      if (step === AuthStep.REGISTER) text(t('auth.passwordHint'), THEME.textMuted);
       link(step === AuthStep.LOGIN ? 'auth.toRegister' : 'auth.toLogin', () => {
         this.step = step === AuthStep.LOGIN ? AuthStep.REGISTER : AuthStep.LOGIN;
         this.render();

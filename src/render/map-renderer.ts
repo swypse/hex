@@ -24,6 +24,7 @@ import { tileElevation } from './elevation';
 import { DamageBadgeLayer } from './damage-badge';
 import { FireEffects } from './fire';
 import { LoopingWeatherEffect, spawnStormEffect } from './storm-effect';
+import { StunEffect, type StunSpot } from './stun-effect';
 import { TornadoEffect, type TornadoPoint } from './tornado-effect';
 import { isForestType } from '../game/map/tile-types';
 import { roadStripOutline } from './road-path';
@@ -31,7 +32,7 @@ import { BONUS_BAKE_SCALE } from './bonus-marker';
 import { IMAGE_H, IMAGE_HEX_CENTER_Y, IMAGE_HEX_W, type TextureSet, type TileTexture } from './texture-factory';
 import { villageTextureFor, villageOwnerTribe } from './village-texture';
 import { acquireVillageBuildTexture, releaseVillageBuildTexture } from './village-build-texture';
-import { tileSignature, tileInView, granaryFarmCount, farmIsIdle, type Viewport } from './tile-signature';
+import { tileSignature, tileInView, granaryFarmCount, farmLook, type Viewport } from './tile-signature';
 import { t } from '../i18n';
 import { RUBBER_BOUNCE_MS, rubberPose } from '../gfx/rubber-bounce';
 import { Tooltip } from '../gfx/tooltip';
@@ -39,9 +40,9 @@ import { THEME } from '../gfx/theme';
 import { villageLabelTextColor } from './village-label-color';
 import { unitGlowColor } from './unit-glow-color';
 import { activeWeather, weatherOverlayAt } from '../game/weather/weather';
-import { HP_BAR_BOX_TOP, HP_BAR_ICON_GAP } from './hp-bar-layout';
+import { HP_BAR_BOX_TOP, HP_BAR_ICON_GAP, HP_LABEL_UP } from './hp-bar-layout';
 import { icons32FrameTexture, makeIcon32 } from '../gfx/icons32';
-import { BuildingKind, FontSize, HpBarSide, PortDirection, Season, SelectionKind, UnitFacing, UnitType, WeatherEffectKind, WeatherType, GameFont } from '@enums';
+import { BuildingKind, FarmLook, FontSize, HpBarSide, PortDirection, Season, SelectionKind, UnitFacing, UnitType, WeatherEffectKind, WeatherType, GameFont } from '@enums';
 import { tileMapByKey } from '../game/map/tile-index';
 
 /** Diameter of a pirate-deal dot (screen px; the row does not scale with zoom). */
@@ -63,7 +64,7 @@ const PIRATE_DEAL_GAP = 4;
 /** Screen-px gap between the pirate's hp bar anchor and the deal-dot row. */
 const PIRATE_DEAL_HPBAR_GAP = 4;
 /** Marker of the cell picked with the keyboard (placement targets, move/attack selection). */
-const PICK_MARKER_COLOR = 0xffd54a;
+const PICK_MARKER_COLOR = THEME.highlight;
 /** Alpha of the other placement cells while the keyboard cursor stands on one. */
 const UNPICKED_MARKER_ALPHA = 0.45;
 /** Village name label text size (px). */
@@ -120,6 +121,8 @@ const OVERLAY_Z_UNIT_MIRROR = -1;
 const OVERLAY_Z_ATTACK_MARKER = -0.5;
 /** World offset of the hp bar anchor above/relative to the tile's unit top. */
 const HP_BAR_ANCHOR_OFFSET = 40;
+/** Screen px from the hp text plate's bottom to the stun particles' orbit center. */
+const STUN_ABOVE_TEXT = 14;
 
 export interface OverlayItem {
   el: Container;
@@ -203,6 +206,7 @@ export class MapView {
   readonly fireEffects: FireEffects;
   /** Looping rain and foam over the water of active weather storms. */
   private stormWeather!: LoopingWeatherEffect;
+  private stunEffect!: StunEffect;
   /** Looping rising heat lines over the land of active droughts. */
   private droughtWeather!: LoopingWeatherEffect;
   private tornadoWeather!: TornadoEffect;
@@ -285,6 +289,7 @@ export class MapView {
     this.stormWeather = new LoopingWeatherEffect(app, this.container, hexSize, weatherClock, WeatherEffectKind.STORM);
     this.droughtWeather = new LoopingWeatherEffect(app, this.container, hexSize, weatherClock, WeatherEffectKind.DROUGHT);
     this.tornadoWeather = new TornadoEffect(app, this.container, hexSize, weatherClock);
+    this.stunEffect = new StunEffect(app, this.container, hexSize, weatherClock);
     this.overlay = new Container();
     this.overlay.sortableChildren = true;
     this.fireEffects = new FireEffects({
@@ -358,6 +363,7 @@ export class MapView {
       if (tv.villageSprite) releaseVillageBuildTexture(tv.villageSprite.texture);
     }
     this.stormWeather.destroy();
+    this.stunEffect.destroy();
     this.droughtWeather.destroy();
     this.tornadoWeather.destroy();
     this.container.destroy({ children: true });
@@ -444,6 +450,7 @@ export class MapView {
     const shipBobs: BobEntry[] = [];
     const bonusBlinks: BonusBlink[] = [];
     const stormCells: { x: number; y: number; key: string }[] = [];
+    const stunSpots: StunSpot[] = [];
     const droughtCells: { x: number; y: number; key: string }[] = [];
 
     for (const tile of map.tiles) {
@@ -473,13 +480,14 @@ export class MapView {
           const hp = this.hpOverrides.get(unit.id) ?? unit.hp;
           const canAct = unit.type === UnitType.PIRATE ? false : unitCanAct(map, tile, unit, players[unit.owner]!);
           const stunned = (unit.stunTurns ?? 0) >= 1;
+          if (stunned) stunSpots.push({ key: unit.id, x: p.x, y: y - center + HP_BAR_ANCHOR_OFFSET - (HP_LABEL_UP + STUN_ABOVE_TEXT) / viewport.scale, scale: viewport.scale });
           const raging = berserkerRage(unit) > 0;
           hpBarSpecs.push({
             key: unit.id,
             world: { x: p.x, y: y - center + HP_BAR_ANCHOR_OFFSET },
             hp,
             maxHp,
-            label: `${hp}/${maxHp}${unit.owner === localPlayerIndex && localTurn && canAct ? ' •' : ''}${stunned ? ' stunned' : ''}${raging ? ' rage' : ''}`,
+            label: `${hp}/${maxHp}${unit.owner === localPlayerIndex && localTurn && canAct ? ' •' : ''}${raging ? ' rage' : ''}`,
             dim: unit.owner === localPlayerIndex && (!localTurn || !canAct),
             bonus: attackBonus(unit, map),
             defenseBonus: nearOwnTower(map, tile, unit.owner) ? TOWER_AURA_DEFENSE : 0,
@@ -597,6 +605,7 @@ export class MapView {
       this.overlayItems.push({ el: ex.el, world: ex.world });
     }
     this.stormWeather.set(stormCells);
+    this.stunEffect.set(stunSpots);
     this.droughtWeather.set(droughtCells);
     this.tornadoWeather.set(this.tornadoPoints(map, localPlayerIndex));
     this.drawHighlights(map, selection, reachableKeys, attackableKeys, reachableColor, localPlayerIndex, tutorialMarkerKeys, localTurn, placementKeys, pickedKey);
@@ -1095,6 +1104,18 @@ export class MapView {
     for (const e of waterEdges) drawStrip(e.x, e.y, e.edge, THEME.map.waterRoad);
   }
 
+  private farmTileTexture(look: FarmLook): TileTexture {
+    switch (look) {
+      case FarmLook.IDLE:
+        // Pre-baked black and white.
+        return this.textures.farmIdleTexture;
+      case FarmLook.RICH:
+        return this.textures.farmAgronomyTexture;
+      default:
+        return this.textures.farmTexture;
+    }
+  }
+
   /** Sprite texture of a non-port building. */
   private buildingTexture(tile: MapTile, players: Player[]): TileTexture {
     const b = tile.building!;
@@ -1103,8 +1124,7 @@ export class MapView {
       case BuildingKind.SAWMILL:
         return tx.sawmillTexture;
       case BuildingKind.FARM:
-        // A farm that yields nothing uses the pre-baked black-and-white texture.
-        return this.farmsHeldIdle.has(axialKey(tile)) || (this.map && farmIsIdle(this.map, tile, players)) ? tx.farmIdleTexture : tx.farmTexture;
+        return this.farmTileTexture(this.farmsHeldIdle.has(axialKey(tile)) ? FarmLook.IDLE : farmLook(this.map!, tile, players));
       case BuildingKind.GRANARY:
         return tx.granaryTextures[granaryFarmCount(this.map!, tile)]!;
       case BuildingKind.TEMPLE:
@@ -1541,7 +1561,7 @@ export class MapView {
   /** Keeps the farms drawn gray right now gray until `releaseHeldFarms` (winter ends: they turn green with the ice wave). */
   holdIdleFarms(): void {
     for (const [key, tv] of this.tileViews) {
-      if (tv.signature.split('|').includes('idle')) this.farmsHeldIdle.add(key);
+      if (tv.signature.split('|').includes(FarmLook.IDLE)) this.farmsHeldIdle.add(key);
     }
   }
 
@@ -2529,7 +2549,7 @@ export class MapView {
       // Red "S" on black left of the village plate, like a starving unit's.
       const tag = this.pool.takeText('S', {
         fontSize: VILLAGE_LABEL_FONT_SIZE,
-        fill: 0xff4d4d,
+        fill: THEME.map.damage,
         fontFamily: GameFont.SEMIBOLD,
       });
       tag.anchor.set(1, 0.5);

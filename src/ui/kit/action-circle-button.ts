@@ -1,9 +1,11 @@
-import { Container, Graphics } from 'pixi.js';
+import { type Application, Container, Graphics } from 'pixi.js';
 import { makeActionButtonIcon } from '../../gfx/action-button-icons';
 import { makeLabel } from '../../gfx/label';
 import type { Resources } from '../../game/economy/resources';
 import { FontSize } from '@enums';
 import { makeIcon } from './icon';
+import { makeSmoothCircle } from './smooth-circle';
+import { THEME } from '../../gfx/theme';
 
 export const ACTION_CELL_W = 92;
 export const ACTION_CELL_H = 112;
@@ -11,8 +13,8 @@ const RADIUS = 30;
 const NAME_Y = 66;
 const COST_Y = 84;
 const COST_ICON_SIZE = 16;
-const STROKE_COLOR = 0x888888;
-const HIGHLIGHT_COLOR = 0xffd54a;
+const STROKE_COLOR = THEME.textDim;
+const HIGHLIGHT_COLOR = THEME.highlight;
 
 export interface CostPart {
   /** 32px-atlas icon key, e.g. `gold-32`. */
@@ -31,6 +33,7 @@ export function resourceCostParts(cost: Resources): CostPart[] {
 }
 
 interface ActionCircleOpts {
+  app?: Application;
   /** Action-button atlas key (e.g. `action-spawn-warrior`, `sawmill`). */
   icon: string;
   name: string;
@@ -56,13 +59,13 @@ export function makeActionCircleButton(opts: ActionCircleOpts): Container {
   item.cursor = 'pointer';
   const cx = ACTION_CELL_W / 2;
 
-  const circle = new Graphics();
-  circle.circle(cx, RADIUS, RADIUS).fill(0x333333).stroke({ width: 2, color: opts.highlighted ? HIGHLIGHT_COLOR : STROKE_COLOR });
+  const circle = makeSmoothCircle(opts.app, { radius: RADIUS, fill: 0x333333, stroke: opts.highlighted ? HIGHLIGHT_COLOR : STROKE_COLOR, strokeWidth: 2 });
+  circle.position.set(cx, RADIUS);
   item.addChild(circle);
 
   // Clip the icon to the circle so its texture never spills past the border.
   const clip = new Graphics();
-  clip.circle(cx, RADIUS, RADIUS).fill(0xffffff);
+  clip.circle(cx, RADIUS, RADIUS).fill(THEME.white);
   item.addChild(clip);
 
   const icon = makeActionButtonIcon(opts.icon, RADIUS * 2);
@@ -70,14 +73,14 @@ export function makeActionCircleButton(opts: ActionCircleOpts): Container {
   icon.mask = clip;
   item.addChild(icon);
 
-  const name = makeLabel(opts.name, { fontSize: FontSize.SMALL, fill: 0xffffff });
+  const name = makeLabel(opts.name, { fontSize: FontSize.SMALL, fill: THEME.white });
   name.position.set((ACTION_CELL_W - name.width) / 2, NAME_Y);
   item.addChild(name);
 
   const row = new Container();
   let x = 0;
   for (const p of opts.cost) {
-    const value = makeLabel(p.label, { fontSize: opts.costFontSize ?? FontSize.SMALL, fill: 0xffffff });
+    const value = makeLabel(p.label, { fontSize: opts.costFontSize ?? FontSize.SMALL, fill: THEME.white });
     const coin = makeIcon(p.icon, COST_ICON_SIZE);
     // Text is a little shorter than the icon: centre it on the icon's row.
     const textY = (COST_ICON_SIZE - value.height) / 2;

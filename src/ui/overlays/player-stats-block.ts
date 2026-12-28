@@ -10,12 +10,13 @@ import type { Player } from '../../game/players';
 import { makeIconChip } from '../kit/tribe-chip';
 import { makeLabel } from '../../gfx/label';
 import { FontSize, GameFont } from '@enums';
+import { THEME } from '../../gfx/theme';
 
 export function placeColor(place: number): number {
-  if (place === 1) return 0xffd700;
-  if (place === 2) return 0xc0c0c0;
-  if (place === 3) return 0xcd7f32;
-  return 0x888888;
+  if (place === 1) return THEME.medals[0];
+  if (place === 2) return THEME.medals[1];
+  if (place === 3) return THEME.medals[2];
+  return THEME.textDim;
 }
 
 const CHIP_SIZE = 32;
@@ -55,34 +56,34 @@ export function drawPlayerStatsBlock(content: Container, cw: number, y: number, 
 
   if (!first) {
     const sep = new Graphics();
-    sep.rect(0, y, cw, 1).fill({ color: 0xffffff, alpha: 0.12 });
+    sep.rect(0, y, cw, 1).fill({ color: THEME.white, alpha: 0.12 });
     content.addChild(sep);
     y += BLOCK_GAP;
   }
   const headerCentre = y + HEADER_LINE / 2;
 
   if (knownTribe) {
-    const chip = makeIconChip(`${pTribe!.code}-icon.png`, CHIP_SIZE, { bgColor: 0xffffff });
+    const chip = makeIconChip(`${pTribe!.code}-icon.png`, CHIP_SIZE, { bgColor: THEME.white });
     chip.position.set(CHIP_SIZE / 2, headerCentre);
     content.addChild(chip);
   } else {
     const unknown = new Container();
     const bg = new Graphics();
     bg.circle(0, 0, CHIP_SIZE / 2).fill(UNKNOWN_TRIBE_COLOR);
-    const q = makeLabel('?', { fontSize: FontSize.BIG, fill: 0xffffff });
+    const q = makeLabel('?', { fontSize: FontSize.BIG, fill: THEME.white });
     q.anchor.set(0.5, 0.5);
     unknown.addChild(bg, q);
     unknown.position.set(CHIP_SIZE / 2, headerCentre);
     content.addChild(unknown);
   }
 
-  const name = makeLabel(tribeName, { font: GameFont.SEMIBOLD, fontSize: FontSize.SMALL, fill: o.dimmed ? 0x777777 : o.gameOver ? tribeColor : 0xffffff });
+  const name = makeLabel(tribeName, { font: GameFont.SEMIBOLD, fontSize: FontSize.SMALL, fill: o.dimmed ? THEME.textDim : o.gameOver ? tribeColor : THEME.white });
   name.anchor.set(0, 0.5);
   name.position.set(CHIP_SIZE + 8, headerCentre);
   content.addChild(name);
 
   const score = totalScore(map, p);
-  const scoreLabel = makeLabel(t('stats.pts', { score }), { font: GameFont.SEMIBOLD, fontSize: FontSize.BIG, fill: 0xff8c00 });
+  const scoreLabel = makeLabel(t('stats.pts', { score }), { font: GameFont.SEMIBOLD, fontSize: FontSize.BIG, fill: THEME.brand });
   scoreLabel.anchor.set(1, 0.5);
   scoreLabel.position.set(cw, headerCentre);
   content.addChild(scoreLabel);
@@ -100,13 +101,13 @@ export function drawPlayerStatsBlock(content: Container, cw: number, y: number, 
   const rows = gameOverRows(map, p, o.fastBonus ?? 0).filter((row) => row.count !== 0 || row.score !== 0);
   for (const row of rows) {
     const centre = y + ROW_LINE / 2;
-    const title = makeLabel(row.label, { fontSize: FontSize.VERY_SMALL, fill: 0xffffff });
+    const title = makeLabel(row.label, { fontSize: FontSize.VERY_SMALL, fill: THEME.white });
     title.anchor.set(0, 0.5);
     title.position.set(0, centre);
     content.addChild(title);
     const valueText =
       row.count === 0 ? points(row.score) : row.score > 0 ? `${row.count} · ${points(row.score)}` : String(row.count);
-    const value = makeLabel(valueText, { fontSize: FontSize.VERY_SMALL, fill: 0xff8c00 });
+    const value = makeLabel(valueText, { fontSize: FontSize.VERY_SMALL, fill: THEME.brand });
     value.anchor.set(1, 0.5);
     value.position.set(cw, centre);
     content.addChild(value);
@@ -115,17 +116,17 @@ export function drawPlayerStatsBlock(content: Container, cw: number, y: number, 
 
   const achievementIds = unlockedAchievements(p);
   if (achievementIds.length > 0) {
-    const achTitle = makeLabel(t('stats.detailAchievements'), { font: GameFont.SEMIBOLD, fontSize: FontSize.VERY_SMALL, fill: 0xffffff });
+    const achTitle = makeLabel(t('stats.detailAchievements'), { font: GameFont.SEMIBOLD, fontSize: FontSize.VERY_SMALL, fill: THEME.white });
     achTitle.anchor.set(0, 0);
     achTitle.position.set(0, y);
     content.addChild(achTitle);
-    const achPts = makeLabel(points(achievementTotalScore(p)), { fontSize: FontSize.VERY_SMALL, fill: 0xff8c00 });
+    const achPts = makeLabel(points(achievementTotalScore(p)), { fontSize: FontSize.VERY_SMALL, fill: THEME.brand });
     achPts.anchor.set(1, 0);
     achPts.position.set(cw, y);
     content.addChild(achPts);
     y += ROW_LINE + ROW_GAP;
     for (const id of achievementIds) {
-      const line = makeLabel(t(achievementNameKey(id)), { fontSize: FontSize.VERY_SMALL, fill: 0xffffff });
+      const line = makeLabel(t(achievementNameKey(id)), { fontSize: FontSize.VERY_SMALL, fill: THEME.white });
       line.anchor.set(1, 0);
       line.position.set(cw, y);
       content.addChild(line);

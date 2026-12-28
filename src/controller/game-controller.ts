@@ -1182,7 +1182,10 @@ class GameController {
     if (!this.sim || !this.app) return;
     const store = useGameStore.getState();
     if (store.gameOver) return;
-    if (store.paused) return;
+    if (store.paused) {
+      store.setPausePromptHidden(false);
+      return;
+    }
     const canAct = !store.aiActive;
     const tile = tileAt(this.sim.map, q, r);
     if (!tile) return;

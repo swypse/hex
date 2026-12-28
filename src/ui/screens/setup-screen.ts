@@ -92,11 +92,11 @@ export class SetupScreen implements ScreenController {
 
     this.tribeTitle = makeStyledLabel(t('common.chooseTribe'), TextStyle.H1);
     this.tribeTitle.anchor.set(0.5, 0.5);
-    this.enemiesTitle = makeLabel(t('setup.enemies'), { font: GameFont.SEMIBOLD, fontSize: FontSize.NORMAL, fill: 0xffffff });
+    this.enemiesTitle = makeLabel(t('setup.enemies'), { font: GameFont.SEMIBOLD, fontSize: FontSize.NORMAL, fill: THEME.white });
     this.enemiesTitle.anchor.set(0.5, 0.5);
-    this.quickHint = makeLabel('', { fontSize: FontSize.SMALL, fill: 0x888888 });
+    this.quickHint = makeLabel('', { fontSize: FontSize.SMALL, fill: THEME.textDim });
     this.quickHint.anchor.set(0.5, 0.5);
-    this.modeTitle = makeLabel(t('common.mode'), { font: GameFont.SEMIBOLD, fontSize: FontSize.NORMAL, fill: 0xffffff });
+    this.modeTitle = makeLabel(t('common.mode'), { font: GameFont.SEMIBOLD, fontSize: FontSize.NORMAL, fill: THEME.white });
     this.modeTitle.anchor.set(0.5, 0.5);
 
     for (const tr of TRIBES) {
@@ -283,7 +283,7 @@ export class SetupScreen implements ScreenController {
     const wrapW = clamp(w - SIDE_MARGIN * 2, 120, 720);
     const opts = {
       fontSize: FontSize.NORMAL,
-      fill: 0xcccccc,
+      fill: THEME.textMuted,
       wordWrap: true,
       wordWrapWidth: wrapW,
       align: 'center' as const,
@@ -321,8 +321,8 @@ export class SetupScreen implements ScreenController {
     });
     this.backBtn!.selected = this.selector === BACK_ROW;
     this.startBtn!.selected = this.selector === START_ROW;
-    this.modeTitle!.style.fill = this.selector === MODE_ROW ? 0xffffff : 0x888888;
-    this.enemiesTitle!.style.fill = this.selector === ENEMIES_ROW ? 0xffffff : 0x888888;
+    this.modeTitle!.style.fill = this.selector === MODE_ROW ? THEME.white : THEME.textDim;
+    this.enemiesTitle!.style.fill = this.selector === ENEMIES_ROW ? THEME.white : THEME.textDim;
     // Capture mode: the 3-star turn budget grows with the player count (enemies + you).
     const capture = useGameStore.getState().mode === GameMode.CAPTURE;
     this.quickHint!.visible = capture;

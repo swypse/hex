@@ -29,7 +29,7 @@ export class ActionTooltip {
     const h = label.height + padY * 2;
 
     const body = new Graphics();
-    body.roundRect(0, 0, w, h, 6).fill({ color: 0x000000, alpha: 0.92 });
+    body.roundRect(0, 0, w, h, 6).fill({ color: THEME.black, alpha: 0.92 });
 
     const tri = new Graphics();
     tri
@@ -37,7 +37,7 @@ export class ActionTooltip {
       .lineTo(w / 2 + TRI_W / 2, h)
       .lineTo(w / 2, h + TRI_H)
       .closePath()
-      .fill(0x000000);
+      .fill(THEME.black);
 
     label.position.set(padX, padY);
     el.addChild(body, tri, label);

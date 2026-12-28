@@ -8,7 +8,7 @@ import { gameController } from '../src/controller/game-controller';
 import { type UIHost } from '../src/ui/host';
 import { makeTestMap, tileAt, makeUnit } from './helpers/test-map';
 import { buildPlayers } from '../src/game/players';
-import { Tribe } from '../src/game/tribes';
+import { Tribe, tribeById } from '../src/game/tribes';
 import { SeededRandom } from '../src/util/random';
 import { Simulator } from '../src/game/simulator';
 import { TileType } from '../src/game/map/tile-types';
@@ -153,7 +153,8 @@ describe('HudSelected village building constraints', () => {
     tileAt(map, 1, -1)!.building = { kind: BuildingKind.FARM, level: 1 };
     useGameStore.setState({ selection: { kind: SelectionKind.TILE, q: 1, r: 0 } });
     // One adjacent farm: capacity 15.
-    expect(texts()).toContain('Stored food: 7/15 (collects what adjacent farms do not use)');
+    expect(texts()).toContain('stored');
+    expect(texts()).toContain('7/15');
   });
 
   it('shows what a selected sawmill and mine hold and their capacity', () => {
@@ -163,38 +164,39 @@ describe('HudSelected village building constraints', () => {
     sawmill.ownedBy = 0;
     sawmill.building = { kind: BuildingKind.SAWMILL, level: 1, wood: 12 };
     useGameStore.setState({ selection: { kind: SelectionKind.TILE, q: 1, r: 0 } });
-    expect(texts().some((x) => x.startsWith('Stored wood: 12/20'))).toBe(true);
+    expect(texts()).toContain('12/20');
 
     const mine = tileAt(map, 1, -1)!;
     mine.ownedBy = 0;
     mine.building = { kind: BuildingKind.MINE, level: 1, stone: 5, ore: 9 };
     useGameStore.setState({ selection: { kind: SelectionKind.TILE, q: 1, r: -1 } });
-    expect(texts().some((x) => x.startsWith('Stored: 5/20 stone, 9/20 ore'))).toBe(true);
+    expect(texts()).toEqual(expect.arrayContaining(['5/20', '9/20']));
   });
 
-  it('shows a circle per slot and an upgrade hint when the village is full', () => {
+  it('shows a circle per slot and marks the slots as full', () => {
     mount(2, 2, 0);
     const all = texts().join('\n');
     // Two buildings of the same kind share one circle with a count badge 2; no free slots remain.
     expect(slotCircles((hud as unknown as { el: Container }).el!)).toHaveLength(1);
     expect(texts()).toContain('2');
-    expect(all).toContain('Full — upgrade to level 3 for more building slots');
+    expect(all).toContain(t('hud.selected.slotsFull'));
+    expect(all).toContain('Level 3:');
   });
 
   it('shows a circle per slot without a hint when the village has free slots', () => {
     mount(3, 1, 0);
     const all = texts().join('\n');
-    // One built circle plus a single collapsed circle for the free slots.
+    // One built circle plus a single circle that counts the free slots.
     expect(slotCircles((hud as unknown as { el: Container }).el!)).toHaveLength(2);
-    expect(texts()).toContain('+1');
-    expect(all).not.toContain('Full');
+    expect(texts()).toContain('+2');
+    expect(all).not.toContain(t('hud.selected.slotsFull'));
   });
 
-  it('shows 1 circle at level 1 when full and hints at upgrading', () => {
+  it('shows 1 circle at level 1 when full, with the price of the next level', () => {
     mount(1, 1, 0);
     const all = texts().join('\n');
     expect(slotCircles((hud as unknown as { el: Container }).el!)).toHaveLength(1);
-    expect(all).toContain('upgrade to level 2');
+    expect(all).toContain('Level 2:');
   });
 
   it('omits building info for a free village', () => {
@@ -224,15 +226,53 @@ describe('HudSelected village building constraints', () => {
     mount(1, 1, 0, { unitOnVillage: true, wall: true });
     const all = texts().join('\n');
     const labels = texts();
-    // The unit hp no longer appears in the selected-cell panel.
-    expect(labels.some((x) => x.startsWith('50/50'))).toBe(false);
+    expect(labels).toContain('50/50');
     expect(labels).toContain('20');
-    // Unit defense 10 plus the village (8) and its wall (3), named on the same line.
-    expect(labels).toContain('10 + 11 (village, village wall)');
-    // Upkeep is on a line of its own.
-    expect(labels).toContain(t('hud.selected.unitUpkeep'));
-    expect(labels).toContain('1');
+    // Unit defense 10 plus the village (8) and its wall (3), with their names.
+    expect(labels).toEqual(expect.arrayContaining(['10', '+11', 'village, village wall']));
+    // Money upkeep.
+    expect(labels).toContain('-1');
     expect(all).not.toContain('DEF');
+  });
+
+  it('names the tribe of a foreign unit but not of an own one', () => {
+    mount(1, 0, null);
+    const map = gameController.getMap()!;
+    const players = buildPlayers(Tribe.Villagers, 2, new SeededRandom(1));
+    const tile = tileAt(map, 1, 0)!;
+    const select = (): void => useGameStore.setState({ players, selection: { kind: SelectionKind.TILE, q: 1, r: 0 } });
+    tile.unit = makeUnit('own', 0, UnitType.WARRIOR, 1, 0);
+    select();
+    expect(texts()).not.toContain(tribeById(players[0]!.tribe)!.name);
+    tile.unit = makeUnit('foe', 1, UnitType.WARRIOR, 1, 0);
+    select();
+    expect(texts()).toContain(tribeById(players[1]!.tribe)!.name);
+  });
+
+  it('names the terrain of an empty hex', () => {
+    mount(1, 0, 0);
+    const tile = tileAt(gameController.getMap()!, 1, 0)!;
+    tile.terrain = TileType.DesertLand;
+    useGameStore.setState({ selection: { kind: SelectionKind.TILE, q: 1, r: 0 } });
+    expect(texts()).toContain('Desert');
+  });
+
+  it('spreads into a second column instead of growing taller than a low screen', () => {
+    const panelSize = (height: number): { w: number; h: number } => {
+      hud?.destroy();
+      mount(2, 2, 0, { unitOnVillage: true });
+      hud.destroy();
+      hud = new HudSelected();
+      const host = makeHost();
+      Object.assign(host.app.screen, { width: 844, height });
+      hud.mount(host, new Container());
+      const b = (hud as unknown as { el: Container }).el!.children[0]!.getLocalBounds();
+      return { w: b.maxX - b.minX, h: b.maxY - b.minY };
+    };
+    const tall = panelSize(844);
+    const low = panelSize(280);
+    expect(low.h).toBeLessThan(tall.h);
+    expect(low.w).toBeGreaterThan(tall.w);
   });
 
   it('does not append a bullet to the unit name', () => {
@@ -246,10 +286,10 @@ describe('HudSelected village building constraints', () => {
     const widths = findSprites((hud as unknown as { el: Container }).el!)
       .map((s) => s.width)
       .filter((w) => w === 16);
-    // 3 unit stats (attack/defense/kills) and its money upkeep + the money and food icons
+    // The unit's hp, 3 stats (attack/defense/kills) and money upkeep, the money and food icons
     // on the income line, the units icon on the village line, the wood/stone/money icons of the upgrade cost, plus the three 16px help
-    // buttons (unit / settlement / building limit) (the close icon is 10px, outside the panel).
-    expect(widths).toEqual(Array(13).fill(16));
+    // buttons (unit / settlement / building limit) (the close icon is smaller, outside the panel).
+    expect(widths).toEqual(Array(14).fill(16));
   });
 
   it('opens the help at the selected unit from its help button', () => {
@@ -392,7 +432,7 @@ describe('HudSelected building produce and bridge info lines', () => {
       return t;
     });
     const all = texts().join('\n');
-    expect(texts().filter((x) => x === '1')).toHaveLength(2); // plain N, no plus sign
+    expect(texts().filter((x) => x === '+1')).toHaveLength(2);
     expect(all).not.toMatch(/wood/);
   });
 
@@ -432,7 +472,7 @@ describe('HudSelected building produce and bridge info lines', () => {
       return t;
     });
     const all = texts().join('\n');
-    expect(texts().filter((x) => x === '1')).toHaveLength(1);
+    expect(texts().filter((x) => x === '+1')).toHaveLength(1);
     expect(all).not.toMatch(/stone \d/);
     expect(all).not.toMatch(/ore \d/);
   });
@@ -504,7 +544,7 @@ describe('HudSelected connected village income bonus', () => {
   it('shows the income line as result (raw - upkeep) when connected', () => {
     boot(true);
     const all = texts().join('\n');
-    expect(all).toContain('8 (8 - 0)');
+    expect(texts()).toEqual(expect.arrayContaining(['+8', '(8 - 0)']));
     const width16 = findSprites((hud as unknown as { el: Container }).el!)
       .map((s) => s.width)
       .filter((w) => w === 16);
@@ -513,8 +553,7 @@ describe('HudSelected connected village income bonus', () => {
 
   it('shows base income with no connection bonus when not connected', () => {
     boot(false);
-    const all = texts().join('\n');
-    expect(all).toContain('7 (7 - 0)');
+    expect(texts()).toEqual(expect.arrayContaining(['+7', '(7 - 0)']));
   });
 });
 
@@ -641,8 +680,7 @@ describe('HudSelected berserker rage attack info', () => {
     boot(10); // 10 <= 50% of 50 → raging
     const all = texts().join('\n');
     expect(all).toMatch(/\+15/);
-    // No hp readout in the panel anymore.
-    expect(all).not.toMatch(/\/50/);
+    expect(all).toContain('10/50');
   });
 
   it('shows a plain attack value when not raging', () => {
@@ -964,7 +1002,7 @@ describe('HudSelected close button and collapsed state', () => {
     const el = (hud as unknown as { el: Container }).el!;
     const walk = (c: Container): Container | undefined => {
       for (const ch of c.children) {
-        if (ch instanceof Container && ch.hitArea instanceof Circle && ch.children.length === 1 && ch.children[0] instanceof Sprite) {
+        if (ch instanceof Container && ch.hitArea instanceof Circle && ch.children.length === 1 && ch.children[0] instanceof Sprite && ch.children[0].width === 32) {
           return ch as Container;
         }
         if (ch instanceof Container) {
@@ -1078,8 +1116,8 @@ function slotCircles(root: Container): Graphics[] {
       if (ch instanceof Graphics) {
         const b = ch.getLocalBounds();
         const w = b.maxX - b.minX;
-        // Slot circles are the only roughly square shapes above 30px (count badges are smaller).
-        if (w > 30 && w < 46 && Math.abs(w - (b.maxY - b.minY)) < 3) out.push(ch);
+        // Slot circles are the only roughly square shapes of about 30px (count badges are smaller).
+        if (w > 26 && w < 46 && Math.abs(w - (b.maxY - b.minY)) < 3) out.push(ch);
       } else if (ch instanceof Container) walk(ch);
     }
   };
@@ -1168,10 +1206,10 @@ describe('HudSelected building destroy and tile extras', () => {
 
   it('offers destroy for an own building but not a foreign one', () => {
     mount(1, 0, { ownedBy: 0 });
-    expect(texts()).toContain('Destroy building (5m)');
+    expect(texts()).toContain(t('action.demolish'));
     hud.destroy();
     mount(1, 0, { ownedBy: 1 });
-    expect(texts()).not.toContain('Destroy building (5m)');
+    expect(texts()).not.toContain(t('action.demolish'));
   });
 
   it('shows a bottle line when a bottle floats on the selected tile', () => {
@@ -1181,7 +1219,7 @@ describe('HudSelected building destroy and tile extras', () => {
 
   it('shows the next-level upgrade cost for an own village', () => {
     mount(0, 0, { ownedBy: 0, village: true });
-    expect(texts().some((s) => s.startsWith('Upgrade to level 2:'))).toBe(true);
+    expect(texts().some((s) => s.startsWith('Level 2:'))).toBe(true);
   });
 });
 

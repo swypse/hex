@@ -2,9 +2,13 @@ import { describe, it, expect } from 'vitest';
 import { generateMap } from '../src/game/map/map-gen';
 import { axialKey, hexNeighbors } from '../src/game/map/hex';
 import { TileType } from '../src/game/map/tile-types';
-import { tileSignature, tileInView } from '../src/render/tile-signature';
+import { farmLook, tileSignature, tileInView } from '../src/render/tile-signature';
 import { type Viewport } from '../src/render/tile-signature';
-import { BridgeDir, BuildingKind, Season, UnitType } from '@enums';
+import { BridgeDir, BuildingKind, FarmLook, Season, SkillId, UnitType } from '@enums';
+import { buildPlayers } from '../src/game/players';
+import { Tribe } from '../src/game/tribes';
+import { SeededRandom } from '../src/util/random';
+import { makeTestMap, tileAt } from './helpers/test-map';
 
 describe('tileSignature farms', () => {
   it('only an idle farm (no food income) differs from a producing one', () => {
@@ -20,6 +24,48 @@ describe('tileSignature farms', () => {
     map.season = Season.SUMMER;
     t.fire = { age: 0 };
     expect(tileSignature(t, map, 0, new Set())).toBe(winter);
+  });
+});
+
+describe('farmLook', () => {
+  function agronomyFarm() {
+    const map = makeTestMap(3);
+    const players = buildPlayers(Tribe.Villagers, 1, new SeededRandom(1));
+    const farm = tileAt(map, 1, 0)!;
+    const university = tileAt(map, 0, 1)!;
+    for (const t of [farm, university]) {
+      t.terrain = TileType.GrasslandLand;
+      t.ownedBy = 0;
+      t.claimedByVillage = { q: 0, r: 0 };
+    }
+    farm.building = { kind: BuildingKind.FARM, level: 1 };
+    university.building = { kind: BuildingKind.UNIVERSITY, level: 1 };
+    players[0]!.skills.push(SkillId.AGRONOMY);
+    map.season = Season.SUMMER;
+    return { map, players, farm, university };
+  }
+
+  it('is rich only while Agronomy adds food: needs the skill and a university in the village', () => {
+    const { map, players, farm, university } = agronomyFarm();
+    const rich = tileSignature(farm, map, 0, new Set(), undefined, undefined, undefined, players);
+    expect(farmLook(map, farm, players)).toBe(FarmLook.RICH);
+    university.building = null;
+    expect(farmLook(map, farm, players)).toBe(FarmLook.NORMAL);
+    expect(tileSignature(farm, map, 0, new Set(), undefined, undefined, undefined, players)).not.toBe(rich);
+    university.building = { kind: BuildingKind.UNIVERSITY, level: 1 };
+    players[0]!.skills = players[0]!.skills.filter((s) => s !== SkillId.AGRONOMY);
+    expect(farmLook(map, farm, players)).toBe(FarmLook.NORMAL);
+  });
+
+  it('is rich in winter with Agronomy, idle without it or on fire', () => {
+    const { map, players, farm, university } = agronomyFarm();
+    map.season = Season.WINTER;
+    expect(farmLook(map, farm, players)).toBe(FarmLook.RICH);
+    farm.fire = { age: 0 };
+    expect(farmLook(map, farm, players)).toBe(FarmLook.IDLE);
+    farm.fire = undefined;
+    university.building = null;
+    expect(farmLook(map, farm, players)).toBe(FarmLook.IDLE);
   });
 });
 

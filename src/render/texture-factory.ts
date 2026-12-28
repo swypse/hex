@@ -124,6 +124,8 @@ export interface TextureSet {
   universityTexture?: TileTexture;
   towerTexture?: TileTexture;
   farmTexture: TileTexture;
+  /** Farm with more and longer rows, shown while Agronomy makes it yield more than usual. */
+  farmAgronomyTexture: TileTexture;
   /** Black-and-white farm, shown while the farm yields nothing (winter). Baked so no per-frame filter pass is needed. */
   farmIdleTexture: TileTexture;
   /** Weather overlay art (storm / drought), raw terrain-atlas frames drawn over a tile. Shared, not owned by the set. */
@@ -635,6 +637,8 @@ export async function createTextures(
     makeUnitImageTexture(bakeApp, buildingTileTexture('tower'), hexSize) ?? blankTile(0.5);
   const farmTexture =
     makeUnitImageTexture(bakeApp, buildingTileTexture('farm'), hexSize) ?? blankTile(0.5);
+  const farmAgronomyTexture =
+    makeUnitImageTexture(bakeApp, buildingTileTexture('farm-agronomy'), hexSize) ?? farmTexture;
   const farmIdleTexture = makeDesaturatedTexture(bakeApp, farmTexture);
   const granaryTextures: TileTexture[] = [];
   for (let n = 0; n <= GRANARY_MAX_FARMS; n++) {
@@ -716,6 +720,7 @@ export async function createTextures(
     universityTexture,
     towerTexture,
     farmTexture,
+    farmAgronomyTexture,
     farmIdleTexture,
     weatherOverlays: weatherOverlayTextures(),
     fireTrailTexture: terrainFrameTexture('fire-trail') ?? undefined,

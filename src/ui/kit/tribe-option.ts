@@ -8,6 +8,7 @@ import { t } from '../../i18n';
 import { markDirty } from '../../gfx/render-gate';
 import { RUBBER_BOUNCE_MS, rubberPose } from '../../gfx/rubber-bounce';
 import { MAX_STARS } from '../../results/result-validation';
+import { THEME } from '../../gfx/theme';
 
 export interface TribeOption {
   el: Container;
@@ -137,7 +138,7 @@ function circleMaskSprite(): Sprite | Graphics {
     circleMask ??= bakeCircleMask();
   } catch {
     // No canvas 2D (headless): fall back to a hard-edged stencil mask.
-    return new Graphics().circle(0, 0, RADIUS).fill(0xffffff);
+    return new Graphics().circle(0, 0, RADIUS).fill(THEME.white);
   }
   const sprite = new Sprite(circleMask);
   sprite.anchor.set(0.5);
@@ -171,7 +172,7 @@ export function makeTribeOption(
   iconFile: string,
   onClick: () => void,
   selected = false,
-  color = 0x5099ff,
+  color: number = THEME.accent,
   stars: number | null = null,
   extras: TribeOptionExtras = {},
 ): TribeOption {
@@ -187,7 +188,7 @@ export function makeTribeOption(
   icon.mask = clip;
   const lines = nameLines(name);
   const labels = lines.map((text, i) => {
-    const label = makeLabel(text, { fontSize: nameSize, fill: 0xffffff });
+    const label = makeLabel(text, { fontSize: nameSize, fill: THEME.white });
     label.anchor.set(0.5, 0);
     label.position.set(0, NAME_TOP + i * (nameLine + LINE_GAP));
     el.addChild(label);
@@ -202,7 +203,7 @@ export function makeTribeOption(
   // Outer stroke (alignment 0 = outside the path): applying or removing the
   // selection stroke never shifts the circle or covers its icon.
   const setSelected = (s: boolean): void => {
-    circle.clear().circle(0, 0, RADIUS).fill(0xffffff);
+    circle.clear().circle(0, 0, RADIUS).fill(THEME.white);
     if (s) circle.stroke({ width: 4, color, alignment: 0 });
     if (extras.plainSelection) for (const label of labels) label.alpha = s ? 1 : DIM_NAME_ALPHA;
   };
@@ -257,7 +258,7 @@ export function makeTribeOption(
   const starsHeight = extras.hideStars ? 0 : extras.starSize ? starSize + 4 : TRIBE_STARS_HEIGHT;
   let gamesLabel: BitmapText | null = null;
   if (extras.showGames) {
-    gamesLabel = makeLabel('', { fontSize: FontSize.VERY_SMALL, fill: 0xcccccc });
+    gamesLabel = makeLabel('', { fontSize: FontSize.VERY_SMALL, fill: THEME.textMuted });
     gamesLabel.anchor.set(0.5, 0);
     gamesLabel.position.set(0, NAME_TOP + namesHeight + 2 + starsHeight + GAMES_GAP);
     gamesLabel.eventMode = 'none';

@@ -1380,7 +1380,8 @@ export class Simulator {
         this.environment.applyWeatherEffects();
         this.applyIncome();
         this.turn += 1;
-        this.environment.applySeasonChange();
+        // Past the last turn the game ends on turn 30: its season stays.
+        if (this.mode !== GameMode.TURNS30 || this.turn <= TURNS30_LIMIT) this.environment.applySeasonChange();
         this.environment.advanceWeatherEvents();
         this.bonuses.runBottleTurn();
         this.growTemples();

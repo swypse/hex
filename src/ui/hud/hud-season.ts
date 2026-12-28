@@ -7,6 +7,7 @@ import { BODY_LINE_HEIGHT, makeLabel } from '../../gfx/label';
 import { Popup, POPUP_BODY_SIZE } from '../kit/popup';
 import { SCORE_PAD, SCORE_TEXT_Y } from './layout';
 import { FontSize, GameFont } from '@enums';
+import { THEME } from '../../gfx/theme';
 
 const SEASON_FONT_SIZE = FontSize.NORMAL;
 
@@ -21,7 +22,7 @@ export class HudSeason implements Widget {
 
   mount(host: UIHost, root: Container): void {
     this.host = host;
-    const text = makeLabel('', { font: GameFont.SEMIBOLD, fontSize: SEASON_FONT_SIZE, fill: 0xffffff });
+    const text = makeLabel('', { font: GameFont.SEMIBOLD, fontSize: SEASON_FONT_SIZE, fill: THEME.white });
     text.anchor.set(0, 0.5);
     text.position.set(SCORE_PAD, SCORE_TEXT_Y);
     text.eventMode = 'static';
@@ -61,7 +62,7 @@ export class HudSeason implements Widget {
         t('season.popup.winter'),
         t('season.popup.spring'),
       ].join('\n\n'),
-      { fontSize: POPUP_BODY_SIZE, fill: 0xeeeeee, lineHeight: BODY_LINE_HEIGHT, wordWrap: true, wordWrapWidth: popup.contentWidth },
+      { fontSize: POPUP_BODY_SIZE, fill: THEME.text, lineHeight: BODY_LINE_HEIGHT, wordWrap: true, wordWrapWidth: popup.contentWidth },
     );
     body.position.set(0, 0);
     popup.content.addChild(body);

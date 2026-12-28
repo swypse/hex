@@ -9,6 +9,7 @@ import { ACHIEVEMENT_ATLAS_KEYS } from '../../gfx/achievement-icons';
 import { makeAchievementChip } from '../kit/tribe-chip';
 import { Popup, POPUP_BODY_SIZE } from '../kit/popup';
 import { OverlayKind } from '@enums';
+import { THEME } from '../../gfx/theme';
 
 const FONT_SIZE = POPUP_BODY_SIZE;
 const ICON_CHIP_SIZE = 48;
@@ -84,8 +85,8 @@ export class CenterMessage {
       } else {
         const width = Math.max(120, popup.contentWidth);
         const text = hasResourceTokens(message)
-          ? makeRichLabel(message, { fontSize: FONT_SIZE, fill: 0xffffff, width })
-          : makeLabel(message, { fontSize: FONT_SIZE, fill: 0xffffff, wordWrap: true, wordWrapWidth: width });
+          ? makeRichLabel(message, { fontSize: FONT_SIZE, fill: THEME.white, width })
+          : makeLabel(message, { fontSize: FONT_SIZE, fill: THEME.white, wordWrap: true, wordWrapWidth: width });
         text.position.set(0, 0);
         popup.content.addChild(text);
       }
@@ -103,7 +104,7 @@ export class CenterMessage {
   /** A fixed-width notification card: an icon centred above the text. */
   private makeIconPopup(message: string): Popup {
     const host = this.host!;
-    const probe = makeLabel(message, { fontSize: FONT_SIZE, fill: 0xffffff });
+    const probe = makeLabel(message, { fontSize: FONT_SIZE, fill: THEME.white });
     const chipSize = this.chipSize();
     const screenW = host.app.screen.width;
     const desired = Math.max(probe.width, chipSize) + 8 + 40;
@@ -129,7 +130,7 @@ export class CenterMessage {
     const chipSize = style?.size ?? ICON_CHIP_SIZE;
     const label = makeLabel(message, {
       fontSize: FONT_SIZE,
-      fill: 0xffffff,
+      fill: THEME.white,
       wordWrap: true,
       wordWrapWidth: contentW,
     });

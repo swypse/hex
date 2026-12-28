@@ -5,8 +5,9 @@ import { HP_BAR_BOX_TOP, HP_BAR_HEIGHT, HP_BAR_INNER_W, HP_BAR_OUTER_H, HP_BAR_O
 import { makeIcon32 } from '../gfx/icons32';
 import { FontSize, HpBarSide, GameFont } from '@enums';
 import { clamp, clamp01 } from '../util/math';
+import { THEME } from '../gfx/theme';
 
-const HP_BAR_GREEN = 0x49cc5d;
+const HP_BAR_GREEN = THEME.status.good;
 /** Fill colour of the inner hp box by owner: enemies red, everyone else green. */
 const HP_BAR_FILL: Record<HpBarSide, number> = {
   [HpBarSide.OWN]: HP_BAR_GREEN,
@@ -272,7 +273,7 @@ export class HpBarLayer {
       bar.bonusIcon = icon;
     }
     if (!bar.bonusText) {
-      const text = this.deps.pool.takeText(`+${spec.bonus}`, { fontSize: FontSize.VERY_SMALL, fill: 0xffcc00, fontFamily: GameFont.OUTLINED });
+      const text = this.deps.pool.takeText(`+${spec.bonus}`, { fontSize: FontSize.VERY_SMALL, fill: THEME.highlight, fontFamily: GameFont.OUTLINED });
       text.anchor.set(0, 1);
       text.zIndex = 1;
       bar.el.addChild(text);
@@ -355,7 +356,7 @@ export class HpBarLayer {
       return;
     }
     if (!bar.starveTag) {
-      const text = this.deps.pool.takeText('S', { fontSize: FontSize.VERY_SMALL, fill: 0xff4d4d, fontFamily: GameFont.OUTLINED });
+      const text = this.deps.pool.takeText('S', { fontSize: FontSize.VERY_SMALL, fill: THEME.map.damage, fontFamily: GameFont.OUTLINED });
       text.anchor.set(1, 1);
       text.zIndex = 1;
       bar.el.addChild(text);

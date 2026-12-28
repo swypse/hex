@@ -81,7 +81,7 @@ describe('terrain atlas loader', () => {
     const winter = TERRAIN_BIOME_ATLASES['grassland']!.frames['grassland-land-winter']!;
     expect(frameX(atlas.terrainTileTexture('grassland-land', 'winter'))).toMatchObject({ x: winter.x, y: winter.y });
     const spring = TERRAIN_BIOME_ATLASES['desert']!.frames['desert-land-spring']!;
-    expect(frameX(atlas.terrainTileTexture('desert-land', 'winter'))).toMatchObject({ x: spring.x, y: spring.y });
+    expect(frameX(atlas.terrainTileTexture('desert-land', 'no-such-season'))).toMatchObject({ x: spring.x, y: spring.y });
   });
 
   it('serves biome tiles from their own atlas and falls back for non-biome tiles', async () => {

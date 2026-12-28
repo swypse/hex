@@ -13,9 +13,9 @@ const ICON_GAP = 6;
 /** Flat popup / segment styles. */
 const FLAT_RADIUS = 6;
 const SEGMENT_INSET = 2;
-const ACCENT = 0x5297ff;
-const ACCENT_HOVER = 0x74adff;
-const IDLE_SEGMENT_TINT = 0xb0b8d8;
+const ACCENT = THEME.accent;
+const ACCENT_HOVER = THEME.accentHover;
+const IDLE_SEGMENT_TINT = THEME.textMuted;
 
 /** Corner radii in order top-left, top-right, bottom-right, bottom-left. */
 export type ButtonCorners = readonly [number, number, number, number];
@@ -96,14 +96,14 @@ export class Button extends Container {
     const paddingY = opts.paddingY ?? TEXT_BUTTON.paddingY;
     this.text = makeLabel(opts.label.toUpperCase(), {
       fontSize: opts.fontSize ?? TEXT_BUTTON.fontSize,
-      ...(this.style === ButtonStyle.TEXT && { fill: 0xffffff }),
+      ...(this.style === ButtonStyle.TEXT && { fill: THEME.white }),
     });
     if (opts.icon) {
       this.icon = makeIcon32(opts.icon, this.text.height);
       this.icon.anchor.set(0, 0.5);
     }
     if (opts.suffix) {
-      this.suffixText = makeLabel(opts.suffix.text, { fontSize: opts.fontSize ?? TEXT_BUTTON.fontSize, ...(this.style === ButtonStyle.TEXT && { fill: 0xffffff }) });
+      this.suffixText = makeLabel(opts.suffix.text, { fontSize: opts.fontSize ?? TEXT_BUTTON.fontSize, ...(this.style === ButtonStyle.TEXT && { fill: THEME.white }) });
       this.suffixIcon = makeIcon32(opts.suffix.icon, this.text.height);
       this.suffixIcon.anchor.set(0, 0.5);
     }
@@ -137,7 +137,7 @@ export class Button extends Container {
       case ButtonStyle.TEXT:
         this.hitArea = new Rectangle(0, 0, this.w, this.h);
         // Keyboard selection shows as an underline.
-        if (this._selected) this.bg.rect(this.text.x, this.text.y + this.text.height, this.text.width, 1).fill(0xffffff);
+        if (this._selected) this.bg.rect(this.text.x, this.text.y + this.text.height, this.text.width, 1).fill(THEME.white);
         return;
       case ButtonStyle.POPUP: {
         const color = idle ? ACCENT : pressed ? THEME.buttonPressed : ACCENT_HOVER;
@@ -153,8 +153,8 @@ export class Button extends Container {
       case ButtonStyle.POPUP_OUTLINE: {
         // Always filled so the whole rect is hittable; transparent when idle.
         const alpha = idle ? 0 : pressed ? 0.18 : 0.1;
-        this.bg.roundRect(0, 0, this.w, this.h, FLAT_RADIUS).fill({ color: 0xffffff, alpha });
-        this.bg.roundRect(0, 0, this.w, this.h, FLAT_RADIUS).stroke({ color: 0xffffff, alpha: 0.4, width: 1.5, alignment: 1 });
+        this.bg.roundRect(0, 0, this.w, this.h, FLAT_RADIUS).fill({ color: THEME.white, alpha });
+        this.bg.roundRect(0, 0, this.w, this.h, FLAT_RADIUS).stroke({ color: THEME.white, alpha: 0.4, width: 1.5, alignment: 1 });
         return;
       }
       case ButtonStyle.SEGMENT: {
@@ -163,9 +163,9 @@ export class Button extends Container {
         if (this._selected) {
           this.bg.roundRect(...inner, FLAT_RADIUS - 1).fill(pressed ? THEME.buttonPressed : ACCENT);
         } else if (!idle || this._hover) {
-          this.bg.roundRect(...inner, FLAT_RADIUS - 1).fill({ color: 0xffffff, alpha: pressed ? 0.16 : 0.08 });
+          this.bg.roundRect(...inner, FLAT_RADIUS - 1).fill({ color: THEME.white, alpha: pressed ? 0.16 : 0.08 });
         }
-        this.text.tint = this._selected ? 0xffffff : IDLE_SEGMENT_TINT;
+        this.text.tint = this._selected ? THEME.white : IDLE_SEGMENT_TINT;
         return;
       }
       default:
@@ -176,13 +176,13 @@ export class Button extends Container {
       const r = this.corners[0]!;
       this.bg
         .roundRect(SHADOW_OFFSET_X, SHADOW_OFFSET_Y, this.w, this.h, r)
-        .fill({ color: 0x000000, alpha: 0.3 });
+        .fill({ color: THEME.black, alpha: 0.3 });
       this.bg.roundRect(0, 0, this.w, this.h, r).fill(fill);
       return;
     }
     if (this.shadow) {
       traceRoundedRect(this.bg, SHADOW_OFFSET_X, SHADOW_OFFSET_Y, this.w, this.h, this.corners);
-      this.bg.fill({ color: 0x000000, alpha: 0.3 });
+      this.bg.fill({ color: THEME.black, alpha: 0.3 });
     }
     traceRoundedRect(this.bg, 0, 0, this.w, this.h, this.corners);
     this.bg.fill(fill);

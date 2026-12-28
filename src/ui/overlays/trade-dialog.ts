@@ -18,6 +18,7 @@ import { makeRichLabel } from '../kit/rich-label';
 import { PopupDialog } from './popup-dialog';
 import { addTradeRow, TRIBE_ICON_SIZE } from './trade-row';
 import { ButtonStyle, FontSize, ResourceKind } from '@enums';
+import { THEME } from '../../gfx/theme';
 
 const WIDTH = 460;
 const ROW_GAP = 10;
@@ -28,7 +29,7 @@ const PICKER_MARGIN = 20;
 const ROW_PAD = 4;
 /** Left padding of a village item inside its selectable cell. */
 const CELL_PAD_LEFT = 6;
-const SELECTED_ROW = 0x5297ff;
+const SELECTED_ROW = THEME.accent;
 /** Gap between the "Value N" and "(allowed ...)" parts. */
 const VALUE_GAP = 10;
 /** Villages per row in the village selector, and the gap between them. */
@@ -48,7 +49,7 @@ const CIRCLE_GAP = 8;
 /** Width reserved for an amount between the - and + buttons (three digits), so all steppers are equally wide. */
 const AMOUNT_WIDTH = 44;
 const STEPPER_ICON_SIZE = 28;
-const SELECTED_STROKE = 0xffd27a;
+const SELECTED_STROKE = THEME.highlight;
 const SELECTED_STROKE_WIDTH = 3;
 
 /** Rich-label token: amount with the resource icon. */
@@ -91,7 +92,7 @@ function makeStepper(opts: { icon?: ResourceKind; value: number; onMinus: () => 
   }
   minus.position.set(x, (h - minus.height) / 2);
   x += minus.width + BTN_GAP;
-  const amount = makeLabel(String(opts.value), { fontSize: FontSize.NORMAL, fill: 0xffffff });
+  const amount = makeLabel(String(opts.value), { fontSize: FontSize.NORMAL, fill: THEME.white });
   amount.anchor.set(0.5, 0.5);
   amount.position.set(x + AMOUNT_WIDTH / 2, h / 2);
   x += AMOUNT_WIDTH + BTN_GAP;
@@ -169,19 +170,19 @@ export class TradeDialog extends PopupDialog {
     const cw = popup.contentWidth;
     let y = 0;
 
-    const text = (value: string, fill = 0xffffff): void => {
+    const text = (value: string, fill: number = THEME.white): void => {
       const label = makeRichLabel(value, { fontSize: FontSize.SMALL, fill, width: cw });
       label.position.set(0, y);
       popup.content.addChild(label);
       y += label.height + ROW_GAP;
     };
-    const plain = (value: string, fill = 0xffffff): void => {
+    const plain = (value: string, fill: number = THEME.white): void => {
       const label = makeLabel(value, { fontSize: FontSize.SMALL, fill, lineHeight: BODY_LINE_HEIGHT, wordWrap: true, wordWrapWidth: cw });
       label.position.set(0, y);
       popup.content.addChild(label);
       y += label.height + ROW_GAP;
     };
-    const heading = (value: string): void => plain(value, 0xffd27a);
+    const heading = (value: string): void => plain(value, THEME.highlight);
     const btn = (label: string, onClick: () => void, disabled = false, style?: ButtonStyle): Button =>
       new Button({ label, onClick, disabled, style, fontSize: FontSize.VERY_SMALL });
     /** A line of text with buttons aligned to its right, optionally the tribe icon of a player before it and a second, grey line below the text. */
@@ -219,7 +220,7 @@ export class TradeDialog extends PopupDialog {
         const bg = new Graphics();
         // Never fully transparent, so the cell still takes clicks.
         const draw = (alpha: number): void => {
-          bg.clear().roundRect(x, y0 - ROW_PAD, colW, rowH + ROW_PAD * 2, 6).fill({ color: chosen ? SELECTED_ROW : 0xffffff, alpha: Math.max(alpha, 0.001) });
+          bg.clear().roundRect(x, y0 - ROW_PAD, colW, rowH + ROW_PAD * 2, 6).fill({ color: chosen ? SELECTED_ROW : THEME.white, alpha: Math.max(alpha, 0.001) });
         };
         draw(chosen ? 0.35 : 0);
         bg.eventMode = 'static';
@@ -234,7 +235,7 @@ export class TradeDialog extends PopupDialog {
       };
       villageGroups(sim.map, s.localPlayerIndex).forEach((group, i) => {
         if (i > 0) {
-          const line = new Graphics().rect(0, 0, cw, 1).fill({ color: 0xffffff, alpha: 0.12 });
+          const line = new Graphics().rect(0, 0, cw, 1).fill({ color: THEME.white, alpha: 0.12 });
           line.position.set(0, y);
           popup.content.addChild(line);
           y += ROW_GAP;
@@ -286,7 +287,7 @@ export class TradeDialog extends PopupDialog {
         place(circles);
       }
       // Village that receives the goods.
-      row(t('trade.deliverTo'), [], undefined, undefined, 'village-32', 0xcccccc);
+      row(t('trade.deliverTo'), [], undefined, undefined, 'village-32', THEME.textMuted);
       const target = villageList(pickVillage(villageGroups(sim.map, local.index), this.deliverTo), (v) => { this.deliverTo = { q: v.q, r: v.r }; this.render(); });
       y += PICKER_MARGIN - ROW_GAP;
       const buttons = new Container();
@@ -314,7 +315,7 @@ export class TradeDialog extends PopupDialog {
         undefined,
         t('trade.deliverLine', { village: target ? villageName(target) : '?' }),
       );
-      if (order.proposals.length === 0) text(t('trade.noProposals'), 0xcccccc);
+      if (order.proposals.length === 0) text(t('trade.noProposals'), THEME.textMuted);
       for (const p of order.proposals) this.proposalRow(row, btn, order, p, nameOf, myTurn);
     }
     if (mine.length < MAX_OPEN_ORDERS) {
@@ -330,7 +331,7 @@ export class TradeDialog extends PopupDialog {
 
     heading(t('trade.market'));
     const orders = sim.trading.visibleOrders(local);
-    if (orders.length === 0) text(t('trade.marketEmpty'), 0xcccccc);
+    if (orders.length === 0) text(t('trade.marketEmpty'), THEME.textMuted);
     for (const o of orders) {
       const own = o.proposals.find((p) => p.seller === local.index);
       const line = t('trade.marketLine', { name: nameOf(o.buyer), items: tok(o.resource, o.quantity) });
@@ -382,11 +383,11 @@ export class TradeDialog extends PopupDialog {
       icon.position.set(TRIBE_ICON_SIZE / 2, TRIBE_ICON_SIZE / 2);
       header.addChild(icon);
     }
-    const needs = makeRichLabel(nameOf(order.buyer), { fontSize: FontSize.SMALL, fill: 0xffffff, width: popup.contentWidth });
+    const needs = makeRichLabel(nameOf(order.buyer), { fontSize: FontSize.SMALL, fill: THEME.white, width: popup.contentWidth });
     needs.position.set(tribe ? TRIBE_ICON_SIZE + BTN_GAP : 0, (TRIBE_ICON_SIZE - needs.height) / 2);
     header.addChild(needs);
     place(header);
-    place(makeRichLabel(t('trade.youGive', { items: tok(order.resource, order.quantity) }), { fontSize: FontSize.SMALL, fill: 0xcccccc, width: popup.contentWidth }));
+    place(makeRichLabel(t('trade.youGive', { items: tok(order.resource, order.quantity) }), { fontSize: FontSize.SMALL, fill: THEME.textMuted, width: popup.contentWidth }));
     space(PICKER_MARGIN - ROW_GAP);
     for (const k of KINDS.filter((kind) => kind !== order.resource)) {
       const stepper = makeStepper({
@@ -401,7 +402,7 @@ export class TradeDialog extends PopupDialog {
     const goods = goodsValue(order.resource, order.quantity);
     const ok = priceInRange(order.resource, order.quantity, draft.payment);
     // Centred "Value N" and "(allowed a — b)", a gap apart.
-    const fill = ok ? 0xcccccc : 0xff8a80;
+    const fill = ok ? THEME.textMuted : THEME.status.errorText;
     const value = makeRichLabel(t('trade.value', { value: tok(ResourceKind.MONEY, paymentValue(draft.payment)) }), { fontSize: FontSize.SMALL, fill, width: popup.contentWidth });
     const range = makeRichLabel(t('trade.allowed', { min: Math.ceil(goods * PRICE_FLOOR), max: Math.floor(goods * PRICE_CEILING) }), { fontSize: FontSize.SMALL, fill, width: popup.contentWidth });
     range.x = value.width + VALUE_GAP;
@@ -409,7 +410,7 @@ export class TradeDialog extends PopupDialog {
     valueLine.addChild(value, range);
     place(valueLine);
     // Village the goods come from and the payment goes to.
-    row(t('trade.yourVillage'), [], undefined, undefined, 'village-32', 0xcccccc);
+    row(t('trade.yourVillage'), [], undefined, undefined, 'village-32', THEME.textMuted);
     const sim = gameController.getSim();
     const home = sim ? villageList(pickVillage(villageGroups(sim.map, useGameStore.getState().localPlayerIndex), draft.village), (v) => { draft.village = { q: v.q, r: v.r }; this.render(); }) : undefined;
     const buttons = new Container();

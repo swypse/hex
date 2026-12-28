@@ -82,7 +82,7 @@ export class HudWeather implements Widget {
           label.width + PLATE_PAD_X * 2,
           label.height + PLATE_PAD_Y * 2,
           PLATE_RADIUS,
-        ).fill({ color: 0x000000, alpha: PLATE_ALPHA });
+        ).fill({ color: THEME.black, alpha: PLATE_ALPHA });
       }
     });
   }

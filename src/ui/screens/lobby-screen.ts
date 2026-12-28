@@ -18,6 +18,7 @@ import { makeTribeOption } from '../kit/tribe-option';
 import { useResultsStore } from '../../results/results-store';
 import { isTouchDevice } from '../kit/touch';
 import { ScreenScroll } from '../kit/vertical-scroll';
+import { THEME } from '../../gfx/theme';
 
 
 
@@ -102,7 +103,7 @@ export class LobbyScreen implements ScreenController {
   }
 
   private title(text: string): void {
-    const t = makeLabel(text, { font: GameFont.SEMIBOLD, fontSize: FontSize.BIG, fill: 0xffffff });
+    const t = makeLabel(text, { font: GameFont.SEMIBOLD, fontSize: FontSize.BIG, fill: THEME.white });
     t.anchor.set(0.5, 0.5);
     t.position.set(this.host!.app.screen.width / 2, 48);
     this.viewContent.addChild(t);
@@ -136,7 +137,7 @@ export class LobbyScreen implements ScreenController {
     this.updateMenuSelection();
     this.viewContent.addChild(hostBtn, joinBtn, back);
 
-    const hint = makeLabel(t('lobby.menuHint'), { fontSize: FontSize.VERY_SMALL, fill: 0x888888 });
+    const hint = makeLabel(t('lobby.menuHint'), { fontSize: FontSize.VERY_SMALL, fill: THEME.textDim });
     hint.visible = !isTouchDevice();
     hint.anchor.set(0.5, 0.5);
     hint.position.set(cx, 360);
@@ -244,7 +245,7 @@ export class LobbyScreen implements ScreenController {
   }
 
   private groupLabel(text: string, group: number): ReturnType<typeof makeLabel> {
-    const label = makeLabel(text, { fontSize: FontSize.NORMAL, fill: this.focus === group ? 0xffffff : 0x888888 });
+    const label = makeLabel(text, { fontSize: FontSize.NORMAL, fill: this.focus === group ? THEME.white : THEME.textDim });
     label.anchor.set(0.5, 0.5);
     return label;
   }
@@ -335,7 +336,7 @@ export class LobbyScreen implements ScreenController {
 
     const total = makeLabel(
       t('lobby.total', { total: this.humans + this.aiCount, humans: this.humans, ai: this.aiCount }),
-      { fontSize: FontSize.SMALL, fill: 0xeeeeee },
+      { fontSize: FontSize.SMALL, fill: THEME.text },
     );
     total.anchor.set(0.5, 0.5);
     const totalTop = aiBottom + BLOCK_GAP;
@@ -387,7 +388,7 @@ export class LobbyScreen implements ScreenController {
     this.viewContent.addChild(this.createBtn, back);
     this.updateCreate();
 
-    const hint = makeLabel(t('lobby.hostHint'), { fontSize: FontSize.VERY_SMALL, fill: 0x888888 });
+    const hint = makeLabel(t('lobby.hostHint'), { fontSize: FontSize.VERY_SMALL, fill: THEME.textDim });
     hint.visible = !isTouchDevice();
     hint.anchor.set(0.5, 0.5);
     hint.position.set(cx, startTop + this.createBtn.height + 16 + back.height + 16);
@@ -441,13 +442,13 @@ export class LobbyScreen implements ScreenController {
     y += 60;
 
     if (s.connection === ConnectionState.CONNECTING) {
-      const c = makeLabel(t('lobby.connecting'), { fontSize: FontSize.NORMAL, fill: 0xeeeeee });
+      const c = makeLabel(t('lobby.connecting'), { fontSize: FontSize.NORMAL, fill: THEME.text });
       c.anchor.set(0.5, 0.5);
       c.position.set(cx, y);
       this.viewContent.addChild(c);
       y += 30;
     } else if (s.connection === ConnectionState.ERROR) {
-      const e = makeLabel(t('lobby.connectionFailed'), { fontSize: FontSize.NORMAL, fill: 0xc0392b });
+      const e = makeLabel(t('lobby.connectionFailed'), { fontSize: FontSize.NORMAL, fill: THEME.status.errorText });
       e.anchor.set(0.5, 0.5);
       e.position.set(cx, y);
       this.viewContent.addChild(e);
@@ -476,7 +477,7 @@ export class LobbyScreen implements ScreenController {
     const myPeerId = isHost ? (joined.find((p) => p.isHost)?.peerId ?? '') : s.myPeerId;
 
     this.title(isHost ? t('lobby.yourRoom') : t('lobby.room'));
-    const code = makeLabel(t('lobby.code', { code: lobby.code }), { fontSize: FontSize.NORMAL, fill: 0xffffff });
+    const code = makeLabel(t('lobby.code', { code: lobby.code }), { fontSize: FontSize.NORMAL, fill: THEME.white });
     code.anchor.set(0.5, 0.5);
     let copyBtn: Button | null = null;
     copyBtn = new Button({
@@ -519,7 +520,7 @@ export class LobbyScreen implements ScreenController {
       const tribeName = p.tribeId !== null ? (tribeById(p.tribeId)?.name ?? '') : '';
       const row = makeLabel(
         `${p.name || '...'}${tribeName ? ` - ${tribeName}` : ''}${p.isHost ? ' ' + t('lobby.hostMarker') : ''}${p.ready ? ' ' + t('lobby.readyMarker') : ''}`,
-        { fontSize: FontSize.NORMAL, fill: 0xeeeeee },
+        { fontSize: FontSize.NORMAL, fill: THEME.text },
       );
       row.anchor.set(0.5, 0.5);
       row.position.set(cx, y);
@@ -528,7 +529,7 @@ export class LobbyScreen implements ScreenController {
     }
     y += 20;
 
-    const tribeLabel = makeLabel(t('common.chooseTribe'), { font: GameFont.SEMIBOLD, fontSize: FontSize.BIG, fill: 0xffffff });
+    const tribeLabel = makeLabel(t('common.chooseTribe'), { font: GameFont.SEMIBOLD, fontSize: FontSize.BIG, fill: THEME.white });
     tribeLabel.anchor.set(0.5, 0.5);
     tribeLabel.position.set(cx, y);
     this.viewContent.addChild(tribeLabel);
@@ -560,7 +561,7 @@ export class LobbyScreen implements ScreenController {
 
     if (isHost) {
       if (s.connection === ConnectionState.ERROR) {
-        const errMsg = makeLabel(s.connectionMessage || t('lobby.connectionError'), { fontSize: FontSize.SMALL, fill: 0xc0392b });
+        const errMsg = makeLabel(s.connectionMessage || t('lobby.connectionError'), { fontSize: FontSize.SMALL, fill: THEME.status.errorText });
         errMsg.anchor.set(0.5, 0.5);
         errMsg.position.set(cx, y);
         this.viewContent.addChild(errMsg);
@@ -576,7 +577,7 @@ export class LobbyScreen implements ScreenController {
         return;
       }
       if (s.connection === ConnectionState.CONNECTING) {
-        const setup = makeLabel(t('lobby.setupRoom'), { fontSize: FontSize.SMALL, fill: 0xcccccc });
+        const setup = makeLabel(t('lobby.setupRoom'), { fontSize: FontSize.SMALL, fill: THEME.textMuted });
         setup.anchor.set(0.5, 0.5);
         setup.position.set(cx, y);
         this.viewContent.addChild(setup);
@@ -591,14 +592,14 @@ export class LobbyScreen implements ScreenController {
       this.viewContent.addChild(start);
       y += 60;
       if (!canStart) {
-        const wait = makeLabel(t('lobby.waitingAll'), { fontSize: FontSize.SMALL, fill: 0x888888 });
+        const wait = makeLabel(t('lobby.waitingAll'), { fontSize: FontSize.SMALL, fill: THEME.textDim });
         wait.anchor.set(0.5, 0.5);
         wait.position.set(cx, y);
         this.viewContent.addChild(wait);
       }
     } else {
       if (s.connection === ConnectionState.ERROR) {
-        const errMsg = makeLabel(s.connectionMessage || t('lobby.errMsg'), { fontSize: FontSize.SMALL, fill: 0xc0392b });
+        const errMsg = makeLabel(s.connectionMessage || t('lobby.errMsg'), { fontSize: FontSize.SMALL, fill: THEME.status.errorText });
         errMsg.anchor.set(0.5, 0.5);
         errMsg.position.set(cx, y);
         this.viewContent.addChild(errMsg);
@@ -633,20 +634,20 @@ export class LobbyScreen implements ScreenController {
       this.viewContent.addChild(ready);
       y += 60;
       if (isReady) {
-        const wait = makeLabel(t('lobby.waitStart'), { fontSize: FontSize.SMALL, fill: 0x888888 });
+        const wait = makeLabel(t('lobby.waitStart'), { fontSize: FontSize.SMALL, fill: THEME.textDim });
         wait.anchor.set(0.5, 0.5);
         wait.position.set(cx, y);
         this.viewContent.addChild(wait);
         y += 24;
       } else if (me && me.tribeId === null) {
-        const hint = makeLabel(t('lobby.pickTribeHint'), { fontSize: FontSize.SMALL, fill: 0x888888 });
+        const hint = makeLabel(t('lobby.pickTribeHint'), { fontSize: FontSize.SMALL, fill: THEME.textDim });
         hint.anchor.set(0.5, 0.5);
         hint.position.set(cx, y);
         this.viewContent.addChild(hint);
         y += 24;
       }
       if (s.connection === ConnectionState.CONNECTING) {
-        const connecting = makeLabel(t('lobby.connecting'), { fontSize: FontSize.SMALL, fill: 0xcccccc });
+        const connecting = makeLabel(t('lobby.connecting'), { fontSize: FontSize.SMALL, fill: THEME.textMuted });
         connecting.anchor.set(0.5, 0.5);
         connecting.position.set(cx, y);
         this.viewContent.addChild(connecting);

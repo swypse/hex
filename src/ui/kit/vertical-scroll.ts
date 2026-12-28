@@ -1,5 +1,6 @@
 import { Application, Container, Graphics, type FederatedPointerEvent, type FederatedWheelEvent } from 'pixi.js';
 import { clamp } from '../../util/math';
+import { THEME } from '../../gfx/theme';
 
 interface ScreenScrollOptions {
   bottomPad?: number;
@@ -56,7 +57,7 @@ export class ScreenScroll {
 
   resize(): void {
     this.pad.clear();
-    this.pad.rect(0, 0, this.app.screen.width, this.app.screen.height).fill({ color: 0x000000, alpha: 0.001 });
+    this.pad.rect(0, 0, this.app.screen.width, this.app.screen.height).fill({ color: THEME.black, alpha: 0.001 });
   }
 
   refresh(): void {

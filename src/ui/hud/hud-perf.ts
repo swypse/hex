@@ -5,6 +5,7 @@ import { type UIHost, type Widget } from '../host';
 import { makeLabel } from '../../gfx/label';
 import { makePanel } from '../kit/panel';
 import { FontSize } from '@enums';
+import { THEME } from '../../gfx/theme';
 
 const PANEL_X = 6;
 const PANEL_Y = 6;
@@ -65,7 +66,7 @@ export class HudPerf implements Widget {
     let y = padTop;
     let widest = 0;
     for (const line of lines) {
-      const label = makeLabel(line, { fontSize: FontSize.VERY_SMALL, fill: 0xeeeeee });
+      const label = makeLabel(line, { fontSize: FontSize.VERY_SMALL, fill: THEME.text });
       label.eventMode = 'none';
       label.position.set(padSide, y);
       this.el.addChild(label);

@@ -18,9 +18,9 @@ const BUTTON_GAP = 12;
 const CARD_RADIUS = 10;
 /** Space between the card and the scrollbar beside it. */
 const SCROLLBAR_GAP = 6;
-const BACKDROP_COLOR = 0x000000;
+const BACKDROP_COLOR = THEME.black;
 const BACKDROP_ALPHA = 0.6;
-const CARD_COLOR = 0x23273f;
+const CARD_COLOR = THEME.card;
 /** Flat shadow: one unblurred card-sized rect shifted by `SHADOW_OFFSET` on x and y. */
 const SHADOW_OFFSET = 6;
 const SHADOW_ALPHA = 0.35;
@@ -180,7 +180,7 @@ export class Popup {
     if (interactive) this.card.on('pointertap', () => opts.onTap?.());
     this.bg = new Graphics();
     this.titleText = opts.title
-      ? makeLabel(opts.title, { font: GameFont.SEMIBOLD, fontSize: FontSize.NORMAL, fill: 0xffffff, wordWrap: true, wordWrapWidth: Math.max(120, this.contentWidth) })
+      ? makeLabel(opts.title, { font: GameFont.SEMIBOLD, fontSize: FontSize.NORMAL, fill: THEME.white, wordWrap: true, wordWrapWidth: Math.max(120, this.contentWidth) })
       : null;
 
     this.viewport = new Container();
@@ -342,15 +342,15 @@ export class Popup {
     const footerY = this.cardHeight - PAD_BOTTOM - buttonsH;
 
     this.bg.clear().roundRect(0, 0, this.cardWidth, this.cardHeight, CARD_RADIUS).fill(CARD_COLOR);
-    this.bg.roundRect(0, 0, this.cardWidth, this.cardHeight, CARD_RADIUS).stroke({ color: 0xffffff, alpha: CARD_BORDER_ALPHA, width: 1, alignment: 1 });
+    this.bg.roundRect(0, 0, this.cardWidth, this.cardHeight, CARD_RADIUS).stroke({ color: THEME.white, alpha: CARD_BORDER_ALPHA, width: 1, alignment: 1 });
     if (this.titleText) {
       const dividerY = PAD_TOP + this.titleText.height + TITLE_GAP / 2;
-      this.bg.rect(PAD_H, dividerY, this.cardWidth - PAD_H * 2, 1).fill({ color: 0xffffff, alpha: DIVIDER_ALPHA });
+      this.bg.rect(PAD_H, dividerY, this.cardWidth - PAD_H * 2, 1).fill({ color: THEME.white, alpha: DIVIDER_ALPHA });
     }
     this.shadow.clear();
     this.shadow
       .roundRect(0, 0, this.cardWidth, this.cardHeight, CARD_RADIUS)
-      .fill({ color: 0x000000, alpha: SHADOW_ALPHA });
+      .fill({ color: THEME.black, alpha: SHADOW_ALPHA });
     const cardTop = this.positionTop ? this.topY : (this.app.screen.height - this.cardHeight) / 2;
     const shadowX = this.app.screen.width / 2 - this.cardWidth / 2 + SHADOW_OFFSET;
     const shadowY = cardTop + SHADOW_OFFSET;
@@ -371,7 +371,7 @@ export class Popup {
 
     this.clip.clear().rect(0, 0, this.contentWidth, this.contentHeight).fill(CARD_COLOR);
     this.clip.position.set(0, 0);
-    this.scrollPad.clear().rect(0, 0, this.contentWidth, this.contentHeight).fill({ color: 0x000000, alpha: 0.001 });
+    this.scrollPad.clear().rect(0, 0, this.contentWidth, this.contentHeight).fill({ color: THEME.black, alpha: 0.001 });
     this.scrollPad.position.set(0, 0);
 
     this.viewport.position.set(PAD_H, contentY);

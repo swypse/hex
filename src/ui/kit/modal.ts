@@ -4,6 +4,7 @@ import { Button } from './button';
 import { BODY_LINE_HEIGHT, makeLabel } from '../../gfx/label';
 import { Popup } from './popup';
 import { FontSize } from '@enums';
+import { THEME } from '../../gfx/theme';
 
 interface ModalOpts {
   app: Application;
@@ -16,7 +17,7 @@ interface ModalOpts {
 }
 
 const BODY_SIZE = FontSize.SMALL;
-const BODY_COLOR = 0xcccccc;
+const BODY_COLOR = THEME.textMuted;
 const LINE_GAP = 6;
 
 export class Modal {

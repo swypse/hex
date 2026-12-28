@@ -2,6 +2,7 @@ import { MULTIPLAYER_ENABLED } from '../util/build-flags';
 import { ClientMessageType, RelayClientMessageType, RelayServerMessageType } from '@enums';
 import { type ClientMessage, type HostMessage } from './peer-session';
 import { t } from '../i18n';
+import { openBrowserSocket } from './browser-socket';
 
 export interface WebSocketLike {
   send(data: string): void;
@@ -31,6 +32,8 @@ interface RelayClientEvents {
   onRegistered: (selfId: string) => void;
   onJoined: () => void;
   onData: (msg: HostMessage) => void;
+  /** The host or the relay went away; the session is retrying. */
+  onConnectionLost?: () => void;
   onClose: () => void;
   onError: (err: Error) => void;
 }
@@ -115,7 +118,7 @@ abstract class RelaySessionBase {
 
   constructor(
     protected readonly url: string = resolveRelayUrl(),
-    protected readonly createSocket: (url: string) => WebSocketLike = defaultWebSocket,
+    protected readonly createSocket: (url: string) => WebSocketLike = openBrowserSocket,
     protected readonly opts: RelaySessionOptions = {},
   ) {
     this.inGame = opts.inGame ?? false;
@@ -199,10 +202,6 @@ abstract class RelaySessionBase {
       this.socket = null;
     }
   }
-}
-
-function defaultWebSocket(url: string): WebSocketLike {
-  return new WebSocket(url) as unknown as WebSocketLike;
 }
 
 function parseServerMessage(raw: string): ServerMessage | null {
@@ -290,6 +289,7 @@ export class RelayClientSession extends RelaySessionBase {
   private selfId: string | null = null;
   private joined = false;
   private name = '';
+  private token: string | undefined;
 
   constructor(
     private readonly events: RelayClientEvents,
@@ -311,9 +311,10 @@ export class RelayClientSession extends RelaySessionBase {
     this.inGame = v;
   }
 
-  join(code: string, name: string): void {
+  join(code: string, name: string, token?: string): void {
     this.code = code;
     this.name = name;
+    this.token = token;
     this.openSocket();
   }
 
@@ -336,7 +337,7 @@ export class RelayClientSession extends RelaySessionBase {
         this.selfId = msg.id;
         this.events.onRegistered(msg.id);
         this.joined = true;
-        this.sendRaw({ type: RelayClientMessageType.DATA, data: { type: ClientMessageType.JOIN, name: this.name } });
+        this.sendRaw({ type: RelayClientMessageType.DATA, data: { type: ClientMessageType.JOIN, name: this.name, token: this.token } });
         this.events.onJoined();
         break;
       case RelayServerMessageType.ROOM_NOT_FOUND:
@@ -367,6 +368,7 @@ export class RelayClientSession extends RelaySessionBase {
 
   private reconnect(): void {
     if (this.closed) return;
+    this.events.onConnectionLost?.();
     this.joined = false;
     this.selfId = null;
     if (this.socket) {

@@ -91,6 +91,8 @@ interface GameStore {
   texturesLoading: boolean;
   paused: PauseReason | null;
   pausedName: string;
+  /** The host chose "Wait": the disconnect dialog is hidden, the game stays paused. */
+  pausePromptHidden: boolean;
   tutorial: boolean;
   tutorialStep: TutorialStepId | null;
   tutorialHighlightSkills: SkillId[];
@@ -126,6 +128,7 @@ interface GameStore {
   setPlayersOnline: (online: boolean[]) => void;
   setTexturesLoading: (loading: boolean) => void;
   setPaused: (paused: PauseReason | null, name?: string) => void;
+  setPausePromptHidden: (hidden: boolean) => void;
   setTutorial: (v: boolean) => void;
   setTutorialStep: (v: TutorialStepId | null) => void;
   setTutorialHighlightSkills: (v: SkillId[]) => void;
@@ -167,6 +170,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
   texturesLoading: false,
   paused: null,
   pausedName: '',
+  pausePromptHidden: false,
   tutorial: false,
   tutorialStep: null,
   tutorialHighlightSkills: [],
@@ -189,6 +193,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
         centerMeetQueue: [],
         paused: null,
         pausedName: '',
+        pausePromptHidden: false,
       });
     }
     set({ screen });
@@ -274,7 +279,8 @@ export const useGameStore = create<GameStore>((set, get) => ({
   setMyPeerId: (myPeerId) => set({ myPeerId }),
   setPlayersOnline: (playersOnline) => set({ playersOnline }),
   setTexturesLoading: (texturesLoading) => set({ texturesLoading }),
-  setPaused: (paused, name) => set({ paused, pausedName: paused === null ? '' : (name ?? '') }),
+  setPaused: (paused, name) => set({ paused, pausedName: paused === null ? '' : (name ?? ''), pausePromptHidden: false }),
+  setPausePromptHidden: (hidden) => set({ pausePromptHidden: hidden }),
   setTutorial: (tutorial) => set({ tutorial }),
   setTutorialStep: (tutorialStep) => set({ tutorialStep }),
   setTutorialHighlightSkills: (tutorialHighlightSkills) => set({ tutorialHighlightSkills }),

@@ -13,6 +13,7 @@ import { Popup } from '../kit/popup';
 import { drawPlayerStatsBlock, placeColor } from './player-stats-block';
 import { FontSize, GameMode, Screen, GameFont } from '@enums';
 import { easeOutBack } from '../../util/easing';
+import { THEME } from '../../gfx/theme';
 
 export { placeColor };
 
@@ -85,7 +86,7 @@ export class GameOver {
 
     const mode = makeLabel(t('gameover.modeTurns', { mode: t(s.mode === GameMode.CAPTURE ? 'mode.capture' : 'mode.turns30'), turns: s.turn }), {
       fontSize: FontSize.SMALL,
-      fill: 0xcccccc,
+      fill: THEME.textMuted,
       wordWrap: true,
       wordWrapWidth: cw,
     });
@@ -97,7 +98,7 @@ export class GameOver {
     if (s.mode === GameMode.CAPTURE) {
       const quick = makeLabel(t('gameover.quickCapture', { turns: quickCaptureTurnsCount(s.players.length) }), {
         fontSize: FontSize.SMALL,
-        fill: 0xcccccc,
+        fill: THEME.textMuted,
         wordWrap: true,
         wordWrapWidth: cw,
       });

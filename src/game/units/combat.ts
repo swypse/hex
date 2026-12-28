@@ -407,6 +407,9 @@ export function performAttack(
     attacker.hp = Math.max(0, attacker.hp - targetDamage);
   }
 
+  // Any hit wakes a stunned unit (after the counter check: it could not counter).
+  if (attackerDamage > 0) targetUnit.stunTurns = 0;
+
   if (targetDied) {
     target.unit = null;
     // A capture-ready village loses readiness the moment its standing unit

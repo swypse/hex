@@ -1,8 +1,9 @@
-import { type Application, Container, Graphics, Sprite, type Texture } from 'pixi.js';
+import { type Application, Container, Graphics } from 'pixi.js';
 import { makeLabel } from '../../gfx/label';
 import { makeSkillIcon, SKILL_ICON_FILES } from '../../gfx/skill-icons';
 import { THEME } from '../../gfx/theme';
 import { FontSize, SkillId } from '@enums';
+import { type CircleStyle, makeSmoothCircle } from './smooth-circle';
 
 const PRICE_FONT_SIZE = FontSize.VERY_SMALL;
 
@@ -24,46 +25,20 @@ interface SkillMedallionOpts {
   textBake?: number;
 }
 
-const BASE_BAKE_RESOLUTION = 4;
-const bakedCircles = new Map<string, Texture>();
-
 /** Stroke width of a medallion of the given diameter. */
 export function medallionStrokeWidth(size: number): number {
   return Math.max(2, Math.round(size / 12));
 }
 
-function drawCircle(opts: { opened: boolean; reachable: boolean; size: number }): Graphics {
-  const R = opts.size / 2;
-  return new Graphics()
-    .circle(0, 0, R)
-    .fill(opts.opened ? THEME.skillTree.openedSkillBg : opts.reachable ? THEME.skillTree.closedSkillBg : THEME.skillTree.unreachableSkill)
-    .stroke({
-      width: medallionStrokeWidth(opts.size),
-      color: opts.opened ? THEME.skillTree.openedSkillStroke : opts.reachable ? THEME.skillTree.closedSkillStroke : THEME.skillTree.unreachableSkill,
-      alpha: 1,
-      alignment: 0
-    });
-}
-
-/** The medallion circle as a sprite using a cached supersampled texture. */
-function bakedCircle(app: Application, opened: boolean, reachable: boolean, size: number): Sprite {
-  const key = `${opened}:${reachable}:${size}`;
-  let texture = bakedCircles.get(key);
-  if (!texture) {
-    // The mip chain has to exist from the first render: setting the flags after baking never generates it,
-    // and a 4x supersampled texture sampled without mipmaps at 1x looks jagged.
-    texture = app.renderer.generateTexture({
-      target: drawCircle({ opened, reachable, size }),
-      resolution: BASE_BAKE_RESOLUTION,
-      antialias: true,
-      textureSourceOptions: { autoGenerateMipmaps: true, scaleMode: 'linear', mipmapFilter: 'linear' },
-    });
-    texture.source.updateMipmaps();
-    bakedCircles.set(key, texture);
-  }
-  const sprite = new Sprite(texture);
-  sprite.anchor.set(0.5);
-  return sprite;
+function circleStyle(opened: boolean, reachable: boolean, size: number): CircleStyle {
+  const { openedSkillBg, openedSkillStroke, closedSkillBg, closedSkillStroke, unreachableSkill } = THEME.skillTree;
+  return {
+    radius: size / 2,
+    fill: opened ? openedSkillBg : reachable ? closedSkillBg : unreachableSkill,
+    stroke: opened ? openedSkillStroke : reachable ? closedSkillStroke : unreachableSkill,
+    strokeWidth: medallionStrokeWidth(size),
+    alignment: 0,
+  };
 }
 
 /** A skill node medallion: a coloured circle (grey unopened / blue opened)
@@ -75,8 +50,7 @@ export function makeSkillMedallion(opts: SkillMedallionOpts): Container {
   const el = new Container();
 
   const reachable = opts.reachable ?? true;
-  const bg = opts.app?.renderer?.generateTexture ? bakedCircle(opts.app, opts.opened, reachable, size) : drawCircle({ opened: opts.opened, reachable, size });
-  el.addChild(bg);
+  el.addChild(makeSmoothCircle(opts.app, circleStyle(opts.opened, reachable, size)));
 
   const iconKey = SKILL_ICON_FILES[opts.skill];
   if (iconKey) {

@@ -20,6 +20,8 @@ export interface AtlasSpec {
   cell?: number;
   /** Prefix for load error logs. */
   tag: string;
+  /** Smooth minification; the frames need a transparent gutter or neighbours bleed in. */
+  mipmaps?: boolean;
 }
 
 export interface Atlas {
@@ -57,6 +59,7 @@ export function createAtlas(spec: AtlasSpec): Atlas {
         try {
           texture = Texture.from(img);
           ensureCanvasResource(texture);
+          if (spec.mipmaps) texture.source.autoGenerateMipmaps = true;
           queueGpuUpload(texture.source);
         } catch {
           console.error(`[${spec.tag}] Texture.from failed for`, url);

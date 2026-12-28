@@ -18,7 +18,9 @@ import { SeededRandom } from '../util/random';
 import { icePhaseAt, seasonForTurn } from '../game/season';
 import { createTextures, type TextureSet } from '../render/texture-factory';
 import { activeMatchStore } from '../storage/active-match';
-import { ClientMessageType, CommandType, ConnectionState, GameMode, HostMessageType, LobbyRole, NetMode, OverlayKind, PauseReason, Screen, SelectionKind } from '@enums';
+import { newJoinToken } from '../net/join-token';
+import { findRejoinSeat } from './find-rejoin-seat';
+import { ClientMessageType, CommandType, ConnectionState, GameMode, HostMessageType, JoinRefusal, LobbyRole, NetMode, OverlayKind, PauseReason, Screen, SelectionKind } from '@enums';
 import { weatherCopies } from '../game/weather/weather';
 import { randomSeed } from '../util/random';
 
@@ -30,6 +32,7 @@ export const DISCONNECT_GRACE_MS = 4000;
 interface HostPlayerEntry {
   peerId: string;
   name: string;
+  token?: string;
   tribeId: Tribe | null;
   playerIndex: number | null;
   ready: boolean;
@@ -80,7 +83,17 @@ export class NetworkController {
    *  prediction resets the queue as stale. */
   private eventsToSkip = 0;
 
-  constructor(private readonly host: NetworkHost) {}
+  /** Client: shows the "waiting for host" pause once a lost connection outlives the grace window. */
+  private connectionLostTimer: ReturnType<typeof setTimeout> | null = null;
+
+  constructor(private readonly host: NetworkHost) {
+    // Every way out of a match (Leave, Menu, browser Back) is a screen change.
+    useGameStore.subscribe((s, prev) => {
+      if (s.screen === prev.screen || s.screen === Screen.GAME) return;
+      if (prev.screen !== Screen.GAME && prev.screen !== Screen.LOBBY) return;
+      if (this.hostSession || this.clientSession) this.cancelLobby();
+    });
+  }
 
   hostGame(opts: { mode: GameMode; totalPlayers: number; aiCount: number; name: string; tribe: Tribe }): string {
     this.canceled = false;
@@ -95,16 +108,21 @@ export class NetworkController {
     this.hostSession = new RelayHostSession({
       onReady: () => {
         if (this.canceled) return;
-        this.hostPlayers = [];
+        if (this.hostStarted) {
+          // The host reconnected mid-game: keep the seats, their players are rejoining.
+          for (const p of this.hostPlayers) p.online = false;
+          this.broadcastPlayersOnline();
+          const sim = this.host.sim();
+          if (sim) this.schedulePauseForDisconnect(sim.currentPlayerIndex);
+        } else {
+          this.hostPlayers = [];
+        }
         const s = useGameStore.getState();
         s.setConnection(ConnectionState.CONNECTED);
         if (!this.hostStarted && s.lobby && s.lobby.role === LobbyRole.HOST) this.broadcastLobby();
       },
-      onClientJoined: (clientId) => {
-        if (this.hostStarted) return;
-        this.hostPlayers.push({ peerId: clientId, name: '', tribeId: null, playerIndex: null, ready: false, online: true });
-        this.broadcastLobby();
-      },
+      // The client is seated by the JOIN message it sends next.
+      onClientJoined: () => {},
       onData: (clientId, msg) => this.onHostData(clientId, msg),
       onClientClosed: (clientId) => {
         this.handleClientClosed(clientId);
@@ -165,12 +183,10 @@ export class NetworkController {
     switch (msg.type) {
       case ClientMessageType.JOIN: {
         if (this.hostStarted) {
-          this.bindInGameClient(peerId, msg.name);
+          this.bindInGameClient(peerId, msg.name, msg.token);
           break;
         }
-        const entry = this.hostPlayers.find((p) => p.peerId === peerId);
-        if (entry) entry.name = msg.name;
-        this.broadcastLobby();
+        this.admitToLobby(peerId, msg.name, msg.token);
         break;
       }
       case ClientMessageType.PICK_TRIBE: {
@@ -229,36 +245,51 @@ export class NetworkController {
     this.schedulePauseForDisconnect(sim.currentPlayerIndex);
   }
 
-  private bindInGameClient(peerId: string, name: string): void {
+  private bindInGameClient(peerId: string, name: string, token?: string): void {
     const sim = this.host.sim();
     if (!sim) return;
-    let human = sim.players.find((p) => p.isHuman && p.index !== 0 && p.name === name);
-    if (!human) {
-      // A seat that was handed to the AI after a disconnect can be taken back.
-      const takeover = sim.players.find((p) => p.index !== 0 && p.name === name && this.aiTakeoverSeats.has(p.index));
-      if (takeover) {
-        takeover.isHuman = true;
-        this.aiTakeoverSeats.delete(takeover.index);
-        human = takeover;
-      }
+    const entry = findRejoinSeat(this.hostPlayers, name, token);
+    const player = entry ? sim.players[entry.playerIndex!] : undefined;
+    if (!entry || !player) {
+      this.refuse(peerId, JoinRefusal.GAME_RUNNING);
+      return;
     }
-    if (!human) return;
-    let entry = this.hostPlayers.find((h) => h.playerIndex === human.index);
-    if (entry) {
-      entry.peerId = peerId;
-      entry.name = name;
-      entry.tribeId = human.tribe;
-      entry.ready = true;
-      entry.online = true;
-    } else {
-      this.hostPlayers.push({ peerId, name, tribeId: human.tribe, playerIndex: human.index, ready: true, online: true });
-    }
+    // A seat that was handed to the AI after a disconnect can be taken back.
+    if (this.aiTakeoverSeats.delete(player.index)) player.isHuman = true;
+    entry.peerId = peerId;
+    entry.token = token;
+    entry.online = true;
     const snap = sim.snapshot();
     stripUndefinedValues(snap);
-    this.hostSession?.sendTo(peerId, { type: HostMessageType.STATE, state: snap, playerIndex: human.index });
+    this.hostSession?.sendTo(peerId, { type: HostMessageType.STATE, state: snap, playerIndex: player.index });
     this.broadcastPlayersOnline();
-    this.cancelDisconnectTimer(human.index);
+    this.cancelDisconnectTimer(player.index);
     useGameStore.getState().setPaused(null);
+  }
+
+  private refuse(peerId: string, reason: JoinRefusal): void {
+    this.hostSession?.sendTo(peerId, { type: HostMessageType.ERROR, reason });
+  }
+
+  /** Seats a joining player in the lobby, or refuses them when it is full. */
+  private admitToLobby(peerId: string, name: string, token?: string): void {
+    const known = this.hostPlayers.find((p) => p.peerId === peerId);
+    if (known) {
+      known.name = name;
+    } else {
+      const slots = this.hostConfig ? this.hostConfig.totalPlayers - this.hostConfig.aiCount - 1 : 0;
+      if (this.hostPlayers.length >= slots) {
+        // The slot may be held by the same player's connection from before a reload.
+        const stale = token ? this.hostPlayers.find((p) => p.token === token) : undefined;
+        if (!stale) {
+          this.refuse(peerId, JoinRefusal.ROOM_FULL);
+          return;
+        }
+        this.hostPlayers = this.hostPlayers.filter((p) => p !== stale);
+      }
+      this.hostPlayers.push({ peerId, name, token, tribeId: null, playerIndex: null, ready: false, online: true });
+    }
+    this.broadcastLobby();
   }
 
   handleClientClosed(peerId: string): void {
@@ -316,11 +347,11 @@ export class NetworkController {
 }
   }
  
-  /** Host decision: keep waiting — clear the modal but stay paused until the
-   *  player rejoins or the host resolves it. */
+  /** Host decision: keep waiting — hide the dialog but stay paused until the
+   *  player rejoins. A tap on the map shows it again. */
   waitForDisconnected(): void {
     const store = useGameStore.getState();
-    if (store.paused === PauseReason.DISCONNECT) store.setOverlay(null);
+    if (store.paused === PauseReason.DISCONNECT) store.setPausePromptHidden(true);
   }
 
   /** Index of the human player whose seat is currently in a disconnected-pause
@@ -435,7 +466,9 @@ export class NetworkController {
     this.clientSession?.close();
     this.clientSession = null;
     // Remember the room so a reloaded page can offer a one-click rejoin.
-    activeMatchStore.save(code, name, relayUrl ?? resolveRelayUrl());
+    const saved = activeMatchStore.loadFresh();
+    const token = (saved?.code === code && saved.name === name && saved.token) || newJoinToken();
+    activeMatchStore.save(code, name, relayUrl ?? resolveRelayUrl(), token);
     const store = useGameStore.getState();
     store.setNetMode(NetMode.CLIENT);
     store.setConnection(ConnectionState.CONNECTING);
@@ -456,6 +489,7 @@ export class NetworkController {
           store.setConnectionMessage('');
         },
         onData: (msg) => this.onHostMessage(msg),
+        onConnectionLost: () => this.noteConnectionLost(),
         onClose: () => {
           if (this.canceled) return;
           store.setConnection(ConnectionState.ERROR);
@@ -471,7 +505,7 @@ export class NetworkController {
       },
       relayUrl,
     );
-    this.clientSession.join(code, name);
+    this.clientSession.join(code, name, token);
     store.setMyPeerId('');
     store.setLobby({
       role: LobbyRole.CLIENT,
@@ -484,11 +518,25 @@ export class NetworkController {
     store.setScreen(Screen.LOBBY);
   }
 
+  /** The host or relay went away and the session is retrying: tell the player
+   *  if it does not come back within the grace window. */
+  noteConnectionLost(): void {
+    this.connectionLostTimer ??= setTimeout(() => {
+      this.connectionLostTimer = null;
+      this.noteHostDisconnected();
+    }, DISCONNECT_GRACE_MS);
+  }
+
+  private clearConnectionLost(): void {
+    if (this.connectionLostTimer) clearTimeout(this.connectionLostTimer);
+    this.connectionLostTimer = null;
+  }
+
   /** Fired on a relay socket close/error: pause the game while it is running
    *  so the client waits for the host to return. */
   noteHostDisconnected(): void {
     const store = useGameStore.getState();
-    if (store.screen !== Screen.GAME || store.netMode !== NetMode.CLIENT) return;
+    if (store.screen !== Screen.GAME || store.netMode !== NetMode.CLIENT || store.gameOver) return;
     if (store.paused === PauseReason.DISCONNECT) return;
     store.setPaused(PauseReason.DISCONNECT, '');
   }
@@ -502,6 +550,10 @@ export class NetworkController {
     this.hostStarted = false;
     for (const t of this.disconnectPauseTimers.values()) clearTimeout(t);
     this.disconnectPauseTimers.clear();
+    this.clearConnectionLost();
+    this.aiTakeoverSeats.clear();
+    this.predictedPending = 0;
+    this.eventsToSkip = 0;
     activeMatchStore.clear();
     this.hostSession?.close();
     this.hostSession = null;
@@ -549,6 +601,7 @@ export class NetworkController {
           this.eventsToSkip = 0;
         }
         this.markClientInGame();
+        this.clearConnectionLost();
         useGameStore.getState().setPaused(null);
         this.pendingPreExplored = this.host.exploredKeysFor(store.localPlayerIndex);
         store.setLocalPlayerIndex(msg.playerIndex);
@@ -593,7 +646,13 @@ export class NetworkController {
         break;
       }
       case HostMessageType.ERROR:
+        // Refused by the host: stop, and do not offer this match for a rejoin.
+        this.clientSession?.close();
+        this.clientSession = null;
+        activeMatchStore.clear();
         store.setConnection(ConnectionState.ERROR);
+        store.setConnectionMessage(t(msg.reason === JoinRefusal.ROOM_FULL ? 'lobby.roomFull' : 'lobby.gameRunning'));
+        this.noteHostDisconnected();
         break;
       case HostMessageType.PLAYERS_ONLINE:
         store.setPlayersOnline(msg.online);

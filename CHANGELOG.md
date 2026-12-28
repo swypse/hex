@@ -4,6 +4,24 @@ Add a line under *Unreleased* with every player-visible change. `npm version pat
 
 ## [Unreleased]
 
+### Added
+- Farms that yield more thanks to Agronomy have more and longer rows
+- New action, skill, tribe, resource and achievement icons that match the new buildings and units
+
+### Changed
+- Selected hex panel: larger text, shorter lines, unit HP, owner and terrain; two columns on low screens
+- Buildings, ships, units and icons share one palette of wood, gray and accent colors
+- Selected, error, success and hint colors are the same on every screen
+
+### Fixed
+- Action button icons and the rings around them are smooth at small sizes
+- Multiplayer: leaving a room or game disconnects at once; the others are told when a player or the host is gone
+- Multiplayer: nobody can take the seat of a player who is online by joining under their name
+- Multiplayer: a full room or a running game turns extra players away with a message
+- Multiplayer: "Wait" closes the disconnect dialog; tap the map to open it again
+- Multiplayer: a player who opens another site in the same tab no longer looks online
+- 30 Turns: the season no longer changes when the game ends
+
 ## [0.1.1] - 2026-12-11
 
 ### Added

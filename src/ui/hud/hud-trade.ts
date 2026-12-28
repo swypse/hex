@@ -7,9 +7,10 @@ import { useGameStore } from '../../store/game-store';
 import { type UIHost, type Widget } from '../host';
 import { IconButton } from '../kit/icon-button';
 import { SKILLS_BUTTON_SIZE, scoreButtonsPosition, SCORE_ACTION_BG, SCORE_ACTION_BG_ACTIVE } from './layout';
+import { THEME } from '../../gfx/theme';
 
 const BADGE_RADIUS = 9;
-const BADGE_COLOR = 0xd9534f;
+const BADGE_COLOR = THEME.status.error;
 
 /** Trade button below the achievements button; the badge counts the proposals waiting for the player, else the orders open to them. */
 export class HudTrade implements Widget {
@@ -65,7 +66,7 @@ export class HudTrade implements Widget {
     this.badge.removeChildren().forEach((c) => c.destroy({ children: true }));
     if (n <= 0) return;
     const dot = new Graphics().circle(0, 0, BADGE_RADIUS).fill(BADGE_COLOR);
-    const text = makeLabel(String(n), { fontSize: FontSize.VERY_SMALL, fill: 0xffffff });
+    const text = makeLabel(String(n), { fontSize: FontSize.VERY_SMALL, fill: THEME.white });
     text.anchor.set(0.5, 0.5);
     this.badge.addChild(dot, text);
     this.badge.position.set(SKILLS_BUTTON_SIZE - BADGE_RADIUS / 2, BADGE_RADIUS / 2);

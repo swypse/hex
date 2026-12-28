@@ -6,13 +6,14 @@ import { makeLabel } from '../gfx/label';
 import { t } from '../i18n';
 import { Button } from './kit/button';
 import { AuthStatus, ButtonStyle, FontSize } from '@enums';
+import { THEME } from '../gfx/theme';
 
 const GAP = 8;
 const NAME_MAX_WIDTH = 160;
 const PILL_PAD = 4;
 /** Diameter of the avatar circle and of the log-out icon. */
 const AVATAR_SIZE = 30;
-const ACCENT = 0x5297ff;
+const ACCENT = THEME.accent;
 
 /** Top-right account controls: Log in / Register buttons, or a user pill with Log out. */
 export class AuthBar extends Container {
@@ -41,7 +42,7 @@ export class AuthBar extends Container {
       register.x = login.width + GAP;
       this.addChild(login, register);
     } else if (status === AuthStatus.UNKNOWN) {
-      this.addChild(makeLabel(t('auth.loading'), { fontSize: FontSize.SMALL, fill: 0xeeeeee }));
+      this.addChild(makeLabel(t('auth.loading'), { fontSize: FontSize.SMALL, fill: THEME.text }));
     }
   }
 
@@ -49,8 +50,8 @@ export class AuthBar extends Container {
   private buildUser(name: string): void {
     const h = AVATAR_SIZE + PILL_PAD * 2;
     const avatarR = AVATAR_SIZE / 2;
-    const initial = makeLabel([...name][0]?.toUpperCase() ?? '?', { fontSize: FontSize.SMALL, fill: 0xffffff });
-    const label = makeLabel(name, { fontSize: FontSize.SMALL, fill: 0xffffff });
+    const initial = makeLabel([...name][0]?.toUpperCase() ?? '?', { fontSize: FontSize.SMALL, fill: THEME.white });
+    const label = makeLabel(name, { fontSize: FontSize.SMALL, fill: THEME.white });
     if (label.width > NAME_MAX_WIDTH) label.scale.set(NAME_MAX_WIDTH / label.width);
     const bg = new Graphics();
     const avatar = new Graphics().circle(0, 0, avatarR).fill(ACCENT);
@@ -65,7 +66,7 @@ export class AuthBar extends Container {
     logout.cursor = 'pointer';
     logout.on('pointertap', () => void useAuthStore.getState().logout());
     const w = logoutX + AVATAR_SIZE + PILL_PAD;
-    bg.roundRect(0, 0, w, h, h / 2).fill({ color: 0x000000, alpha: 0.35 }).stroke({ color: 0xffffff, alpha: 0.2, width: 1 });
+    bg.roundRect(0, 0, w, h, h / 2).fill({ color: THEME.black, alpha: 0.35 }).stroke({ color: THEME.white, alpha: 0.2, width: 1 });
     this.addChild(bg, avatar, initial, label, logout);
   }
 

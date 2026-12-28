@@ -6,9 +6,10 @@ import { makeIcon } from '../kit/icon';
 import { makeLabel } from '../../gfx/label';
 import { SKILLS_BUTTON_SIZE, scoreButtonsPosition } from './layout';
 import { FontSize, NetMode, Screen } from '@enums';
+import { THEME } from '../../gfx/theme';
 
-export const PLAYER_ONLINE_COLOR = 0x2ecc71;
-export const PLAYER_OFFLINE_COLOR = 0xe74c3c;
+export const PLAYER_ONLINE_COLOR = THEME.status.good;
+export const PLAYER_OFFLINE_COLOR = THEME.status.error;
 
 const GAP = 6;
 const SIZE = SKILLS_BUTTON_SIZE;
@@ -16,7 +17,7 @@ const DOT_RADIUS = 6;
 const READOUT_PAD_X = 8;
 const READOUT_PAD_Y = 6;
 const READOUT_RADIUS = 6;
-const READOUT_BG = { color: 0x000000, alpha: 0.8 };
+const READOUT_BG = { color: THEME.black, alpha: 0.8 };
 const READOUT_FONT_SIZE = FontSize.NORMAL;
 
 /** Compact online-players column: one 40px tribe circle per human player,
@@ -70,11 +71,11 @@ export class HudPlayers implements Widget {
     const r = SIZE / 2;
 
     const circle = new Graphics();
-    circle.circle(0, 0, r).fill(0xffffff);
+    circle.circle(0, 0, r).fill(THEME.white);
     circle.position.set(r, r);
 
     const clip = new Graphics();
-    clip.circle(0, 0, r).fill(0xffffff);
+    clip.circle(0, 0, r).fill(THEME.white);
     clip.position.set(r, r);
 
     const icon = makeIcon(`${tribe.code}-icon.png`, SIZE);
@@ -82,7 +83,7 @@ export class HudPlayers implements Widget {
     icon.position.set(r, r);
 
     const dot = new Graphics();
-    dot.circle(0, 0, DOT_RADIUS).fill(online ? PLAYER_ONLINE_COLOR : PLAYER_OFFLINE_COLOR).stroke({ width: 2, color: 0xffffff });
+    dot.circle(0, 0, DOT_RADIUS).fill(online ? PLAYER_ONLINE_COLOR : PLAYER_OFFLINE_COLOR).stroke({ width: 2, color: THEME.white });
     dot.position.set(r + r - DOT_RADIUS - 2, r - r + DOT_RADIUS + 2);
 
     const readout = this.makeReadout(`${name} — ${tribe.name}`);
@@ -109,7 +110,7 @@ export class HudPlayers implements Widget {
   }
 
   private makeReadout(text: string): Container {
-    const label = makeLabel(text, { fontSize: READOUT_FONT_SIZE, fill: 0xffffff });
+    const label = makeLabel(text, { fontSize: READOUT_FONT_SIZE, fill: THEME.white });
     const boxW = label.width + READOUT_PAD_X * 2;
     const boxH = label.height + READOUT_PAD_Y * 2;
     const readout = new Container();

@@ -2,6 +2,7 @@ import { Application, Container, Graphics, BitmapText } from 'pixi.js';
 import { makeLabel } from './label';
 import { markDirty } from './render-gate';
 import { FontSize, GameFont } from '@enums';
+import { THEME } from './theme';
 
 const TRIANGLE_H = 8;
 const TRIANGLE_W = 14;
@@ -37,8 +38,8 @@ export class Tooltip {
     this.el.eventMode = 'static';
     this.el.zIndex = 1000;
     this.bg = new Graphics();
-    this.title = makeLabel('', { font: GameFont.SEMIBOLD, fontSize: FontSize.SMALL, fill: 0xffffff });
-    this.text = makeLabel('', { fontSize: FontSize.VERY_SMALL, fill: 0xeeeeee });
+    this.title = makeLabel('', { font: GameFont.SEMIBOLD, fontSize: FontSize.SMALL, fill: THEME.white });
+    this.text = makeLabel('', { fontSize: FontSize.VERY_SMALL, fill: THEME.text });
     this.el.addChild(this.bg, this.title, this.text);
     this.el.on('pointerover', () => this.cancelHide());
     this.el.on('pointerout', () => this.hideAfter(500));
@@ -104,8 +105,8 @@ export class Tooltip {
     const boxY = global.y + target.height / 2;
     this.bg.clear()
       .moveTo(triX, 0).lineTo(triX - TRIANGLE_W / 2, TRIANGLE_H).lineTo(triX + TRIANGLE_W / 2, TRIANGLE_H).closePath()
-      .fill({ color: 0x000000, alpha: 0.8 })
-      .roundRect(0, TRIANGLE_H, boxW, boxH, RADIUS).fill({ color: 0x000000, alpha: 0.8 });
+      .fill({ color: THEME.black, alpha: 0.8 })
+      .roundRect(0, TRIANGLE_H, boxW, boxH, RADIUS).fill({ color: THEME.black, alpha: 0.8 });
     this.title.position.set(PAD_X, TRIANGLE_H + PAD_Y);
     this.text.position.set(PAD_X, TRIANGLE_H + PAD_Y + this.title.height + 4);
     this.el.position.set(boxX, boxY);

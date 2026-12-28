@@ -2,10 +2,10 @@ import { type GameEvent } from '../game/events';
 import { type GameStateSnapshot } from '../game/state';
 import { type Command } from '../game/simulator';
 import { Tribe } from '../game/tribes';
-import { ClientMessageType, HostMessageType } from '@enums';
+import { ClientMessageType, HostMessageType, type JoinRefusal } from '@enums';
 
 export type ClientMessage =
-  | { type: ClientMessageType.JOIN; name: string }
+  | { type: ClientMessageType.JOIN; name: string; token?: string }
   | { type: ClientMessageType.PICK_TRIBE; tribeId: Tribe }
   | { type: ClientMessageType.READY }
   | { type: ClientMessageType.COMMAND; cmd: Command };
@@ -15,7 +15,7 @@ export type HostMessage =
   | { type: HostMessageType.STATE; state: GameStateSnapshot; playerIndex: number }
   | { type: HostMessageType.EVENTS; events: GameEvent[] }
   | { type: HostMessageType.PLAYERS_ONLINE; online: boolean[] }
-  | { type: HostMessageType.ERROR; message: string };
+  | { type: HostMessageType.ERROR; reason: JoinRefusal };
 
 export interface LobbyPlayer {
   peerId: string;

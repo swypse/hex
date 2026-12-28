@@ -22,6 +22,7 @@ import { Popup } from '../kit/popup';
 import { PopupDialog } from './popup-dialog';
 import { FontSize, OverlayKind } from '@enums';
 import { tileAt } from '../../game/map/tile-index';
+import { THEME } from '../../gfx/theme';
 
 export class UnitHelpDialog extends PopupDialog {
   private close(): void {
@@ -97,7 +98,7 @@ export class UnitHelpDialog extends PopupDialog {
       for (const line of lines) {
         const bullet = makeLabel(line, {
           fontSize: FontSize.SMALL,
-          fill: 0xeeeeee,
+          fill: THEME.text,
           lineHeight: BODY_LINE_HEIGHT,
           wordWrap: true,
           wordWrapWidth: popup.contentWidth,
@@ -114,7 +115,7 @@ export class UnitHelpDialog extends PopupDialog {
     const unit = tile.unit!;
     const desc = makeLabel(unitHelpDescription(unit), {
       fontSize: FontSize.SMALL,
-      fill: 0xeeeeee,
+      fill: THEME.text,
       lineHeight: BODY_LINE_HEIGHT,
       wordWrap: true,
       wordWrapWidth: popup.contentWidth,
@@ -128,7 +129,7 @@ export class UnitHelpDialog extends PopupDialog {
       const icon = makeIcon(stat.icon, 16);
       icon.anchor.set(0, 0);
       icon.position.set(0, y + (statH - 16) / 2);
-      const label = makeLabel(stat.text, { fontSize: FontSize.SMALL, fill: 0xeeeeee });
+      const label = makeLabel(stat.text, { fontSize: FontSize.SMALL, fill: THEME.text });
       label.position.set(19, y);
       popup.content.addChild(icon, label);
       y += statH;
@@ -138,7 +139,7 @@ export class UnitHelpDialog extends PopupDialog {
     for (const line of lines) {
       const bullet = makeLabel(line, {
         fontSize: FontSize.SMALL,
-        fill: 0xeeeeee,
+        fill: THEME.text,
         lineHeight: BODY_LINE_HEIGHT,
         wordWrap: true,
         wordWrapWidth: popup.contentWidth,

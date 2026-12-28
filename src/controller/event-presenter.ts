@@ -31,6 +31,7 @@ import { AttackImpact, BonusKind, BuildingKind, GameEventType, NetMode, Selectio
 import { sleep } from '../util/sleep';
 import { tileAt } from '../game/map/tile-index';
 import { EventEffects, RAYS_DAMAGE_COLOR } from './event-effects';
+import { THEME } from '../gfx/theme';
 
 const HEX_SIZE = 40;
 
@@ -40,7 +41,7 @@ const VILLAGE_CAPTURED_TOOLTIP_MS = 500;
 const COMBAT_ADVANCE_MS = 180;
 
 
-const ACH_CHIP_BG = 0x373748;
+const ACH_CHIP_BG = THEME.chipBg;
 const ACH_CHIP_SIZE = 64;
 
 /** Pause after one of the local player's own (or visible ally) events. */
@@ -413,7 +414,7 @@ export class EventPresenter {
             const unit = this.findUnitById(e.unitId);
             if (unit) {
               const t = tileAt(sim.map, unit.q, unit.r);
-              if (t) this.effects.spawnHpText(t, `+${e.amount ?? HEAL_AMOUNT}`, 0x44ff44);
+              if (t) this.effects.spawnHpText(t, `+${e.amount ?? HEAL_AMOUNT}`, THEME.status.good);
             }
             break;
           }
@@ -526,7 +527,7 @@ export class EventPresenter {
           case GameEventType.STARVATION: {
             for (const u of e.units) {
               const ut = tileAt(sim.map, u.q, u.r);
-              if (ut && u.damage > 0 && isExploredFor(ut, local)) this.effects.spawnHpText(ut, `-${u.damage}`, 0xff4d4d);
+              if (ut && u.damage > 0 && isExploredFor(ut, local)) this.effects.spawnHpText(ut, `-${u.damage}`, THEME.map.damage);
             }
             this.host.render();
             break;
@@ -540,7 +541,7 @@ export class EventPresenter {
               await sleep(100);
             }
             if (trapTile) {
-              this.effects.spawnHpText(trapTile, `-${e.damage}`, 0xff6666);
+              this.effects.spawnHpText(trapTile, `-${e.damage}`, THEME.map.damage);
               if (isExploredFor(trapTile, local)) this.effects.spawnRays(trapTile, RAYS_DAMAGE_COLOR);
             }
             // attackerIndex is the player whose move set the trap off.
@@ -835,10 +836,10 @@ export class EventPresenter {
       if (mapView) this.host.render();
       if (!e.missed && impact) sfx.play(impact);
       if (e.missed) {
-        if (targetTile && attackerVisible) this.effects.spawnHpText(targetTile, t('msg.miss'), 0xffa500);
+        if (targetTile && attackerVisible) this.effects.spawnHpText(targetTile, t('msg.miss'), THEME.status.warningText);
       } else {
-        if (e.attackerDamage > 0 && targetTile && attackerVisible) this.effects.spawnHpText(targetTile, `-${e.attackerDamage}`, 0xff4444, attackerTile);
-        if (e.targetDamage > 0 && attackerTile && targetVisible) this.effects.spawnHpText(attackerTile, `-${e.targetDamage}`, 0xff4444, targetTile);
+        if (e.attackerDamage > 0 && targetTile && attackerVisible) this.effects.spawnHpText(targetTile, `-${e.attackerDamage}`, THEME.map.damage, attackerTile);
+        if (e.targetDamage > 0 && attackerTile && targetVisible) this.effects.spawnHpText(attackerTile, `-${e.targetDamage}`, THEME.map.damage, targetTile);
         if (mapView && e.attackerDamage > 0 && targetTile && attackerVisible) this.hitUnit(targetTile, attackerTile, e.attackerPre);
         if (mapView && e.targetDamage > 0 && attackerTile && targetVisible) this.hitUnit(attackerTile, targetTile, e.targetPre);
       }
@@ -902,7 +903,7 @@ export class EventPresenter {
     if (!mapView || !e.towerHit) return;
     const key = axialKey(e.targetTile);
     const hitAgain = later.some((l) => l.type === GameEventType.SIEGE && l.towerHit && axialKey(l.targetTile) === key);
-    if (tile && !e.missed) this.effects.spawnHpText(tile, `-${e.towerHit.damage}`, 0xff4444);
+    if (tile && !e.missed) this.effects.spawnHpText(tile, `-${e.towerHit.damage}`, THEME.map.damage);
     const hp = e.buildingHp ?? e.towerHit.pre;
     this.towerStage.set(key, { kind: BuildingKind.TOWER, level: 1, hp });
     mapView.setBuildingOverrides(this.towerStage);
@@ -1012,7 +1013,7 @@ export class EventPresenter {
     // Attacker's blow lands on the target first.
     if (e.attackerDamage > 0) {
       this.hitUnit(targetTile, attackerTile, e.attackerPre);
-      this.effects.spawnHpText(targetTile, `-${e.attackerDamage}`, 0xff4444, attackerTile);
+      this.effects.spawnHpText(targetTile, `-${e.attackerDamage}`, THEME.map.damage, attackerTile);
       target.hp = Math.max(0, target.hp - e.attackerDamage);
       this.host.render();
     }
@@ -1041,7 +1042,7 @@ export class EventPresenter {
         await mapView.lungeUnit(targetKey, attackerKey, 10 / scale);
       }
       this.hitUnit(attackerTile, targetTile, e.targetPre);
-      this.effects.spawnHpText(attackerTile, `-${e.targetDamage}`, 0xff4444, targetTile);
+      this.effects.spawnHpText(attackerTile, `-${e.targetDamage}`, THEME.map.damage, targetTile);
       attacker.hp = Math.max(0, attacker.hp - e.targetDamage);
       this.host.render();
     }
@@ -1096,7 +1097,7 @@ export class EventPresenter {
     if (impact) sfx.play(impact);
     if (e.attackerDamage > 0 && targetVisible) {
       this.hitUnit(targetTile, attackerTile, e.attackerPre);
-      this.effects.spawnHpText(targetTile, `-${e.attackerDamage}`, 0xff4444, attackerTile);
+      this.effects.spawnHpText(targetTile, `-${e.attackerDamage}`, THEME.map.damage, attackerTile);
       target.hp = Math.max(0, target.hp - e.attackerDamage);
       this.host.render();
     }
@@ -1569,7 +1570,7 @@ export class EventPresenter {
     for (const hit of units) {
       const tile = tileAt(sim.map, hit.q, hit.r);
       if (!tile || !isExploredFor(tile, local)) continue;
-      this.effects.spawnHpText(tile, `-${hit.damage}`, 0xff4d4d);
+      this.effects.spawnHpText(tile, `-${hit.damage}`, THEME.map.damage);
       if (hit.died) {
         this.effects.spawnDeath(tile);
         burst = true;
@@ -1578,7 +1579,7 @@ export class EventPresenter {
     for (const hit of buildings) {
       const tile = tileAt(sim.map, hit.q, hit.r);
       if (!tile) continue;
-      this.effects.spawnHpText(tile, '-1', 0xffa040);
+      this.effects.spawnHpText(tile, '-1', THEME.status.warningText);
       if (debris && isExploredFor(tile, local)) this.effects.spawnDebris(tile);
     }
     for (const road of roads) {

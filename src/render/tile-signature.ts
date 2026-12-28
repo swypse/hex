@@ -4,7 +4,7 @@ import { portDirection } from '../game/economy/buildings';
 import { isExploredFor } from '../game/map/explore';
 import { adjacentFarmCount, farmYield } from '../game/economy/food';
 import { type Player } from '../game/players';
-import { BuildingKind, Season } from '@enums';
+import { BuildingKind, FarmLook, Season } from '@enums';
 import { weatherOverlayAt } from '../game/weather/weather';
 import { clamp } from '../util/math';
 
@@ -18,10 +18,12 @@ export interface Viewport {
   labelsHidden?: boolean;
 }
 
-/** Whether a farm yields no food right now (winter without Agronomy, fire), so it is drawn black and white. */
-export function farmIsIdle(map: GameMap, tile: MapTile, players?: readonly Player[]): boolean {
+/** Art of a farm by its yield right now, compared with the same farm without its owner's Agronomy. */
+export function farmLook(map: GameMap, tile: MapTile, players?: readonly Player[]): FarmLook {
   const owner = tile.ownedBy === null ? undefined : players?.[tile.ownedBy];
-  return farmYield(owner, map, tile) === 0;
+  const food = farmYield(owner, map, tile);
+  if (food === 0) return FarmLook.IDLE;
+  return food > farmYield(null, map, tile) ? FarmLook.RICH : FarmLook.NORMAL;
 }
 
 /** Adjacent own farms of a granary, clamped to the available art (1..6). */
@@ -79,8 +81,8 @@ export function tileSignature(
     tile.fireTrail ? 'ft' : '',
     hidden ? 'h' : '',
     tile.building ? tile.building.kind : '',
-    // A farm that yields nothing swaps to its black-and-white art.
-    tile.building?.kind === BuildingKind.FARM ? (farmIsIdle(map, tile, players) ? 'idle' : '') : '',
+    // A farm that yields nothing or more than usual swaps its art.
+    tile.building?.kind === BuildingKind.FARM ? farmLook(map, tile, players) : '',
     tile.building?.kind === BuildingKind.PORT ? (portDirection(map, tile) ?? '-') : '',
     tile.building?.kind === BuildingKind.TEMPLE || tile.building?.kind === BuildingKind.FOREST_TEMPLE ? String(tile.building.level) : '',
     tile.building?.kind === BuildingKind.GRANARY ? String(granaryFarmCount(map, tile)) : '',

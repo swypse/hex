@@ -255,12 +255,12 @@ export class HudContextMenu implements Widget {
     const el = new Container();
     el.zIndex = 100;
     const body = new Graphics();
-    body.roundRect(0, 0, w, h, 6).fill({ color: 0x000000, alpha: 0.92 });
+    body.roundRect(0, 0, w, h, 6).fill({ color: THEME.black, alpha: 0.92 });
     // Arrow below the body (popup above the tile) or above it (popup below the tile); place() picks one.
     const triDown = new Graphics();
-    triDown.poly([w / 2 - TRI_W / 2, h, w / 2 + TRI_W / 2, h, w / 2, h + TRI_H]).fill(0x000000);
+    triDown.poly([w / 2 - TRI_W / 2, h, w / 2 + TRI_W / 2, h, w / 2, h + TRI_H]).fill(THEME.black);
     const triUp = new Graphics();
-    triUp.poly([w / 2 - TRI_W / 2, 0, w / 2 + TRI_W / 2, 0, w / 2, -TRI_H]).fill(0x000000);
+    triUp.poly([w / 2 - TRI_W / 2, 0, w / 2 + TRI_W / 2, 0, w / 2, -TRI_H]).fill(THEME.black);
     const tri = new Container();
     tri.addChild(triDown, triUp);
     el.addChild(body, tri);
@@ -276,12 +276,12 @@ export class HudContextMenu implements Widget {
         btn.position.set(PAD_X + rowStart(row) + j * (ICON_SIZE + ICON_GAP), y);
         item.icon.position.set(ICON_SIZE / 2, ICON_SIZE / 2);
         if (item.round) {
-          const clip = new Graphics().circle(ICON_SIZE / 2, ICON_SIZE / 2, ICON_SIZE / 2).fill(0xffffff);
+          const clip = new Graphics().circle(ICON_SIZE / 2, ICON_SIZE / 2, ICON_SIZE / 2).fill(THEME.white);
           item.icon.mask = clip;
           btn.addChild(clip);
         }
         btn.addChild(item.icon);
-        if (item.round) btn.addChild(new Graphics().circle(ICON_SIZE / 2, ICON_SIZE / 2, ICON_SIZE / 2 - 0.5).stroke({ width: 1.5, color: 0xffffff, alpha: 0.8 }));
+        if (item.round) btn.addChild(new Graphics().circle(ICON_SIZE / 2, ICON_SIZE / 2, ICON_SIZE / 2 - 0.5).stroke({ width: 1.5, color: THEME.white, alpha: 0.8 }));
         btn.hitArea = new Rectangle(0, 0, ICON_SIZE, ICON_SIZE);
         btn.alpha = item.disabled ? 0.5 : 1;
         if (!item.disabled) {

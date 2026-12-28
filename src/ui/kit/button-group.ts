@@ -17,7 +17,7 @@ interface ButtonGroupOpts {
   widths?: number[];
 }
 
-const TRACK_COLOR = 0x14172a;
+const TRACK_COLOR = THEME.track;
 const TRACK_ALPHA = 0.85;
 const TRACK_RADIUS = THEME.radius + 4;
 

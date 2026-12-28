@@ -1,5 +1,5 @@
 import { t } from '../../i18n';
-import type { Container } from 'pixi.js';
+import type { Application, Container } from 'pixi.js';
 import { gameController } from '../../controller/game-controller';
 import { hasSkill } from '../../game/skills';
 import { networkStock } from '../../game/economy/stock';
@@ -15,6 +15,7 @@ import { Popup } from '../kit/popup';
 import { PopupDialog } from './popup-dialog';
 import { FontSize, SkillId, UnitType } from '@enums';
 import { tileAt } from '../../game/map/tile-index';
+import { THEME } from '../../gfx/theme';
 
 // Fixed 3-icon grid: 3 columns, 4px margins around each cell.
 const COLS = 3;
@@ -58,6 +59,7 @@ export class SpawnDialog extends PopupDialog {
   /** Grid index chosen with the keyboard. */
   private selected = 0;
   private showingReasons = false;
+  private app?: Application;
   mount(host: UIHost, root: Container): void {
     const s = useGameStore.getState();
     const map = gameController.getMap();
@@ -77,6 +79,7 @@ export class SpawnDialog extends PopupDialog {
     });
     root.addChild(popup.el);
     this.popup = popup;
+    this.app = host.app;
     this.selected = Math.max(0, this.types().findIndex((type) => this.reasons(type).length === 0));
     this.drawGrid();
     popup.finish();
@@ -176,6 +179,7 @@ export class SpawnDialog extends PopupDialog {
       const disabled = reasons.length > 0;
       const info = UNIT_TYPES[type];
       const item = makeActionCircleButton({
+        app: this.app,
         icon: `action-spawn-${type}`,
         name: UNIT_TYPE_NAMES[type],
         cost: resourceCostParts({ ...EMPTY_COST, money: info.price, wood: info.priceWood, ore: info.priceOre }),
@@ -200,7 +204,7 @@ export class SpawnDialog extends PopupDialog {
     const lines = this.reasons(type);
     const name = makeLabel(t('spawn.cannot', { unit: UNIT_TYPE_NAMES[type] }), {
       fontSize: FontSize.SMALL,
-      fill: 0xffffff,
+      fill: THEME.white,
     });
     name.position.set(0, 0);
     content.addChild(name);
@@ -208,7 +212,7 @@ export class SpawnDialog extends PopupDialog {
     for (const line of lines) {
       const t = makeLabel(line, {
         fontSize: FontSize.SMALL,
-        fill: 0xcccccc,
+        fill: THEME.textMuted,
         wordWrap: true,
         wordWrapWidth: this.popup.contentWidth
       });

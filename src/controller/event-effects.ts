@@ -96,7 +96,7 @@ export class EventEffects {
     const local = useGameStore.getState().localPlayerIndex;
     if (playerIndex !== local && !isExploredFor(tile, local)) return;
     // Let the -N damage number appear first.
-    setTimeout(() => this.floatUp(tile, [{ text: `+${amount}`, color: 0xffd700 }], { background: true }), SCORE_FLY_DELAY_MS);
+    setTimeout(() => this.floatUp(tile, [{ text: `+${amount}`, color: THEME.highlight }], { background: true }), SCORE_FLY_DELAY_MS);
   }
 
   /** Floating hp text at `tile`; for damage, `from` is the attacker's tile the number is thrown away from. */

@@ -59,6 +59,7 @@ export class BuilderBuildDialog extends PopupDialog {
     const left = (popup.contentWidth - gridW) / 2;
     BUILD_KINDS.forEach(({ kind, nameKey, cost }, i) => {
       const item = makeActionCircleButton({
+        app: host.app,
         icon: kind,
         name: t(nameKey),
         cost: resourceCostParts(cost),

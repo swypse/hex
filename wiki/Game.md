@@ -25,6 +25,8 @@ Chosen on the setup screen.
 
 A player hosts a room (2-7 human players, optional AI opponents) or joins by code. Each human controls their own tribe;
 rules are the single-player ones. The room starts once everyone has picked a tribe and is ready.
+A full room or a running game refuses new players. A dropped player can rejoin their own seat; leaving the game
+disconnects at once.
 
 ## Tribes
 
@@ -315,7 +317,8 @@ The resource bar always shows money and its income; wood, stone, ore and food sh
 Each village eats `floor(level / 2)` food a round (a level 1 village eats nothing). Each unit raised by a village (its
 home village) also eats: warrior, archer, rider 1; shield 2; banner 1; swordsman, knight, catapult and the other special units 3. Farms
 yield 3 (4 with Agronomy in a village with a university; 0 in winter, 1 with Agronomy there; halved in a drought). A
-desert farm always yields 2 (+1 with Agronomy), whatever the season or weather.
+desert farm always yields 2 (+1 with Agronomy), whatever the season or weather. On the map a farm that yields nothing is
+gray, and one that yields more thanks to Agronomy has more and longer rows.
 
 At the end of each round (after income), for every player and food network:
 

@@ -18,9 +18,10 @@ import {
 } from './layout';
 import { BuffId, FontSize, NetMode, SkillId, GameFont } from '@enums';
 import { makeSkillMedallion } from '../kit/skill-medallion';
+import { THEME } from '../../gfx/theme';
 
 const SCORE_FONT_SIZE = FontSize.BIG;
-const SCORE_COLOR = 0xffffff;
+const SCORE_COLOR = THEME.white;
 const CHIP_RADIUS = SCORE_CHIP_RADIUS;
 const PAD = SCORE_PAD;
 const TOP_OFFSET = SCORE_TOP_OFFSET;
@@ -102,9 +103,9 @@ export class HudScore implements Widget {
     const chip = new Container();
     const radius = CHIP_RADIUS;
     const circle = new Graphics();
-    circle.circle(0, 0, radius).fill(0xffffff);
+    circle.circle(0, 0, radius).fill(THEME.white);
     const clip = new Graphics();
-    clip.circle(0, 0, radius).fill(0xffffff);
+    clip.circle(0, 0, radius).fill(THEME.white);
     const icon = makeIcon(`${code ?? '?'}-icon.png`, radius * 2);
     icon.mask = clip;
     chip.addChild(circle, clip, icon);
@@ -194,7 +195,7 @@ export class HudScore implements Widget {
     medallion.position.set(MEDALLION_MARGIN + MEDALLION_SIZE / 2, MEDALLION_MARGIN + MEDALLION_SIZE / 2);
     const desc = makeLabel(info.description, {
       fontSize: POPUP_BODY_SIZE,
-      fill: 0xeeeeee,
+      fill: THEME.text,
       wordWrap: true,
       wordWrapWidth: popup.contentWidth - MEDALLION_SIZE - MEDALLION_MARGIN * 2 - MEDALLION_GAP,
     });
@@ -203,7 +204,7 @@ export class HudScore implements Widget {
     // Must render in the overlay layer (above the map and HUD), not on the
     // stage — stage children sit below screen/overlay layers by default.
     const catcher = new Graphics();
-    catcher.rect(0, 0, this.host.app.screen.width, this.host.app.screen.height).fill({ color: 0x000000, alpha: 0 });
+    catcher.rect(0, 0, this.host.app.screen.width, this.host.app.screen.height).fill({ color: THEME.black, alpha: 0 });
     catcher.eventMode = 'static';
     catcher.on('pointertap', onDone);
     this.host.overlayLayer.addChild(catcher, popup.el);

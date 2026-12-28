@@ -69,7 +69,7 @@ export class IconButton extends Container {
 
   private redrawDisabled(): void {
     if (this.transparentDisabled) {
-      this.bg.clear().circle(this.size / 2, this.size / 2, this.size / 2).fill({ color: 0xffffff, alpha: 0 });
+      this.bg.clear().circle(this.size / 2, this.size / 2, this.size / 2).fill({ color: THEME.white, alpha: 0 });
     } else {
       this.redraw(this.baseColor);
     }

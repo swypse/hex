@@ -3,10 +3,11 @@ import { FontSize } from '@enums';
 import { makeLabel } from '../../gfx/label';
 import { t } from '../../i18n';
 import { TOOLBAR_HEIGHT } from '../hud/layout';
+import { THEME } from '../../gfx/theme';
 
 /** The centred "Loading..." text; place it with `placeLoadingLabel`. */
 export function makeLoadingLabel(): BitmapText {
-  return makeLabel(t('loading.text'), { fontSize: FontSize.BIG, fill: 0xffffff, anchor: [0.5, 0.5] });
+  return makeLabel(t('loading.text'), { fontSize: FontSize.BIG, fill: THEME.white, anchor: [0.5, 0.5] });
 }
 
 /** Centres it above the toolbar: every loading screen must agree, or the text jumps. */

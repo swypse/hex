@@ -1,6 +1,7 @@
 import { Container, Graphics } from 'pixi.js';
 import { makeLabel } from '../../gfx/label';
 import { FontSize } from '@enums';
+import { THEME } from '../../gfx/theme';
 
 const KEY_PAD_X = 6;
 const KEY_PAD_Y = 3;
@@ -22,16 +23,16 @@ export class KeyHints extends Container {
     super();
     let x = 0;
     for (const hint of hints) {
-      const key = makeLabel(hint.key, { fontSize: FontSize.VERY_SMALL, fill: 0xffffff });
+      const key = makeLabel(hint.key, { fontSize: FontSize.VERY_SMALL, fill: THEME.white });
       const capW = key.width + KEY_PAD_X * 2;
       const capH = key.height + KEY_PAD_Y * 2;
       const cap = new Graphics()
         .roundRect(0, 0, capW, capH, KEY_RADIUS)
-        .fill({ color: 0xffffff, alpha: 0.12 })
-        .stroke({ color: 0xffffff, alpha: 0.45, width: 1 });
+        .fill({ color: THEME.white, alpha: 0.12 })
+        .stroke({ color: THEME.white, alpha: 0.45, width: 1 });
       cap.position.set(x, 0);
       key.position.set(x + KEY_PAD_X, KEY_PAD_Y);
-      const label = makeLabel(hint.label, { fontSize: FontSize.VERY_SMALL, fill: 0xcfd6ee });
+      const label = makeLabel(hint.label, { fontSize: FontSize.VERY_SMALL, fill: THEME.textMuted });
       label.position.set(x + capW + KEY_TO_LABEL_GAP, (capH - label.height) / 2);
       this.addChild(cap, key, label);
       x += capW + KEY_TO_LABEL_GAP + label.width + ITEM_GAP;
@@ -40,7 +41,7 @@ export class KeyHints extends Container {
     const bounds = this.getLocalBounds();
     this.addChildAt(new Graphics()
       .roundRect(-BACK_PAD, -BACK_PAD, bounds.width + BACK_PAD * 2, bounds.height + BACK_PAD * 2, KEY_RADIUS)
-      .fill({ color: 0x000000, alpha: 0.55 }), 0);
+      .fill({ color: THEME.black, alpha: 0.55 }), 0);
   }
 }
 

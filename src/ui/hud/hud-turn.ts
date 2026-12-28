@@ -7,6 +7,7 @@ import { makeLabel } from '../../gfx/label';
 import { t } from '../../i18n';
 import { TURN_BAR_HEIGHT } from './layout';
 import { FontSize, GameMode, Screen } from '@enums';
+import { THEME } from '../../gfx/theme';
 
 export class HudTurn implements Widget {
   private el: Container | null = null;
@@ -19,7 +20,7 @@ export class HudTurn implements Widget {
     this.host = host;
     const el = new Container();
     const fontSize = FontSize.VERY_SMALL;
-    const text = makeLabel('', { fontSize, fill: 0xffffff });
+    const text = makeLabel('', { fontSize, fill: THEME.white });
     text.anchor.set(0.5, 0.5);
     el.addChild(text);
     root.addChild(el);
@@ -47,6 +48,8 @@ export class HudTurn implements Widget {
     // no game-mode / turn-number prefix.
     if (s.watching) {
       this.text.text = t('hud.watchMode', { turn: s.turn });
+    } else if (s.pausePromptHidden) {
+      this.text.text = t('hud.waitingReconnect', { name: s.pausedName });
     } else if (current && local && current.index !== local.index) {
       const tribe = tribeById(current.tribe);
       const known = new Set<number>([local.tribe, ...(local.knownTribes ?? [])]);

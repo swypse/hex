@@ -4,3 +4,4 @@ worker/.wrangler/
 blog/
 dist-itch/
 *.zip
+*.blend1

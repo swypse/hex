@@ -8,6 +8,7 @@ export const BUILDING_TILE_FILES: string[] = [
   'sawmill',
   'mine',
   'farm',
+  'farm-agronomy',
   'granary',
   'granary-2',
   'granary-3',

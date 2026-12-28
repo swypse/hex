@@ -47,6 +47,7 @@ import { APP_VERSION_LABEL } from '../../util/app-version';
 import { MULTIPLAYER_ENABLED } from '../../util/build-flags';
 import { AuthDialog } from '../overlays/auth-dialog';
 import { clamp } from '../../util/math';
+import { THEME } from '../../gfx/theme';
 
 /** Popup-backed dialog the start screen can show (settings / about). */
 interface ModalView {
@@ -82,7 +83,7 @@ class SettingsPanel {
     const blockGap = 22;
     let y = 0;
 
-    const difficultyLabel = makeLabel(t('settings.difficulty'), { fontSize: FontSize.SMALL, fill: 0xeeeeee });
+    const difficultyLabel = makeLabel(t('settings.difficulty'), { fontSize: FontSize.SMALL, fill: THEME.text });
     difficultyLabel.position.set(0, y);
     content.addChild(difficultyLabel);
     y += difficultyLabel.height + 8;
@@ -117,7 +118,7 @@ class SettingsPanel {
     content.addChild(soundSwitch.el);
     y += soundSwitch.el.height + blockGap;
 
-    const langLabel = makeLabel(t('settings.language'), { fontSize: FontSize.SMALL, fill: 0xeeeeee });
+    const langLabel = makeLabel(t('settings.language'), { fontSize: FontSize.SMALL, fill: THEME.text });
     langLabel.position.set(0, y);
     content.addChild(langLabel);
     y += langLabel.height + 8;
@@ -271,7 +272,7 @@ export class StartScreen implements ScreenController {
       this.root.addChild(this.authBar);
     }
     this.root.addChild(this.hints);
-    this.versionLabel = makeLabel(APP_VERSION_LABEL, { fontSize: FontSize.VERY_SMALL, fill: 0xffffff });
+    this.versionLabel = makeLabel(APP_VERSION_LABEL, { fontSize: FontSize.VERY_SMALL, fill: THEME.white });
     this.versionLabel.alpha = 0.6;
     this.root.addChild(this.versionLabel);
     const column = this.scroll?.content ?? this.root;
@@ -372,7 +373,7 @@ export class StartScreen implements ScreenController {
       b.position.set(colX, y);
       y += b.boxHeight + ROW_GAP;
     }
-    this.divider?.clear().rect(0, 0, colW, 1).fill({ color: 0xffffff, alpha: 0.25 });
+    this.divider?.clear().rect(0, 0, colW, 1).fill({ color: THEME.white, alpha: 0.25 });
     this.divider?.position.set(colX, glyphTop + dividerTop);
     // Footer links sit flush with the two edges of the button column.
     this.settingsBtn?.position.set(colX, glyphTop + footerTop);

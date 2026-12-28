@@ -16,6 +16,7 @@ import { RESOURCE_PANEL_TOP_MARGIN } from './layout';
 import { RESOURCE_TOOLTIPS } from './resource-tooltips';
 import { FontSize, ResourceKind, GameFont } from '@enums';
 import { tileAt } from '../../game/map/tile-index';
+import { THEME } from '../../gfx/theme';
 
 export class HudResourcePanel implements Widget {
   private el: Container | null = null;
@@ -131,7 +132,7 @@ export class HudResourcePanel implements Widget {
       this.el.addChild(icon, value);
       let rowW = value.width;
       if (row.income !== '') {
-        const income = makeLabel(row.income, { font: GameFont.SEMIBOLD, fontSize: FontSize.VERY_SMALL, fill: 0xffffff });
+        const income = makeLabel(row.income, { font: GameFont.SEMIBOLD, fontSize: FontSize.VERY_SMALL, fill: THEME.white });
         income.alpha = 0.8;
         income.eventMode = 'static';
         income.cursor = 'pointer';
@@ -171,7 +172,7 @@ export class HudResourcePanel implements Widget {
     for (const line of lines) {
       const label = makeLabel(line, {
         fontSize: FontSize.SMALL,
-        fill: 0xeeeeee,
+        fill: THEME.text,
         wordWrap: true,
         wordWrapWidth: popup.contentWidth,
       });

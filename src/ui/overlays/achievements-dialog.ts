@@ -9,6 +9,7 @@ import { makeLabel } from '../../gfx/label';
 import { makeAchievementChip } from '../kit/tribe-chip';
 import { Popup } from '../kit/popup';
 import { FontSize, GameFont } from '@enums';
+import { THEME } from '../../gfx/theme';
 
 const ROW_ICON = 64;
 const ICON_LABEL_GAP = 18;
@@ -16,9 +17,9 @@ const ROW_GAP = 18;
 const DETAIL_ICON = 64;
 const DETAIL_GAP = 14;
 const PROGRESS_GAP = 2;
-const OPENED_BORDER_COLOR = 0xff8c00;
+const OPENED_BORDER_COLOR = THEME.brand;
 const OPENED_BORDER_WIDTH = 4;
-const CHIP_BG = 0x373748;
+const CHIP_BG = THEME.chipBg;
 
 export class AchievementsDialog {
   private popup: Popup | null = null;
@@ -68,7 +69,7 @@ export class AchievementsDialog {
       const name = makeLabel(t(a.nameKey), {
         font: GameFont.SEMIBOLD,
         fontSize: FontSize.SMALL,
-        fill: opened.has(a.id) ? 0xffffff : 0x999999,
+        fill: opened.has(a.id) ? THEME.white : THEME.textDim,
         wordWrap: true,
         wordWrapWidth: labelW,
       });
@@ -77,7 +78,7 @@ export class AchievementsDialog {
       const progress = prog
         ? makeLabel(t(a.progressKey, { current: prog.current, target: prog.target }), {
           fontSize: FontSize.VERY_SMALL,
-          fill: 0xb0b0b0,
+          fill: THEME.textMuted,
           wordWrap: true,
           wordWrapWidth: labelW,
         })
@@ -89,7 +90,7 @@ export class AchievementsDialog {
       chip.position.set(ROW_ICON / 2, rowH / 2);
       const score = makeLabel(`+${a.points}`, {
         fontSize: FontSize.SMALL,
-        fill: opened.has(a.id) ? 0xffd700 : 0x777777,
+        fill: opened.has(a.id) ? THEME.highlight : THEME.textDim,
       });
       score.anchor.set(1, 0.5);
       score.position.set(listW, rowH / 2);
@@ -132,7 +133,7 @@ export class AchievementsDialog {
     popup.content.addChild(chip);
     const desc = makeLabel(t(a.descKey), {
       fontSize: FontSize.SMALL,
-      fill: 0xeeeeee,
+      fill: THEME.text,
       wordWrap: true,
       wordWrapWidth: cw,
     });
@@ -140,7 +141,7 @@ export class AchievementsDialog {
     popup.content.addChild(desc);
     const score = makeLabel(t('ach.scoreLine', { points: a.points }), {
       fontSize: FontSize.SMALL,
-      fill: 0xffd700,
+      fill: THEME.highlight,
       wordWrap: true,
       wordWrapWidth: cw,
     });
