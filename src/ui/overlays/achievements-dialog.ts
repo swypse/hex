@@ -14,6 +14,8 @@ import { THEME } from '../../gfx/theme';
 const ROW_ICON = 64;
 const ICON_LABEL_GAP = 18;
 const ROW_GAP = 18;
+/** Room for "+200 pts" at the right edge. */
+const SCORE_WIDTH = 80;
 const DETAIL_ICON = 64;
 const DETAIL_GAP = 14;
 const PROGRESS_GAP = 2;
@@ -52,7 +54,7 @@ export class AchievementsDialog {
     });
     const cw = popup.contentWidth;
     const listW = cw - OPENED_BORDER_WIDTH * 2;
-    const labelW = Math.max(120, listW - ROW_ICON - ICON_LABEL_GAP - 70);
+    const labelW = Math.max(80, listW - ROW_ICON - ICON_LABEL_GAP - SCORE_WIDTH);
 
     const list = new Container();
     let y = 0;
@@ -63,6 +65,7 @@ export class AchievementsDialog {
     for (const a of ordered) {
       const row = new Container();
       const chip = makeAchievementChip(a.icon, ROW_ICON, {
+        app: host.app,
         bgColor: CHIP_BG,
         border: opened.has(a.id) ? { width: OPENED_BORDER_WIDTH, color: OPENED_BORDER_COLOR } : undefined,
       });
@@ -88,7 +91,7 @@ export class AchievementsDialog {
       name.position.set(ROW_ICON + ICON_LABEL_GAP, (rowH - textH) / 2);
       if (progress) progress.position.set(ROW_ICON + ICON_LABEL_GAP, (rowH - textH) / 2 + name.height + PROGRESS_GAP);
       chip.position.set(ROW_ICON / 2, rowH / 2);
-      const score = makeLabel(`+${a.points}`, {
+      const score = makeLabel(`+${t('stats.pts', { score: a.points })}`, {
         fontSize: FontSize.SMALL,
         fill: opened.has(a.id) ? THEME.highlight : THEME.textDim,
       });
@@ -126,6 +129,7 @@ export class AchievementsDialog {
     });
     const cw = popup.contentWidth;
     const chip = makeAchievementChip(a.icon, DETAIL_ICON, {
+      app: this.host.app,
       bgColor: CHIP_BG,
       border: opened.has(a.id) ? { width: OPENED_BORDER_WIDTH, color: OPENED_BORDER_COLOR } : undefined,
     });

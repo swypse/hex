@@ -29,6 +29,7 @@ export * from './client-message-type.enum';
 export * from './command-type.enum';
 export * from './compass-direction.enum';
 export * from './connection-state.enum';
+export * from './deal-side.enum';
 export * from './disconnect-choice.enum';
 export * from './game-font.enum';
 export * from './farm-look.enum';

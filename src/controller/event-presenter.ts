@@ -418,8 +418,15 @@ export class EventPresenter {
             }
             break;
           }
-          case GameEventType.SHIP_UPGRADED:
+          case GameEventType.SHIP_UPGRADED: {
+            // The upgraded ship hops in its new look, like a selected unit.
+            const tile = this.tileOfUnitById(e.unitId);
+            if (tile && isExploredFor(tile, local)) {
+              this.host.render();
+              this.host.mapView()?.bounceUnit(tile.q, tile.r);
+            }
             break;
+          }
           case GameEventType.SHIP_REVERTED:
             break;
           case GameEventType.SCORE_FLY: {

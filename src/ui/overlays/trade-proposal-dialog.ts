@@ -1,18 +1,17 @@
-import { Container } from 'pixi.js';
+import type { Container } from 'pixi.js';
 import { t } from '../../i18n';
 import { gameController } from '../../controller/game-controller';
-import { resourceTokens } from '../../game/economy/resources';
-import { tribeById } from '../../game/tribes';
 import { useGameStore } from '../../store/game-store';
 import { type UIHost } from '../host';
 import { Button } from '../kit/button';
 import { Popup } from '../kit/popup';
+import { Stack } from '../kit/stack';
 import { PopupDialog } from './popup-dialog';
-import { addTradeRow } from './trade-row';
-import { ButtonStyle, FontSize, OverlayKind } from '@enums';
+import { makeProposalRow } from './trade-parts';
+import { OverlayKind } from '@enums';
 
 const WIDTH = 460;
-const ROW_GAP = 10;
+const ROW_GAP = 12;
 
 /** Every proposal waiting for the player's orders, each with its own Accept and Decline. */
 export class TradeProposalDialog extends PopupDialog {
@@ -50,23 +49,12 @@ export class TradeProposalDialog extends PopupDialog {
       return;
     }
     popup.content.removeChildren().forEach((c) => c.destroy({ children: true }));
-    let y = 0;
-    for (const { order, proposal } of rows) {
-      const seller = sim.players[proposal.seller];
-      const tribe = seller ? tribeById(seller.tribe) : undefined;
-      y += addTradeRow(popup.content, y, popup.contentWidth, {
-        value: t('trade.proposalText', {
-          name: tribe?.name ?? t('ui.unknownTribe'),
-          pay: resourceTokens(proposal.payment),
-          items: resourceTokens({ money: 0, wood: 0, stone: 0, ore: 0, food: 0, [order.resource]: order.quantity }),
-        }),
-        iconKey: tribe ? `${tribe.code}-icon.png` : undefined,
-        buttons: [
-          new Button({ label: t('trade.accept'), style: ButtonStyle.SUCCESS, fontSize: FontSize.VERY_SMALL, disabled: !gameController.trade.canAccept(order, proposal), onClick: () => gameController.trade.accept(order.id, proposal.seller) }),
-          new Button({ label: t('trade.decline'), style: ButtonStyle.WARNING, fontSize: FontSize.VERY_SMALL, onClick: () => gameController.trade.decline(order.id, proposal.seller) }),
-        ],
-      }) + ROW_GAP;
-    }
+    const list = new Stack(ROW_GAP);
+    rows.forEach(({ order, proposal }, i) => {
+      if (i > 0) list.separator(popup.contentWidth);
+      list.add(makeProposalRow(order, proposal, sim.players[proposal.seller], true, popup.contentWidth));
+    });
+    popup.content.addChild(list.el);
     popup.reflow();
   }
 }

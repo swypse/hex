@@ -14,8 +14,14 @@ Add a line under *Unreleased* with every player-visible change. `npm version pat
 - Selected, error, success and hint colors are the same on every screen
 - Spawn menu is a list: each unit as it looks on the map, its stats, price and what it still needs
 - Icons in the context menu and the builder's menu fit inside their circles
+- A ship hops when it is upgraded
+- Low rises of the ground instead of small rocks on land and forest hexes
+- Market: every deal shows what you get and what you pay; offers start from a fair price; villages are picked with one tap, only when you own several
+- Achievements: points are marked as pts, the ring around an opened achievement is smooth
+- Triple Sink Job achievement shows a regular ship, not a pirate one
 
 ### Fixed
+- Market: goods can only be offered from a village that has enough of them
 - The rings around action buttons are smooth at small sizes
 - Multiplayer: leaving a room or game disconnects at once; the others are told when a player or the host is gone
 - Multiplayer: nobody can take the seat of a player who is online by joining under their name

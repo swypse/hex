@@ -75,6 +75,12 @@ export function goodsValue(resource: ResourceKind, quantity: number): number {
   return TRADE_VALUE[resource] * quantity;
 }
 
+/** Lowest and highest whole payment value allowed for the goods. */
+export function priceRange(resource: ResourceKind, quantity: number): { min: number; max: number } {
+  const goods = goodsValue(resource, quantity);
+  return { min: Math.ceil(goods * PRICE_FLOOR), max: Math.floor(goods * PRICE_CEILING) };
+}
+
 /** Whether a payment is inside the price floor and ceiling for the goods. */
 export function priceInRange(resource: ResourceKind, quantity: number, payment: Resources): boolean {
   const goods = goodsValue(resource, quantity);
@@ -82,7 +88,8 @@ export function priceInRange(resource: ResourceKind, quantity: number, payment: 
   return value >= goods * PRICE_FLOOR && value <= goods * PRICE_CEILING;
 }
 
-function goodsCost(resource: ResourceKind, quantity: number): Resources {
+/** The goods of an order as a resource bundle. */
+export function goodsCost(resource: ResourceKind, quantity: number): Resources {
   return { wood: 0, stone: 0, money: 0, ore: 0, food: 0, [resource]: quantity };
 }
 
