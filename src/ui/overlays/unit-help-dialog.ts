@@ -19,6 +19,7 @@ import { Button } from '../kit/button';
 import { BODY_LINE_HEIGHT, makeLabel } from '../../gfx/label';
 import { makeIcon } from '../kit/icon';
 import { Popup } from '../kit/popup';
+import { makeRichLabel } from '../kit/rich-label';
 import { PopupDialog } from './popup-dialog';
 import { FontSize, OverlayKind } from '@enums';
 import { tileAt } from '../../game/map/tile-index';
@@ -73,8 +74,8 @@ export class UnitHelpDialog extends PopupDialog {
           this.close();
           return;
         }
-        title = bridgeHelpTitle();
-        lines = bridgeHelpLines();
+        title = bridgeHelpTitle(tile);
+        lines = bridgeHelpLines(tile);
         break;
       default:
         if (!tile.unit) {
@@ -96,12 +97,11 @@ export class UnitHelpDialog extends PopupDialog {
     let y = 0;
     if (s.overlay?.kind !== OverlayKind.UNIT_HELP && s.overlay?.kind !== undefined) {
       for (const line of lines) {
-        const bullet = makeLabel(line, {
+        const bullet = makeRichLabel(line, {
           fontSize: FontSize.SMALL,
           fill: THEME.text,
           lineHeight: BODY_LINE_HEIGHT,
-          wordWrap: true,
-          wordWrapWidth: popup.contentWidth,
+          width: popup.contentWidth,
         });
         bullet.position.set(0, y);
         y += bullet.height + 6;

@@ -703,9 +703,9 @@ describe('destroying roads', () => {
   }
 
   it('a unit on an enemy road may destroy it, spending its whole turn', () => {
-    const { tile, unit } = roadSetup();
+    const { map, tile, unit } = roadSetup();
     expect(canBurnRoad(tile, unit)).toBe(true);
-    expect(burnRoad(tile, unit)).toBe(true);
+    expect(burnRoad(map, tile, unit)).toBe(true);
     expect(tile.roadOwner).toBeNull();
     expect(unit.hasMoved && unit.hasAttacked && unit.hasHealed).toBe(true);
     expect(canBurnRoad(tile, unit)).toBe(false);

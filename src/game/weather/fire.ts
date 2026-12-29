@@ -8,6 +8,8 @@ import { randomInt } from '../../util/random';
 import { type Unit } from '../units/units';
 import { hurtBuilding, hurtUnit, type WeatherEffectReport } from './weather-effects';
 import { WEATHER_RULES, type WeatherEvent } from './weather';
+import { removeBridge } from '../economy/bridge-parts';
+import { hasBridge } from '../economy/bridges';
 
 /** Tunable fire rules. */
 export const FIRE_RULES = {
@@ -47,11 +49,11 @@ const FLAMMABLE_BUILDINGS: readonly BuildingKind[] = [
   BuildingKind.GRANARY,
 ];
 
-/** Whether the tile holds something that can burn: a forest, a flammable building or a bridge. */
+/** Whether the tile holds something that can burn: a forest, a flammable building or a wooden bridge. */
 export function isFlammable(tile: MapTile): boolean {
   if (isForestType(tile.terrain)) return true;
   if (tile.building && FLAMMABLE_BUILDINGS.includes(tile.building.kind)) return true;
-  return tile.bridge !== undefined && tile.bridge !== null;
+  return hasBridge(tile) && !tile.bridge!.half;
 }
 
 export function ignite(tile: MapTile): boolean {
@@ -103,8 +105,7 @@ export function applyFireTurn(map: GameMap, rng: () => number): FireTurnReport {
       if (out) tile.fireTrail = true;
     } else if (tile.bridge) {
       if (tile.fire!.age >= BUILDING_MAX_HP) {
-        tile.bridge = null;
-        tile.roadOwner = null;
+        removeBridge(map, tile);
         out = true;
       }
     } else if (forest) {

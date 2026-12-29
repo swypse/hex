@@ -151,6 +151,8 @@ export class Bonuses {
     unit.hasAttacked = true;
     unit.hasHealed = true;
     delete (tile as { bottle?: unknown }).bottle;
+    const stats = this.statsOf(player);
+    stats.bottlesCollected = (stats.bottlesCollected ?? 0) + 1;
     this.emit({
       type: GameEventType.BOTTLE_COLLECTED,
       q: tile.q,

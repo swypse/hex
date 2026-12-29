@@ -10,7 +10,7 @@ import {
   settlementHelpLines,
   settlementHelpTitle,
 } from '../src/game/help-texts';
-import { BuildingKind } from '@enums';
+import { BridgeDir, BuildingKind } from '@enums';
 
 describe('help texts', () => {
   it('describes a settlement with level, capacity, income and upgrades', () => {
@@ -56,8 +56,10 @@ describe('help texts', () => {
   });
 
   it('describes a bridge with cost, movement and score info', () => {
-    expect(bridgeHelpTitle()).toBe('Bridge');
-    const lines = bridgeHelpLines();
+    const tile = makeTestMap().tiles[0]!;
+    tile.bridge = { owner: 0, dir: BridgeDir.WE };
+    expect(bridgeHelpTitle(tile)).toBe('Bridge');
+    const lines = bridgeHelpLines(tile);
     expect(lines.length).toBeGreaterThan(0);
     const text = lines.join(' ');
     expect(text).toMatch(/water tile/);

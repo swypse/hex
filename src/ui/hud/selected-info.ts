@@ -21,6 +21,7 @@ import { earthquakeProtected, stormProtected, weatherEffectsAt, WEATHER_RULES } 
 import type { Player } from '../../game/players';
 import type { GameMap, MapTile } from '../../game/map/map-gen';
 import { BuffId, BuildingKind, InfoTone, OverlayKind, UnitType } from '@enums';
+import { hasRoad, isStoneRoad } from '../../game/economy/road-kind';
 
 /** A short value, usually beside its icon. */
 export interface InfoItem {
@@ -274,7 +275,7 @@ function groundSection(ctx: SelectedInfoContext): InfoSection {
   const { map, tile, human, turn } = ctx;
   const bridge = hasBridge(tile);
   const terrain = t(`tile.${TileType[tile.terrain]}`);
-  const road = tile.roadOwner !== null && tile.roadOwner !== undefined && !bridge;
+  const road = hasRoad(tile) && !bridge;
   const notes: InfoSection['notes'] = [];
   const note = (text: string, tone?: InfoTone): void => void notes.push({ text, tone });
 
@@ -298,11 +299,11 @@ function groundSection(ctx: SelectedInfoContext): InfoSection {
   if (tile.trap && (ctx.watching || tile.trap.owner === human.index)) note(t('hud.selected.trap', { turns: Math.max(0, TRAP_TURNS - (turn - tile.trap.placedTurn)) }));
 
   return {
-    title: bridge ? t('hud.selected.bridge') : terrain,
+    title: bridge ? t(tile.bridge?.half ? 'hud.selected.stoneBridge' : 'hud.selected.bridge') : terrain,
     color: ownerOf(ctx, tile.ownedBy).color,
     tags: [
       ...(bridge ? [{ text: terrain, tone: InfoTone.DIM }] : []),
-      ...(road ? [{ text: t('hud.selected.road'), tone: InfoTone.DIM }] : []),
+      ...(road ? [{ text: t(isStoneRoad(tile) ? 'hud.selected.stoneRoad' : 'hud.selected.road'), tone: InfoTone.DIM }] : []),
       // A building or a village lists the hex's upkeep itself.
       ...(tile.building || tile.settlement ? [] : cost('gold-32', tileUpkeep(tile))),
     ],

@@ -13,6 +13,7 @@ export const ACHIEVEMENT_ICON_FILES: Partial<Record<AchievementId, string>> = {
   tenFoesNoSurvivors: 'achievement-10-kills',
   tripleSinkJob: 'achievement-3-ships-killed',
   bonusHunter: 'achievement-bonus-hunter',
+  messageInABottle: 'achievement-bottles',
   masterCartographer: 'achievement-explorer',
 };
 

@@ -5,11 +5,13 @@ import { canPlaceFoodBuilding } from '../../game/economy/buildings';
 import { hexNeighbors } from '../../game/map/hex';
 import { hasSkill } from '../../game/skills';
 import { canBuildRoadHere } from '../../game/economy/roads';
+import { canPaveRoadHere } from '../../game/economy/stone-roads';
 import { canBuildBridgeHere } from '../../game/economy/bridges';
 import type { Player } from '../../game/players';
 import type { MapTile } from '../../game/map/map-gen';
 import { tileAt } from '../../game/map/tile-index';
 import { BuildingKind, SkillId } from '@enums';
+import { stoneBridgeSite } from '../../game/economy/stone-bridges';
 
 export interface SuggestedSkill {
   id: SkillId;
@@ -53,8 +55,14 @@ export function suggestedSkillActions(tile: MapTile, human: Player): SuggestedSk
     if (isWaterType(tile.terrain) && hasSkill(human, SkillId.RIDING) && !hasSkill(human, SkillId.BRIDGES) && canBuildBridgeHere(map, tile)) {
       push(SkillId.BRIDGES, t('ui.openbridges'));
     }
+    if (hasSkill(human, SkillId.BRIDGES) && !hasSkill(human, SkillId.STONE_BRIDGES) && stoneBridgeSite(map, tile, human)) {
+      push(SkillId.STONE_BRIDGES, t('ui.openstonebridges'));
+    }
     if (!isWaterType(tile.terrain) && hasSkill(human, SkillId.FORESTRY) && !hasSkill(human, SkillId.ROADS) && canBuildRoadHere(map, tile, human)) {
       push(SkillId.ROADS, t('ui.openroads'));
+    }
+    if (hasSkill(human, SkillId.ROADS) && !hasSkill(human, SkillId.STONE_ROADS) && canPaveRoadHere(tile, human)) {
+      push(SkillId.STONE_ROADS, t('ui.openstoneroads'));
     }
   }
   // Food buildings: hint at Agriculture on any own empty land tile, and at

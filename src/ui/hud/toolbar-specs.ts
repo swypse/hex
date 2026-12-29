@@ -10,6 +10,8 @@ import { canHeal, canDisband, canDealWithPirate, disbandCost, hasPirateDeal, PIR
 import { SHIP_UPGRADE_COST, canUpgradeShip } from '../../game/units/ship';
 import { unitsInVillage, villageCapacity, canBuildWall, WALL_COST } from '../../game/economy/village';
 import { canBuildRoad, ROAD_COST } from '../../game/economy/roads';
+import { hasRoad } from '../../game/economy/road-kind';
+import { canBuildStoneRoad, stoneRoadCost } from '../../game/economy/stone-roads';
 import { canBuildBridge, BRIDGE_COST } from '../../game/economy/bridges';
 import { bonusEligibleFor } from '../../game/map/bonus';
 import { bottleCollectableFor } from '../../game/map/bottles';
@@ -19,6 +21,7 @@ import { extinguishCells } from '../../game/weather/fire';
 import { LIGHTNING_COST, lightningTurnsLeft, lightningVillages } from '../../game/units/lightning';
 import { BuildingKind, OverlayKind, UnitType } from '@enums';
 import { tileAt } from '../../game/map/tile-index';
+import { canAffordStoneBridge, canBuildStoneBridge, STONE_BRIDGE_COST } from '../../game/economy/stone-bridges';
 
 export interface ToolbarSpec {
   key: string;
@@ -126,8 +129,15 @@ export function toolbarSpecs(): ToolbarSpec[] {
     if (canBuildRoad(map, tile, player)) {
       out.push({ key: 'road', label: t('build.road', { cost: costLabel(ROAD_COST) }), disabled: !canAffordAt(map, player, tile, ROAD_COST, villagesJoinedBy(map, player.index, tile)), onClick: () => gameController.actions.buildSelectedRoad() });
     }
+    if (canBuildStoneRoad(map, tile, player)) {
+      const label = hasRoad(tile) ? 'build.stoneRoadUpgrade' : 'build.stoneRoad';
+      out.push({ key: 'stoneRoad', label: t(label, { cost: costLabel(stoneRoadCost(tile)) }), disabled: false, onClick: () => gameController.actions.buildSelectedStoneRoad() });
+    }
     if (canBuildBridge(map, tile, player)) {
       out.push({ key: 'bridge', label: t('build.bridge', { cost: costLabel(BRIDGE_COST) }), disabled: !canAffordAt(map, player, tile, BRIDGE_COST, villagesJoinedBy(map, player.index, tile)), onClick: () => gameController.actions.buildSelectedBridge() });
+    }
+    if (canBuildStoneBridge(map, tile, player)) {
+      out.push({ key: 'stoneBridge', label: t('build.stoneBridge', { cost: costLabel(STONE_BRIDGE_COST) }), disabled: !canAffordStoneBridge(map, tile, player), onClick: () => gameController.actions.buildSelectedStoneBridge() });
     }
   }
 

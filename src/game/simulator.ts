@@ -24,6 +24,9 @@ import { applyFood,refreshStarving } from './economy/food';
 import { trackNetworkEpoch,untrackedNetworks } from './economy/network-fingerprint';
 import { type Resources,START_RESOURCES,villageUpgradeCost } from './economy/resources';
 import { buildRoad,buildRoadIgnoringSkill } from './economy/roads';
+import { otherBridgeHalf, removeBridge } from './economy/bridge-parts';
+import { buildStoneBridge } from './economy/stone-bridges';
+import { buildStoneRoad } from './economy/stone-roads';
 import { migrateLegacyResources,payAt } from './economy/stock';
 import { aiUpgradeBonus,buildWall as applyWall,canBuildWall,tileHasUniversity,upgradeVillage,villageUpgradeChoices } from './economy/village';
 import { Environment } from './environment';
@@ -72,7 +75,9 @@ export type Command =
   | { type: CommandType.DEMOLISH; unitId: string }
   | { type: CommandType.BUILD_WALL; q: number; r: number }
   | { type: CommandType.BUILD_ROAD; q: number; r: number }
+  | { type: CommandType.BUILD_STONE_ROAD; q: number; r: number }
   | { type: CommandType.BUILD_BRIDGE; q: number; r: number }
+  | { type: CommandType.BUILD_STONE_BRIDGE; q: number; r: number }
   | { type: CommandType.UPGRADE_VILLAGE; q: number; r: number; bonus?: VillageUpgradeBonus }
   | { type: CommandType.UPGRADE_SHIP; unitId: string }
   | { type: CommandType.OPEN_SKILL; skill: SkillId }
@@ -112,7 +117,9 @@ export const PREDICTABLE_COMMAND_TYPES: ReadonlySet<Command['type']> = new Set<C
   CommandType.BURN_ROAD,
   CommandType.BUILD_WALL,
   CommandType.BUILD_ROAD,
+  CommandType.BUILD_STONE_ROAD,
   CommandType.BUILD_BRIDGE,
+  CommandType.BUILD_STONE_BRIDGE,
   CommandType.UPGRADE_VILLAGE,
   CommandType.UPGRADE_SHIP,
   CommandType.OPEN_SKILL,
@@ -301,8 +308,14 @@ export class Simulator {
       case CommandType.BUILD_ROAD:
         ok = this.doBuildRoad(cmd.q, cmd.r);
         break;
+      case CommandType.BUILD_STONE_ROAD:
+        ok = this.doBuildRoad(cmd.q, cmd.r, buildStoneRoad);
+        break;
       case CommandType.BUILD_BRIDGE:
         ok = this.doBuildBridge(cmd.q, cmd.r);
+        break;
+      case CommandType.BUILD_STONE_BRIDGE:
+        ok = this.doBuildBridge(cmd.q, cmd.r, buildStoneBridge);
         break;
       case CommandType.UPGRADE_VILLAGE:
         ok = this.doUpgradeVillage(cmd.q, cmd.r, cmd.bonus);
@@ -842,7 +855,11 @@ export class Simulator {
                 : PIRATE_OWNER;
       const wasEnemyTower = isEnemyTowerTile(target, attacker.owner);
       const attackerFrom = { q: attacker.q, r: attacker.r };
+      const at = otherBridgeHalf(target);
       const outcome = performSiege(attacker, target, this.rng, missChanceFor(attackerPlayer));
+      // A stone bridge falls with both its halves.
+      const otherHalf = at && outcome.destroyed === SiegeTargetKind.BRIDGE ? tileAt(this.map, at.q, at.r) : undefined;
+      if (otherHalf) removeBridge(this.map, otherHalf);
       // Hitting a building gives a stealthed stalker away.
       if (attacker.isStealthed) this.revealStalker(attacker);
       this.emit({
@@ -1097,7 +1114,7 @@ export class Simulator {
     const tile = tileAt(this.map, unit.q, unit.r);
     if (!tile) return false;
     const owner = tile.roadOwner;
-    if (owner === null || owner === undefined || !burnRoad(tile, unit)) return false;
+    if (owner === null || owner === undefined || !burnRoad(this.map, tile, unit)) return false;
     this.emit({ type: GameEventType.ROAD_BURNED, unitId, q: tile.q, r: tile.r, playerIndex: unit.owner, owner });
     return true;
   }
@@ -1144,22 +1161,22 @@ export class Simulator {
     }
   }
 
-  private doBuildRoad(q: number, r: number): boolean {
+  private doBuildRoad(q: number, r: number, build: typeof buildRoad = buildRoad): boolean {
     const tile = tileAt(this.map, q, r);
     if (!tile) return false;
     const player = this.currentPlayer;
-    if (buildRoad(this.map, tile, player)) {
+    if (build(this.map, tile, player)) {
       this.emit({ type: GameEventType.ROAD_BUILT, q, r, playerIndex: player.index });
       return true;
     }
     return false;
   }
 
-  private doBuildBridge(q: number, r: number): boolean {
+  private doBuildBridge(q: number, r: number, build: typeof buildBridge = buildBridge): boolean {
     const tile = tileAt(this.map, q, r);
     if (!tile) return false;
     const player = this.currentPlayer;
-    if (buildBridge(this.map, tile, player)) {
+    if (build(this.map, tile, player)) {
       this.emit({ type: GameEventType.BRIDGE_BUILT, q, r, playerIndex: player.index });
       return true;
     }

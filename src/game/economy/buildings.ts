@@ -16,6 +16,8 @@ import { BuilderBuildStatus, BuilderExtraKind, BuildingKind, PortDirection, Skil
 import { droughtOverTile, halvedYield } from '../weather/weather';
 import { pickRandom } from '../../util/random';
 import { heldInBuilding, roomInBuilding } from './building-stock';
+import { removeRoad } from './road-kind';
+import { removeBridge } from './bridge-parts';
 
 export type BuilderBuildKind = BuildingKind | BuilderExtraKind;
 /** The structures a builder unit can place from its build menu. */
@@ -293,10 +295,9 @@ export function canBurnRoad(tile: MapTile, unit: Unit): boolean {
 
 /** Destroys the road (and a bridge carrying it) under the unit and spends its
  *  whole turn. */
-export function burnRoad(tile: MapTile, unit: Unit): boolean {
+export function burnRoad(map: GameMap, tile: MapTile, unit: Unit): boolean {
   if (!canBurnRoad(tile, unit)) return false;
-  tile.roadOwner = null;
-  tile.bridge = null;
+  removeBridge(map, tile);
   unit.hasMoved = true;
   unit.hasAttacked = true;
   unit.hasHealed = true;
@@ -335,8 +336,7 @@ export function demolish(
     tile.building = null;
     return { kind, owner, movedTo: null, died: false };
   }
-  tile.bridge = null;
-  tile.roadOwner = null;
+  removeBridge(map, tile);
   const free = hexNeighbors(tile)
     .map((n) => neighborTile(map, n))
     .filter((n): n is MapTile => n !== undefined && isLandType(n.terrain) && n.unit === null);

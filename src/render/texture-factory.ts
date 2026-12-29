@@ -19,7 +19,7 @@ import { ensureActionButtonAtlas, actionButtonFrameTexture } from '../gfx/action
 import { ensureIcons32Atlas, icons32FrameTexture } from '../gfx/icons32';
 import { VillageBuildTextureService } from './village-build-texture';
 import { SLICE_BUDGET_MS, yieldToMain } from '../util/time-slice';
-import { BridgeDir, IcePhase, PortDirection, Season, TileAnchor, TileLayer, UnitType, WeatherType } from '@enums';
+import { BridgeDir, BridgeHalf, IcePhase, PortDirection, Season, TileAnchor, TileLayer, UnitType, WeatherType } from '@enums';
 import { tileMapByKey } from '../game/map/tile-index';
 import { BONUS_BAKE_SCALE, BONUS_COLORS, BONUS_SIDE } from './bonus-marker';
 
@@ -138,6 +138,8 @@ export interface TextureSet {
   /** Indexed by adjacent farm count, 1..GRANARY_MAX_FARMS (index 0 unused). */
   granaryTextures: TileTexture[];
   bridgeTextures: Record<BridgeDir, TileTexture>;
+  /** The two one-tile halves of a stone bridge; they meet on the shared hex edge. */
+  stoneBridgeTextures?: Record<BridgeHalf, Record<BridgeDir, TileTexture>>;
   portTextures: Record<PortDirection, TileTexture>;
   freePortTexture: Texture;
   templeTextures: Record<1 | 2 | 3 | 4, TileTexture>;
@@ -655,6 +657,12 @@ export async function createTextures(
     bridgeTextures[dir] =
       makeUnitImageTexture(bakeApp, img, hexSize) ?? blankTile(0.5);
   }
+  const stoneBridgeHalf = (half: BridgeHalf): Record<BridgeDir, TileTexture> => {
+    const texture = (dir: BridgeDir): TileTexture =>
+      makeUnitImageTexture(bakeApp, buildingTileTexture(`stone-bridge-${dir}-${half}`), hexSize) ?? blankTile(0.5);
+    return { [BridgeDir.NW]: texture(BridgeDir.NW), [BridgeDir.NE]: texture(BridgeDir.NE), [BridgeDir.WE]: texture(BridgeDir.WE) };
+  };
+  const stoneBridgeTextures = { [BridgeHalf.FIRST]: stoneBridgeHalf(BridgeHalf.FIRST), [BridgeHalf.SECOND]: stoneBridgeHalf(BridgeHalf.SECOND) };
   const portTextures = {} as Record<PortDirection, TileTexture>;
   for (const dir of Object.keys(PORT_TILE_FILES) as PortDirection[]) {
     const img = buildingTileTexture(PORT_TILE_FILES[dir]);
@@ -731,6 +739,7 @@ export async function createTextures(
     fireTrailTexture: terrainFrameTexture('fire-trail') ?? undefined,
     granaryTextures,
     bridgeTextures,
+    stoneBridgeTextures,
     portTextures,
     freePortTexture,
     templeTextures,

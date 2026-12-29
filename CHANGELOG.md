@@ -4,6 +4,23 @@ Add a line under *Unreleased* with every player-visible change. `npm version pat
 
 ## [Unreleased]
 
+### Added
+- Achievement "Message in a Bottle": collect 3 bottles for 300 points
+- Stone roads: a new skill after Roads. Units move three times cheaper on them, and earthquakes cannot destroy them; build one from scratch or pave a regular road, from the toolbar or the right-click menu
+- Stone bridges: a new skill after Bridges. A stone bridge crosses two water tiles, works like two tiles of stone road, and earthquakes and fire cannot destroy it
+
+### Changed
+- The skill tree springs into place when it opens
+- The tribe icon in the centre of the skill tree is slightly larger
+- Earthquakes can now destroy regular roads
+- The floating bottle is green and sits in the water; the Get bottle button matches it
+- The bottle bounces together with its water hex
+- Farm help shows resource icons, the skills that improve farms and how to build a university
+- Hits show small red lines above the unit instead of a circle of red triangles
+- New sword, capture, archer, shield and sawmill art
+- An earthquake shakes the ground before units lose HP
+- Map labels stay visible until hexes are smaller than 60 px
+
 ## [0.1.2] - 2026-12-29
 
 ### Added

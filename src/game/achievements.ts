@@ -41,6 +41,7 @@ const ACHIEVEMENT_ICON: Record<AchievementId, string> = {
   tenFoesNoSurvivors: 'achievement-10-kills',
   tripleSinkJob: 'achievement-3-ships-killed',
   bonusHunter: 'achievement-bonus-hunter',
+  messageInABottle: 'achievement-bottles',
   masterCartographer: 'achievement-explorer',
 };
 
@@ -145,6 +146,15 @@ export const ACHIEVEMENTS: readonly AchievementInfo[] = [
     points: 200,
     progressKey: 'ach.bonusHunter.progress',
     ...counted((map, player) => ({ current: statsOf(player).bonusesCollected, target: 3 })),
+  },
+  {
+    id: AchievementId.MESSAGE_IN_A_BOTTLE,
+    nameKey: 'ach.messageInABottle.name',
+    descKey: 'ach.messageInABottle.desc',
+    icon: ACHIEVEMENT_ICON.messageInABottle,
+    points: 300,
+    progressKey: 'ach.messageInABottle.progress',
+    ...counted((map, player) => ({ current: statsOf(player).bottlesCollected ?? 0, target: 3 })),
   },
   {
     id: AchievementId.MASTER_CARTOGRAPHER,

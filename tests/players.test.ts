@@ -128,7 +128,7 @@ describe('buildPlayers', () => {
     for (const p of players) {
       expect(p.stats).toEqual({
         killedUnits: 0, pirateKills: 0, villagesCaptured: 0, villageUpgrades: 0,
-        knightCombos: 0, enemyShipsKilled: 0, shipsCapturedByPirates: 0, bonusesCollected: 0,
+        knightCombos: 0, enemyShipsKilled: 0, shipsCapturedByPirates: 0, bonusesCollected: 0, bottlesCollected: 0,
         tribesEliminated: 0, skillsOpened: 0,
       });
     }

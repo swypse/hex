@@ -9,7 +9,8 @@ import { SHIP_UPGRADE_COST } from './units/ship';
 import { BRIDGE_COST } from './economy/bridges';
 import { BRIDGE_SCORE } from './score';
 import { t } from '../i18n';
-import { BuildingKind } from '@enums';
+import { BuildingKind, SkillId } from '@enums';
+import { STONE_BRIDGE_COST } from './economy/stone-bridges';
 
 export function settlementHelpTitle(tile: MapTile): string {
   if (tile.settlement?.owner === null) return t('hud.selected.freeVillage');
@@ -45,11 +46,19 @@ export function buildingHelpTitle(tile: MapTile): string {
   return t('help.building.title', { name: BUILDING_NAMES[b.kind], level: b.level });
 }
 
-export function bridgeHelpTitle(): string {
-  return t('help.bridge.title');
+export function bridgeHelpTitle(tile: MapTile): string {
+  return t(tile.bridge?.half ? 'hud.selected.stoneBridge' : 'help.bridge.title');
 }
 
-export function bridgeHelpLines(): string[] {
+export function bridgeHelpLines(tile: MapTile): string[] {
+  if (tile.bridge?.half) {
+    return [
+      t('help.stoneBridge.what'),
+      t('help.stoneBridge.road'),
+      t('help.stoneBridge.build', { wood: STONE_BRIDGE_COST.wood, stone: STONE_BRIDGE_COST.stone, money: STONE_BRIDGE_COST.money }),
+      t('help.bridge.score', { score: BRIDGE_SCORE }),
+    ];
+  }
   return [
     t('help.bridge.what'),
     t('help.bridge.road'),
@@ -76,6 +85,18 @@ export function buildingLimitHelpLines(map: GameMap, tile: MapTile): string[] {
     t('help.blimit.line1'),
     t('help.blimit.line2'),
     t('help.blimit.line3'),
+  ];
+}
+
+/** Skills behind a farm: Agriculture builds it, Granary stores its unused food, Agronomy raises its yield, Science builds the university Agronomy needs. */
+export const FARM_HELP_SKILLS: readonly SkillId[] = [SkillId.AGRICULTURE, SkillId.GRANARY, SkillId.AGRONOMY, SkillId.SCIENCE];
+
+/** What it takes to build a university: skill, price and place. */
+export function universityBuildLines(): string[] {
+  const { money, stone, ore } = BUILDING_COSTS.university;
+  return [
+    t('help.building.university.skill', { money, stone, ore, upkeep: UNIVERSITY_UPKEEP }),
+    t('help.building.university.place'),
   ];
 }
 
@@ -152,8 +173,7 @@ export function buildingHelpLines(map: GameMap, tile: MapTile): string[] {
     case BuildingKind.UNIVERSITY: {
       return [
         t('help.building.university.effect'),
-        t('help.building.university.skill', { money: BUILDING_COSTS.university.money, stone: BUILDING_COSTS.university.stone, ore: BUILDING_COSTS.university.ore, upkeep: UNIVERSITY_UPKEEP }),
-        t('help.building.university.place'),
+        ...universityBuildLines(),
       ];
     }
     case BuildingKind.GRANARY: {

@@ -10,6 +10,7 @@ import { attackBonus, effectiveAttack, berserkerRage, isStunned } from './abilit
 import { damageReduction } from './buffs';
 import { BUILDING_MAX_HP, blockedByEnemyTower, buildingHp, isEnemyTowerTile, isTower, raidPriority, TOWER_ARCHER_RANGE_BONUS, TOWER_MAX_HP } from '../economy/buildings';
 import { SiegeTargetKind, SkillId, UnitType } from '@enums';
+import { removeRoad } from '../economy/road-kind';
 
 interface AttackResult {
   attackerDamage: number;
@@ -222,12 +223,12 @@ export function performSiege(catapult: Unit, target: MapTile, rng: () => number 
   const freeTile = target.ownedBy === null || target.ownedBy === undefined;
   if (target.bridge !== undefined && target.bridge !== null && (target.bridge.owner !== catapult.owner || freeTile)) {
     target.bridge = null;
-    target.roadOwner = null;
+    removeRoad(target);
     return { missed: false, destroyed: SiegeTargetKind.BRIDGE };
   }
   // A road is hit last: a building on the same tile is destroyed first.
   if (target.roadOwner !== null && target.roadOwner !== undefined && (target.roadOwner !== catapult.owner || freeTile)) {
-    target.roadOwner = null;
+    removeRoad(target);
     return { missed: false, destroyed: SiegeTargetKind.ROAD };
   }
   // A free/unclaimed structure: the volley still resolves (marks the catapult

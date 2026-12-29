@@ -3,8 +3,8 @@ import { makeIcon } from './icon';
 import { makeLabel } from '../../gfx/label';
 import { FontSize } from '@enums';
 
-/** Inline resource tokens in rich text: `[money:15]` renders as "15" + the resource icon. */
-const TOKEN = /\[(money|wood|stone|ore|food):(\d+)\]/;
+/** Inline resource tokens in rich text: `[money:15]` renders as "15" + the resource icon, `[money]` as the icon alone. */
+const TOKEN = /\[(money|wood|stone|ore|food)(?::(\d+))?\]/;
 const ICONS: Record<string, string> = { money: 'gold-32', wood: 'wood-32', stone: 'stone-32', ore: 'ore-32', food: 'food-32' };
 
 /** Whether the text holds an inline resource token. */
@@ -50,14 +50,17 @@ export function makeRichLabel(text: string, opts: { fontSize: FontSize; fill: nu
         w += label.width;
       }
       if (!m) break;
-      const num = makeLabel(m[2]!, { fontSize, fill });
-      num.position.set(w, (lineH - num.height) / 2);
-      w += num.width + 2;
+      if (m[2] !== undefined) {
+        const num = makeLabel(m[2], { fontSize, fill });
+        num.position.set(w, (lineH - num.height) / 2);
+        w += num.width + 2;
+        parts.push(num);
+      }
       const icon = makeIcon(ICONS[m[1]!]!, iconSize);
       icon.anchor.set(0, 0.5);
       icon.position.set(w, lineH / 2);
       w += iconSize;
-      parts.push(num, icon);
+      parts.push(icon);
       rest = rest.slice(m.index + m[0].length);
     }
     place(parts, w);

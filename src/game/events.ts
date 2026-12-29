@@ -1,6 +1,6 @@
 import type { Axial } from './map/hex';
 import type { DemolishKind } from './economy/buildings';
-import type { WeatherBuildingHit, WeatherEvent, WeatherUnitHit } from './weather/weather';
+import type { WeatherBuildingHit, WeatherEvent, WeatherRoadHit, WeatherUnitHit } from './weather/weather';
 import type { Resources } from './economy/resources';
 import { AchievementId, ResourceKind, TradeCloseReason, BonusKind, BottleEffect, BuildingKind, GameEventType, Season, SiegeTargetKind, SkillId, UnitType, VillageUpgradeBonus } from '@enums';
 
@@ -62,7 +62,7 @@ export type GameEvent =
   | { type: GameEventType.WEATHER_STARTED; weather: WeatherEvent }
   | { type: GameEventType.WEATHER_ENDED; weather: WeatherEvent }
   | { type: GameEventType.WEATHER_MOVED; weather: WeatherEvent }
-  | { type: GameEventType.WEATHER_DAMAGE; weather: WeatherEvent; units: WeatherUnitHit[]; buildings: WeatherBuildingHit[]; roads?: { q: number; r: number }[] }
+  | { type: GameEventType.WEATHER_DAMAGE; weather: WeatherEvent; units: WeatherUnitHit[]; buildings: WeatherBuildingHit[]; roads?: WeatherRoadHit[] }
   | { type: GameEventType.FIRE_TURN; units: WeatherUnitHit[]; buildings: WeatherBuildingHit[]; ignited: { q: number; r: number }[]; burnedOut: { q: number; r: number }[]; cleared: { q: number; r: number }[] }
   | { type: GameEventType.FIRE_EXTINGUISHED; unitId: string; q: number; r: number }
   | { type: GameEventType.ORDER_PLACED; orderId: number; buyer: number; resource: ResourceKind; quantity: number }

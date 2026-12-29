@@ -7,6 +7,7 @@ import { hasSkill } from '../skills';
 import { isSolidGround, isWaterType } from '../map/tile-types';
 import { BridgeDir, SkillId } from '@enums';
 import { tileAt } from '../map/tile-index';
+import { placeRoad } from './road-kind';
 
 export const BRIDGE_COST: Resources = { wood: 10, stone: 5, money: 15, ore: 0, food: 0 };
 
@@ -48,11 +49,12 @@ export function canBuildBridge(map: GameMap, tile: MapTile, player: Player): boo
 /** Water-stretch preconditions for a bridge, without requiring the Bridges
  *  skill or the money to pay for it (used by the open-Bridges hint). */
 export function canBuildBridgeHere(map: GameMap, tile: MapTile): boolean {
-  if (!isWaterType(tile.terrain)) return false;
-  if (tile.building) return false;
-  if (hasBridge(tile)) return false;
-  if (tile.unit) return false;
-  return bridgeDirFor(map, tile) !== null;
+  return canHoldBridge(tile) && bridgeDirFor(map, tile) !== null;
+}
+
+/** An empty water tile: no building, bridge or unit. */
+export function canHoldBridge(tile: MapTile): boolean {
+  return isWaterType(tile.terrain) && !tile.building && !hasBridge(tile) && !tile.unit;
 }
 
 export function buildBridge(map: GameMap, tile: MapTile, player: Player): boolean {
@@ -72,6 +74,6 @@ function payAndPlaceBridge(map: GameMap, tile: MapTile, player: Player, cost: Re
   // A bridge is a road node: it may be paid by the networks it connects.
   if (!payAt(map, player, tile, cost, villagesJoinedBy(map, player.index, tile))) return false;
   tile.bridge = { owner: player.index, dir };
-  tile.roadOwner = player.index;
+  placeRoad(tile, player.index);
   return true;
 }

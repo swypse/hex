@@ -7,6 +7,7 @@ import { type Player } from '../game/players';
 import { BuildingKind, FarmLook, Season } from '@enums';
 import { weatherOverlayAt } from '../game/weather/weather';
 import { clamp } from '../util/math';
+import { isStoneRoad } from '../game/economy/road-kind';
 
 export interface Viewport {
   x: number;
@@ -62,7 +63,7 @@ export function tileSignature(
   for (const n of neighborKeys(tile)) {
     const t = tileIndex ? tileIndex.get(n) : map.tiles.find((x) => axialKey(x) === n);
     neighborOwners += `${t ? (t.ownedBy ?? '-') : 'x'},`;
-    neighborRoads += `${t ? (t.roadOwner ?? '-') : 'x'},`;
+    neighborRoads += `${t ? (t.roadOwner ?? '-') : 'x'}${t && isStoneRoad(t) ? 's' : ''},`;
   }
   return [
     explored ? '1' : '0',
@@ -89,7 +90,8 @@ export function tileSignature(
     tile.bottle ? tile.bottle.bornTurn : '',
     tile.trap ? `t${tile.trap.owner}` : '',
     tile.roadOwner ?? '-',
-    tile.bridge ? `${tile.bridge.dir}${tile.bridge.owner}` : '',
+    isStoneRoad(tile) ? 's' : '',
+    tile.bridge ? `${tile.bridge.dir}${tile.bridge.owner}${tile.bridge.half ?? ''}` : '',
     tile.ownedBy ?? '-',
     tile.bonus ? tile.bonus.kind : '',
     neighborOwners,

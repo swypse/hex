@@ -9,6 +9,7 @@ import { ShipLandingDialog } from './ship-landing-dialog';
 import { MoveAttackDialog } from './move-attack-dialog';
 import { SpawnDialog } from './spawn-dialog';
 import { SkillTree } from './skill-tree';
+import { FarmHelpDialog, isFarmSelected } from './farm-help-dialog';
 import { UnitHelpDialog } from './unit-help-dialog';
 import { VillageUpgradeDialog } from './village-upgrade-dialog';
 import { GameOver } from './game-over';
@@ -58,7 +59,7 @@ export class OverlayManager {
     achievements: { make: () => new AchievementsDialog(), mounted: null, hiding: false },
     unithelp: { make: () => new UnitHelpDialog(), mounted: null, hiding: false },
     settlementhelp: { make: () => new UnitHelpDialog(), mounted: null, hiding: false },
-    buildinghelp: { make: () => new UnitHelpDialog(), mounted: null, hiding: false },
+    buildinghelp: { make: () => (isFarmSelected() ? new FarmHelpDialog() : new UnitHelpDialog()), mounted: null, hiding: false },
     buildinglimithelp: { make: () => new UnitHelpDialog(), mounted: null, hiding: false },
     bridgehelp: { make: () => new UnitHelpDialog(), mounted: null, hiding: false },
     welcome: { make: () => new WelcomeDialog(), mounted: null, hiding: false },

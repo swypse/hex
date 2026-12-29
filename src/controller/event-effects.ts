@@ -68,7 +68,16 @@ const RAYS_MS = 700;
 const RAYS_INNER = 8;
 const RAYS_OUTER = 52;
 const RAYS_COLOR = 0xffe680;
-export const RAYS_DAMAGE_COLOR = 0xff2a2a;
+/** Hit lines: short red strokes that burst from the struck unit's head (angles in degrees, 0 = right, -90 = up;
+ *  none straight up, where the hp bar is). Distances are map px from the head. */
+const HIT_COLOR = 0xff2a2a;
+const HIT_ANGLES = [-162, -140, -40, -18];
+const HIT_MS = 380;
+const HIT_HEAD_RAISE = 22;
+const HIT_INNER = 15;
+const HIT_TRAVEL = 9;
+const HIT_LENGTH = 10;
+const HIT_WIDTH = 3;
 /** Score points start this long after the damage number so the -N shows first. */
 const SCORE_FLY_DELAY_MS = 50;
 /** Lightning bolt visibility; the map and background flash inverted `LIGHTNING_FLASHES` times,
@@ -502,30 +511,62 @@ export class EventEffects {
 
   /** Golden rays radiating from the centre of `tile` (bonus claim): each ray
    *  is a thin tapered wedge that slides outward, then fades. */
-  spawnRays(tile: MapTile, color = RAYS_COLOR): void {
-    const app = this.host.app();
-    const mapView = this.host.mapView();
-    if (!app || !mapView) return;
-    // Drawn in the screen-space overlay: village units are mirrored there above
-    // the map layer, so rays in the map container would sit under the unit.
-    const overlay = mapView.overlay;
-    const mapRoot = mapView.container;
-    const world = hexToPixel(tile, HEX_SIZE);
-    const anchor = { x: world.x, y: world.y - tileElevation(tile, HEX_SIZE) };
+  spawnRays(tile: MapTile): void {
     const el = new Container();
-    el.zIndex = RAYS_OVERLAY_Z;
     const offset = Math.random() * Math.PI;
     const rays: Graphics[] = [];
     for (let i = 0; i < RAYS_COUNT; i++) {
       const g = new Graphics();
       // Pointing along +x: wide at the base, a point at the tip.
-      g.poly([0, -2.5, 18, 0, 0, 2.5]).fill(color);
+      g.poly([0, -2.5, 18, 0, 0, 2.5]).fill(RAYS_COLOR);
       g.rotation = offset + (i / RAYS_COUNT) * Math.PI * 2;
       // Alternate long and short rays.
       g.scale.set(i % 2 === 0 ? 1 : 0.65);
       el.addChild(g);
       rays.push(g);
     }
+    this.playOverTile(tile, el, RAYS_MS, 0, (t) => {
+      const dist = RAYS_INNER + (RAYS_OUTER - RAYS_INNER) * (1 - (1 - t) ** 2);
+      for (const g of rays) {
+        g.position.set(Math.cos(g.rotation) * dist, Math.sin(g.rotation) * dist);
+        g.alpha = t < 0.4 ? 1 : 1 - (t - 0.4) / 0.6;
+      }
+    });
+  }
+
+  /** Damage: a few short red lines burst from the head of the unit on `tile`, then thin out. */
+  spawnHitLines(tile: MapTile): void {
+    const el = new Container();
+    const lines = HIT_ANGLES.map((deg) => {
+      const g = new Graphics();
+      g.roundRect(0, -HIT_WIDTH / 2, HIT_LENGTH, HIT_WIDTH, HIT_WIDTH / 2).fill(HIT_COLOR);
+      g.rotation = (deg * Math.PI) / 180;
+      el.addChild(g);
+      return g;
+    });
+    this.playOverTile(tile, el, HIT_MS, HIT_HEAD_RAISE, (t) => {
+      const dist = HIT_INNER + HIT_TRAVEL * (1 - (1 - t) ** 3);
+      const fade = t < 0.4 ? 1 : 1 - (t - 0.4) / 0.6;
+      for (const g of lines) {
+        g.position.set(Math.cos(g.rotation) * dist, Math.sin(g.rotation) * dist);
+        g.scale.y = fade;
+        g.alpha = fade;
+      }
+    });
+  }
+
+  /** Runs `step` (progress 0..1) on `el` for `ms`, `raise` map px above the centre of `tile`, then removes it. */
+  private playOverTile(tile: MapTile, el: Container, ms: number, raise: number, step: (t: number) => void): void {
+    const app = this.host.app();
+    const mapView = this.host.mapView();
+    if (!app || !mapView) return;
+    // Drawn in the screen-space overlay: village units are mirrored there above
+    // the map layer, so an effect in the map container would sit under the unit.
+    const overlay = mapView.overlay;
+    const mapRoot = mapView.container;
+    const world = hexToPixel(tile, HEX_SIZE);
+    const anchor = { x: world.x, y: world.y - tileElevation(tile, HEX_SIZE) - raise };
+    el.zIndex = RAYS_OVERLAY_Z;
     overlay.addChild(el);
 
     const start = performance.now();
@@ -535,18 +576,12 @@ export class EventEffects {
         ticker.remove(fn);
         return;
       }
-      // Follow the cell through camera pan and zoom.
+      // Follow the cell through camera pan and zoom; map art scales with the map.
       const pos = overlay.toLocal(anchor, mapRoot);
       el.position.set(pos.x, pos.y);
-      // The rays are map art: they grow and shrink with the map zoom.
       el.scale.set(mapRoot.scale.x);
-      const t = Math.min(1, (performance.now() - start) / RAYS_MS);
-      const eased = 1 - (1 - t) * (1 - t);
-      const dist = RAYS_INNER + (RAYS_OUTER - RAYS_INNER) * eased;
-      for (const g of rays) {
-        g.position.set(Math.cos(g.rotation) * dist, Math.sin(g.rotation) * dist);
-        g.alpha = t < 0.4 ? 1 : 1 - (t - 0.4) / 0.6;
-      }
+      const t = Math.min(1, (performance.now() - start) / ms);
+      step(t);
       markDirty();
       if (t >= 1) {
         ticker.remove(fn);

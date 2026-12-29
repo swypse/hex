@@ -348,6 +348,22 @@ export class UnitActions {
     this.sendCommand({ type: CommandType.BUILD_ROAD, q: selection.q, r: selection.r });
   }
 
+  buildSelectedStoneRoad(): void {
+    const store = useGameStore.getState();
+    if (store.aiActive) return;
+    const selection = store.selection;
+    if (!selection) return;
+    this.sendCommand({ type: CommandType.BUILD_STONE_ROAD, q: selection.q, r: selection.r });
+  }
+
+  buildSelectedStoneBridge(): void {
+    const store = useGameStore.getState();
+    if (store.aiActive) return;
+    const selection = store.selection;
+    if (!selection) return;
+    this.sendCommand({ type: CommandType.BUILD_STONE_BRIDGE, q: selection.q, r: selection.r });
+  }
+
   buildSelectedBridge(): void {
     const store = useGameStore.getState();
     if (store.aiActive) return;

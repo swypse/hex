@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { type GameMap, type MapTile } from '../src/game/map/map-gen';
 import { TileType } from '../src/game/map/tile-types';
 import { TILE_MOVE_COST, tileMoveCost, waterRouteKeys } from '../src/game/units/movement-cost';
-import { BridgeDir, BuildingKind } from '@enums';
+import { BridgeDir, BuildingKind, RoadKind } from '@enums';
 
 function mk(q: number, r: number, terrain: TileType, opts: Partial<MapTile> = {}): MapTile {
   return {
@@ -44,6 +44,20 @@ describe('tileMoveCost', () => {
     const mnt = mk(0, 0, TileType.GrasslandMountain, { roadOwner: 0 });
     expect(tileMoveCost(map([f]), f, 0)).toBe(7);
     expect(tileMoveCost(map([mnt]), mnt, 0)).toBe(10);
+  });
+
+  it('cuts the cost to a third on an own stone road and in a village next to one', () => {
+    const stone = { roadOwner: 0, roadKind: RoadKind.STONE };
+    const cost = (terrain: TileType, owner = 0) => {
+      const t = mk(0, 0, terrain, stone);
+      return tileMoveCost(map([t]), t, owner);
+    };
+    expect(cost(TileType.GrasslandLand)).toBe(3);
+    expect(cost(TileType.GrasslandForest)).toBe(4);
+    expect(cost(TileType.GrasslandMountain)).toBe(6);
+    expect(cost(TileType.GrasslandLand, 1)).toBe(10);
+    const village = mk(0, 0, TileType.GrasslandLand, { settlement: { owner: 0, level: 1, captureReady: false }, ownedBy: 0 });
+    expect(tileMoveCost(map([village, mk(1, 0, TileType.GrasslandLand, stone)]), village, 0)).toBe(3);
   });
 
   it('treats a bridge as an own road on water', () => {

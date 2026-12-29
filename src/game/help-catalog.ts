@@ -5,6 +5,8 @@ import type { Resources } from './economy/resources';
 import { ROAD_COST } from './economy/roads';
 import { WALL_COST } from './economy/village';
 import { HelpBuilding, WeatherType } from '@enums';
+import { STONE_ROAD_COST } from './economy/stone-roads';
+import { STONE_BRIDGE_COST } from './economy/stone-bridges';
 
 export interface HelpShortcut {
   keys: string;
@@ -51,7 +53,9 @@ export const HELP_BUILDINGS: readonly HelpBuildingEntry[] = [
   { id: HelpBuilding.UNIVERSITY, cost: BUILDING_COSTS.university, upkeep: UNIVERSITY_UPKEEP },
   { id: HelpBuilding.WALL, cost: WALL_COST, upkeep: STRUCTURE_UPKEEP },
   { id: HelpBuilding.ROAD, cost: ROAD_COST, upkeep: STRUCTURE_UPKEEP },
+  { id: HelpBuilding.STONE_ROAD, cost: STONE_ROAD_COST, upkeep: STRUCTURE_UPKEEP },
   { id: HelpBuilding.BRIDGE, cost: BRIDGE_COST, upkeep: STRUCTURE_UPKEEP },
+  { id: HelpBuilding.STONE_BRIDGE, cost: STONE_BRIDGE_COST, upkeep: 2 * STRUCTURE_UPKEEP },
 ];
 
 /** The Events tab, in listing order. Texts live under `guide.weather.<type>.*`. */

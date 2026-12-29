@@ -48,7 +48,7 @@ export class Environment {
     this.emit({ type: GameEventType.WEATHER_STARTED, weather: { ...born } });
     if (born.type !== WeatherType.EARTHQUAKE && born.type !== WeatherType.LIGHTNING) return;
     const report = born.type === WeatherType.LIGHTNING ? applyLightning(this.map, born, this.rng) : applyEarthquake(this.map, born, this.rng);
-    if (report.units.length > 0 || report.buildings.length > 0) {
+    if (report.units.length > 0 || report.buildings.length > 0 || (report.roads?.length ?? 0) > 0) {
       this.emit({ type: GameEventType.WEATHER_DAMAGE, weather: { ...born }, ...report });
     }
   }

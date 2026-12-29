@@ -93,6 +93,13 @@ export interface WeatherUnitHit {
   hpBefore: number;
 }
 
+/** A road destroyed by the weather; `owner` is set for earthquakes, to draw it until the shake has played. */
+export interface WeatherRoadHit {
+  q: number;
+  r: number;
+  owner?: number;
+}
+
 export interface WeatherBuildingHit {
   q: number;
   r: number;

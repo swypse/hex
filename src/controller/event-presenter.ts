@@ -26,6 +26,7 @@ import { SKILLS } from '../game/skills';
 import { achievementIcon, achievementNameKey } from '../game/achievements';
 import { CameraController } from './camera-controller';
 import { initialAttackHpOverrides, hpOverrideAfterAttack } from './attack-hp';
+import { quakeHold, type QuakeHold } from './quake-hold';
 import { incomeBadgeDelays } from './income-order';
 import { attackPresenceParticipants, type AttackPresenceParticipant } from './attack-presence';
 import { t } from '../i18n';
@@ -34,7 +35,7 @@ import { attackSound } from '../sound/attack-sounds';
 import { AttackImpact, BonusKind, BuildingKind, GameEventType, NetMode, SelectionKind, SiegeTargetKind, UnitFacing, UnitType, WeatherType } from '@enums';
 import { sleep } from '../util/sleep';
 import { tileAt } from '../game/map/tile-index';
-import { EventEffects, RAYS_DAMAGE_COLOR } from './event-effects';
+import { EventEffects } from './event-effects';
 import { THEME } from '../gfx/theme';
 
 const HEX_SIZE = 40;
@@ -338,6 +339,16 @@ export class EventPresenter {
     // Same for towers: keep each one standing at its pre-hit state until the hit is shown.
     this.towerStage = initialTowerOverrides(events);
     if (this.towerStage.size > 0) this.host.mapView()?.setBuildingOverrides(this.towerStage);
+    // And for earthquake damage: nothing drops before the shake has played.
+    const quakes = quakeHold(events);
+    const hasQuakeHits = quakes.units.length > 0 || quakes.buildings.size > 0 || quakes.roads.size > 0;
+    if (hasQuakeHits) {
+      const mapView = this.host.mapView();
+      for (const hit of quakes.units) if (!initialHp.has(hit.unitId)) mapView?.setHpOverride(hit.unitId, hit.hpBefore);
+      if (quakes.units.length > 0) mapView?.setUnitOverrides(new Map([...initialPresence, ...this.deadUnits(quakes.units)]));
+      if (quakes.roads.size > 0) mapView?.setRoadOverrides(quakes.roads);
+      if (quakes.buildings.size > 0) mapView?.setBuildingOverrides(new Map([...this.towerStage, ...quakes.buildings]));
+    }
     const incomeDelays = incomeBadgeDelays(events, local);
     let hadAttack = false;
     try {
@@ -554,7 +565,7 @@ export class EventPresenter {
             }
             if (trapTile) {
               this.effects.spawnHpText(trapTile, `-${e.damage}`, THEME.map.damage);
-              if (isExploredFor(trapTile, local)) this.effects.spawnRays(trapTile, RAYS_DAMAGE_COLOR);
+              if (isExploredFor(trapTile, local)) this.effects.spawnHitLines(trapTile);
             }
             // attackerIndex is the player whose move set the trap off.
             if (e.attackerIndex === local) {
@@ -636,7 +647,7 @@ export class EventPresenter {
             break;
           }
           case GameEventType.WEATHER_STARTED:
-            await this.presentWeatherStarted(e.weather, this.lightningVictims(events, i, e.weather), this.quakeRuins(events, i, e.weather));
+            await this.presentWeatherStarted(e.weather, this.lightningVictims(events, i, e.weather), events.slice(i + 1));
             break;
           case GameEventType.WEATHER_ENDED:
             await this.presentWeatherEnded(e.weather);
@@ -725,8 +736,9 @@ export class EventPresenter {
       this.clearMoveGhosts();
       this.host.syncKnownTribes(true);
       for (const id of [...movedIds, ...spawnedPirates]) this.host.hiddenUnitIds().delete(id);
-      if (hadAttack) this.host.mapView()?.clearHpOverrides();
-      if (this.towerStage.size > 0) this.host.mapView()?.setBuildingOverrides(null);
+      if (hadAttack || hasQuakeHits) this.host.mapView()?.clearHpOverrides();
+      if (this.towerStage.size > 0 || quakes.buildings.size > 0) this.host.mapView()?.setBuildingOverrides(null);
+      if (quakes.roads.size > 0) this.host.mapView()?.setRoadOverrides(null);
       this.towerStage = new Map();
     }
     if (movedIds.size > 0 || hadAttack) this.host.render();
@@ -868,9 +880,9 @@ export class EventPresenter {
     this.keepAttackerSelected(e);
   }
 
-  /** Damage reaction: red rays around the unit's cell. */
+  /** Damage reaction: short red lines at the unit's head. */
   private hitUnit(tile: MapTile, from?: MapTile, striker?: AttackUnitPre): void {
-    this.effects.spawnRays(tile, RAYS_DAMAGE_COLOR);
+    this.effects.spawnHitLines(tile);
     // A melee blow also leaves a sword-slash mark on the unit it hits.
     if (from && isMeleeStriker(striker, from, tile)) this.effects.spawnSlash(tile, from);
   }
@@ -1519,48 +1531,64 @@ export class EventPresenter {
 
   /** Units this strike kills, as they were before it: they stay on the map until the bolt has been drawn. */
   private lightningVictims(events: GameEvent[], index: number, weather: WeatherEvent): Map<string, Unit> {
+    if (weather.type !== WeatherType.LIGHTNING) return new Map();
+    for (const next of events.slice(index + 1)) {
+      if (next.type === GameEventType.WEATHER_DAMAGE && next.weather.id === weather.id) return this.deadUnits(next.units);
+    }
+    return new Map();
+  }
+
+  /** The dead among `hits` as units at their pre-hit hp, by tile key; skips unseen and reoccupied tiles. */
+  private deadUnits(hits: WeatherUnitHit[]): Map<string, Unit> {
     const out = new Map<string, Unit>();
-    if (weather.type !== WeatherType.LIGHTNING) return out;
     const sim = this.host.sim();
     const local = useGameStore.getState().localPlayerIndex;
     if (!sim) return out;
-    for (const next of events.slice(index + 1)) {
-      if (next.type !== GameEventType.WEATHER_DAMAGE || next.weather.id !== weather.id) continue;
-      for (const hit of next.units) {
-        const tile = tileAt(sim.map, hit.q, hit.r);
-        if (!hit.died || !tile || tile.unit || !isExploredFor(tile, local)) continue;
-        const info = UNIT_TYPES[hit.type];
-        out.set(axialKey(hit), {
-          id: hit.unitId, owner: hit.owner, type: hit.type, q: hit.q, r: hit.r,
-          hasMoved: false, hasAttacked: false, hasHealed: false,
-          hp: hit.hpBefore, attack: info.attack, attackDistance: info.attackDistance,
-          spawnVillage: null, shipLevel: hit.shipLevel,
-        });
-      }
-      break;
+    for (const hit of hits) {
+      const tile = tileAt(sim.map, hit.q, hit.r);
+      if (!hit.died || !tile || tile.unit || !isExploredFor(tile, local)) continue;
+      const info = UNIT_TYPES[hit.type];
+      out.set(axialKey(hit), {
+        id: hit.unitId, owner: hit.owner, type: hit.type, q: hit.q, r: hit.r,
+        hasMoved: false, hasAttacked: false, hasHealed: false,
+        hp: hit.hpBefore, attack: info.attack, attackDistance: info.attackDistance,
+        spawnVillage: null, shipLevel: hit.shipLevel,
+      });
     }
     return out;
   }
 
-  /** Buildings this earthquake destroys, as they stood before it: they stay drawn until the shake has played. */
-  private quakeRuins(events: GameEvent[], index: number, weather: WeatherEvent): Map<string, Building> {
-    const out = new Map<string, Building>();
-    if (weather.type !== WeatherType.EARTHQUAKE) return out;
-    for (const next of events.slice(index + 1)) {
-      if (next.type !== GameEventType.WEATHER_DAMAGE || next.weather.id !== weather.id) continue;
-      for (const hit of next.buildings) if (hit.destroyed && hit.before) out.set(axialKey(hit), hit.before);
-      break;
-    }
-    return out;
+  /** Shows everything this earthquake hits as it was before, until `releaseQuake`. */
+  private holdQuake(hold: QuakeHold, later: GameEvent[]): void {
+    const mapView = this.host.mapView();
+    if (!mapView) return;
+    if (hold.roads.size > 0) mapView.setRoadOverrides(hold.roads);
+    if (hold.buildings.size > 0) mapView.setBuildingOverrides(new Map([...this.towerStage, ...hold.buildings]));
+    if (hold.units.length === 0) return;
+    for (const hit of hold.units) mapView.setHpOverride(hit.unitId, hit.hpBefore);
+    mapView.setUnitOverrides(new Map([...this.presenceOverrides(later, 0), ...this.deadUnits(hold.units)]));
   }
 
-  private async presentWeatherStarted(weather: WeatherEvent, victims: Map<string, Unit> = new Map(), ruins: Map<string, Building> = new Map()): Promise<void> {
+  /** The shake is over: the next render shows the damage. Units attacked later keep their pre-attack hp. */
+  private releaseQuake(hold: QuakeHold, later: GameEvent[]): void {
+    const mapView = this.host.mapView();
+    if (!mapView) return;
+    if (hold.roads.size > 0) mapView.setRoadOverrides(null);
+    if (hold.buildings.size > 0) mapView.setBuildingOverrides(this.towerStage);
+    if (hold.units.length === 0) return;
+    const nextHp = initialAttackHpOverrides(later);
+    for (const hit of hold.units) mapView.setHpOverride(hit.unitId, nextHp.get(hit.unitId) ?? null);
+    mapView.setUnitOverrides(this.presenceOverrides(later, 0));
+  }
+
+  private async presentWeatherStarted(weather: WeatherEvent, victims: Map<string, Unit>, later: GameEvent[]): Promise<void> {
     const sim = this.host.sim();
     if (!sim) return;
     this.syncWeatherStore();
     // The sim already holds the strike's outcome (fire, dead units): draw it
     // only after the bolt has played.
-    if (ruins.size > 0) this.host.mapView()?.setBuildingOverrides(new Map([...this.towerStage, ...ruins]));
+    const quake = quakeHold(later, weather.id);
+    this.holdQuake(quake, later);
     if (weather.type !== WeatherType.LIGHTNING) this.host.render();
     const local = useGameStore.getState().localPlayerIndex;
     let shakeMs = 0;
@@ -1604,7 +1632,7 @@ export class EventPresenter {
     }
     // Messages queue in the store; only the shake has to play out first.
     if (shakeMs > 0) await sleep(shakeMs);
-    if (ruins.size > 0) this.host.mapView()?.setBuildingOverrides(this.towerStage.size > 0 ? this.towerStage : null);
+    this.releaseQuake(quake, later);
   }
 
   private async presentWeatherEnded(weather: WeatherEvent): Promise<void> {

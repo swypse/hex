@@ -223,6 +223,7 @@ it('floats a bottle in each spawn interval turn when the roll wins', () => {
     const ok = sim.applyCommand({ type: CommandType.GET_BOTTLE });
     expect(ok).toBe(true);
     expect(map.tiles[0]!.bottle).toBeUndefined();
+    expect(sim.players[0]!.stats!.bottlesCollected).toBe(1);
     const unit = map.tiles[0]!.unit!;
     expect(unit.hasMoved).toBe(true);
     expect(unit.hasAttacked).toBe(true);

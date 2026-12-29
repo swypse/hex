@@ -148,7 +148,8 @@ veterans.
 - **Move** — spend up to the move points. Leaving a tile costs: land and water 10, forest 14 (10 in winter, except in
   the desert biome), mountain 20 (entering is free). A unit may always make a 1-tile move. Mountains need *Climbing*;
   water blocks land units (ships need *Navigation*). Leaving the player's own road tile, own village with an own road
-  next to it, or an owned tile of a port water route **halves** the cost (rounded down).
+  next to it, or an owned tile of a port water route **halves** the cost (rounded down); a **stone** road cuts it to a
+  **third** (land 3, forest 4, mountain 6).
   Movement stops at the first cell adjacent to an enemy (it can be entered, cells beyond cannot; a unit next to an enemy
   can always move 1 cell). Leaving a water tile inside a storm costs 2×.
 - **Attack** — once per turn on an enemy within range. Force-ratio formula (`COMBAT_SCALE` 1.5):
@@ -205,9 +206,17 @@ veterans.
   can (except riders, knights and catapults, which cannot enter any tower cell). Own units on it or next to it get +10 defense. An archer on it has +1 attack range. A unit standing on it can spend its whole turn to repair +20 HP.
 - **Road** — 5 wood + 2 stone + 10 money, needs *Roads*. On own or unclaimed land, next to an own village or to a road
   (anyone's) or own port that links back to an own village through the road/port/bridge network.
+- **Stone road** — 5 wood + 10 stone + 15 money, needs *Stone roads*; placed like a road. Paving a regular road (your own,
+  or any on your territory, which becomes yours) costs 8 stone + 10 money. Connects like a road, 1 money upkeep, move cost
+  cut to a third; earthquakes do not destroy it, but tornadoes, siege and enemy units do. Drawn wider, in dark grey. The
+  AI does not build stone roads.
 - **Bridge** — 10 wood + 15 money + 5 stone, needs *Bridges*. On a water tile between two land hexes: walkable by land
   units, ships still sail under it, connects roads. Needs no ownership or connection. Not on a port or temple; ports and
   temples not on a bridge.
+- **Stone bridge** — 10 wood + 15 stone + 20 money, needs *Stone bridges*. Like a bridge, but over two water tiles in a
+  line with land at both ends (all explored); either water tile can be selected to build it. Both tiles act as stone road (move cost cut to
+  a third, 1 money upkeep each). Earthquakes and fire do not harm it; tornadoes, siege and units standing on it destroy
+  both halves at once. A unit on the other half stays there and can still walk ashore. Counts as one bridge for score. The AI and builders do not build stone bridges.
 - **Port connections** — own ports of one stretch of own or free (unowned) water connect automatically (water owned by
   another player blocks the route) (light-blue route); villages reached through a port route count as road-connected and
   the route halves move cost for the owner. Connections are recomputed live.
@@ -245,8 +254,9 @@ its parent first. Opening a skill scores 15. Skills marked † also need an own 
 | Navigation    | 2   | Water       | Units on ports become ships; ships travel water and land on coasts                           |
 | Water temples | 2   | Water       | Water temples; own units/buildings near one are immune to storm damage (radius 1-3 by level) |
 | Forestry      | 1   | —           | Sawmills on owned land near forests                                                          |
-| Forest temple | 2   | Forestry    | Forest temples; own units/buildings near one are spared by earthquakes (radius 1-3 by level) |
+| Forest temple | 2   | Forestry    | Forest temples; own units/buildings/roads near one are spared by earthquakes (radius 1-3) |
 | Roads         | 2   | Forestry    | Build roads                                                                                  |
+| Stone roads   | 3   | Roads       | Build stone roads, pave regular ones                                                         |
 | Science       | 1   | —           | Miss chance 5%; allows a university                                                          |
 | Geology †     | 2   | Science     | Mines give +1 stone and +1 ore                                                               |
 | Engineering † | 2   | Science     | Buildings in a village with a university cost ~10% less wood and stone                       |
@@ -258,6 +268,7 @@ its parent first. Opening a skill scores 15. Skills marked † also need an own 
 | Catapult      | 2   | Archer      | Spawn catapults                                                                              |
 | Riding        | 1   | —           | Spawn riders                                                                                 |
 | Bridges       | 2   | Riding      | Build bridges                                                                                |
+| Stone bridges | 3   | Bridges     | Build stone bridges over two water tiles                                                     |
 | Knights       | 2   | Riding      | Spawn knights                                                                                |
 | Agriculture   | 1   | —           | Farms                                                                                        |
 | Granary       | 2   | Agriculture | Granaries next to farms                                                                      |
@@ -365,8 +376,8 @@ told when an event starts and ends. Weather is part of saved games and multiplay
   drifts to another water tile with 50%. Own ships and ports within an own water temple's radius are immune.
 - **Drought** — 5 turns, a random land tile, radius 2-4. Farms (not desert ones) and mines in scope produce half (rounded up, min 1).
 - **Earthquake** — 1 turn, a random mountain tile, radius 1-3. Each building in scope is destroyed with 60% (a tower only
-  loses 2 hp) and each unit takes **20** damage with 60%. Villages and walls are unaffected; own buildings and units within an own forest
-  temple's radius are spared.
+  loses 2 hp), each regular road is destroyed with 60% and each unit takes **20** damage with 60%. Villages, walls, bridges
+  and stone roads are unaffected; own buildings, roads and units within an own forest temple's radius are spared.
 - **Tornado** — 5 turns, any tile (land or water), radius 1. Moves to a random neighbouring tile every turn. At round
   end each building in scope loses **1** hp and each unit takes **15** damage, and each road or bridge is destroyed,
   each with 50%. Villages and walls are unaffected; own buildings and units within an own forest temple's radius are
@@ -381,7 +392,7 @@ limit. It lasts 1 turn and strikes one random tile (radius 0). Tuning: `WEATHER_
 - A stormcaller can also **call lightning** onto a random cell of an explored village within 7 hexes (15 money,
   recharges 3 turns for the whole tribe) with the same effects, on top of this schedule.
 - A **forest** catches fire with 80%; a **unit** takes 40-60 damage; a **building** (sawmill, mine, port, farm, granary)
-  or a **bridge** always catches fire (temples, universities and towers are spared).
+  or a **bridge** always catches fire (temples, universities, towers and stone bridges are spared).
 
 **Fire** acts at round end:
 
@@ -441,4 +452,5 @@ Each is earned once per game; its points are added at game end.
 | Ten Foes, No Survivors  | 10 kills                                             | 100    |
 | Triple Sink Job         | sink 3 enemy ships                                   | 100    |
 | Bonus Hunter            | collect 3 bonuses                                    | 200    |
+| Message in a Bottle     | collect 3 bottles                                    | 300    |
 | Master Cartographer     | explore the whole map                                | 200    |

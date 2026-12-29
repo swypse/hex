@@ -8,7 +8,7 @@ import { makeUnit, type Unit } from '../units/units';
 import { claimTileForVillage } from '../economy/claim';
 import { placeBonuses, type Bonus } from './bonus';
 import type { WeatherEvent } from '../weather/weather';
-import { BridgeDir, BuildingKind, Season, TerrainFeature, type Tribe, UnitType, VillageBlockVariant } from '@enums';
+import { BridgeDir, type BridgeHalf, BuildingKind, type RoadKind, Season, TerrainFeature, type Tribe, UnitType, VillageBlockVariant } from '@enums';
 
 const WATER_BORDER = 2;
 const FREE_VILLAGE_MAX_DIST = 7;
@@ -53,6 +53,8 @@ export interface Settlement {
 export interface Bridge {
   owner: number;
   dir: BridgeDir;
+  /** Set on a stone bridge, which spans two tiles. */
+  half?: BridgeHalf;
 }
 
 export interface Building {
@@ -89,6 +91,8 @@ export interface MapTile {
   building: Building | null;
   bottle?: Bottle | null;
   roadOwner?: number | null;
+  /** Missing for a regular road. */
+  roadKind?: RoadKind;
   bridge?: Bridge | null;
   unit: Unit | null;
   ownedBy: number | null;

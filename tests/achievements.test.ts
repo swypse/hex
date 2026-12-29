@@ -77,6 +77,18 @@ describe('achievements', () => {
     expect(evaluateAchievements(mapOf([tile(0, 0)]), p)).toEqual([]);
   });
 
+  it('unlocks Message in a Bottle at 3 bottles, also for stats saved without the counter', () => {
+    const map = mapOf([tile(0, 0)]);
+    const p = player();
+    delete p.stats!.bottlesCollected;
+    expect(achievementProgress(map, p, AchievementId.MESSAGE_IN_A_BOTTLE)).toEqual({ current: 0, target: 3 });
+    p.stats!.bottlesCollected = 2;
+    expect(evaluateAchievements(map, p)).toEqual([]);
+    p.stats!.bottlesCollected = 3;
+    expect(evaluateAchievements(map, p)).toEqual([AchievementId.MESSAGE_IN_A_BOTTLE]);
+    expect(achievementTotalScore(p)).toBe(300);
+  });
+
   it('unlocks The Great Connector when 4 owned villages share a road network', () => {
     const tiles = [
       tile(0, 0, { settlement: { owner: 0, level: 1, captureReady: false }, ownedBy: 0 }),

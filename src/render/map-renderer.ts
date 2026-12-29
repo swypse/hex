@@ -3,7 +3,6 @@ import {
   type Axial, axialKey, compareTileY, hexCorners, HEX_TILT, hexDistance, hexEdge, hexEdgeNeighbor, hexNeighbors, hexToPixel, splitHexBorder
 } from '../game/map/hex';
 import { type Building, type GameMap, type MapTile } from '../game/map/map-gen';
-import { bridgeCoastOffsets } from '../game/economy/bridges';
 import { granaryCapacity } from '../game/economy/food';
 import { buildingCapacity, heldInBuilding } from '../game/economy/building-stock';
 import { portDirection, buildingHp, buildingMaxHp, TOWER_AURA_DEFENSE } from '../game/economy/buildings';
@@ -28,6 +27,8 @@ import { StunEffect, type StunSpot } from './stun-effect';
 import { TornadoEffect, type TornadoPoint } from './tornado-effect';
 import { isForestType } from '../game/map/tile-types';
 import { roadStripOutline } from './road-path';
+import { bridgeShores, otherBridgeHalf } from '../game/economy/bridge-parts';
+import { hasRoad, isStoneRoad } from '../game/economy/road-kind';
 import { BONUS_BAKE_SCALE } from './bonus-marker';
 import { IMAGE_H, IMAGE_HEX_CENTER_Y, IMAGE_HEX_W, type TextureSet, type TileTexture } from './texture-factory';
 import { villageTextureFor, villageOwnerTribe } from './village-texture';
@@ -46,6 +47,9 @@ import { BuildingKind, FarmLook, FontSize, HpBarSide, PortDirection, Season, Sel
 import { tileMapByKey } from '../game/map/tile-index';
 
 /** Diameter of a pirate-deal dot (screen px; the row does not scale with zoom). */
+/** Half widths (px) of the road strips. */
+const ROAD_HALF_WIDTH = 2;
+const STONE_ROAD_HALF_WIDTH = 3.5;
 /** Length of one row's bounce in the season ice wave. */
 import { ObjectPool } from './object-pool';
 import { HpBarLayer, type HpBarSpec } from './hp-bar-layer';
@@ -140,7 +144,7 @@ const SELECTED_BORDER_WIDTH = 6;
  *  the ground plane like the hexes. */
 const MARKER_Y_SCALE = 0.72;
 /** Hex width on screen (px) below which hp bars/text and village names are hidden. */
-export const MIN_DETAIL_HEX_WIDTH = 100;
+export const MIN_DETAIL_HEX_WIDTH = 60;
 
 export function detailHiddenAt(scale: number, hexSize: number): boolean {
   return Math.sqrt(3) * hexSize * scale < MIN_DETAIL_HEX_WIDTH;
@@ -242,6 +246,8 @@ export class MapView {
   private unitOverrides: Map<string, Unit | null> = new Map();
   /** Staged buildings (a tower mid-fight): shown instead of the sim's, `null` = none. */
   private buildingOverrides: Map<string, Building | null> = new Map();
+  /** Owners of roads an earthquake has destroyed, drawn until its shake has played. */
+  private roadOverrides: Map<string, number> = new Map();
   private shipBobs: BobEntry[] = [];
   private bonusBlinks: BonusBlink[] = [];
   private bonusBlinkRemove: (() => void) | null = null;
@@ -410,7 +416,7 @@ export class MapView {
     this.waterRouteNeighbors = waterRouteEdges(map);
     this.waterJumps = portWaterClusterJumps(map);
     const baseIndex = tileMapByKey(map);
-    if (this.unitOverrides.size > 0 || this.buildingOverrides.size > 0) {
+    if (this.unitOverrides.size > 0 || this.buildingOverrides.size > 0 || this.roadOverrides.size > 0) {
       // Replace only the overridden tiles (a handful) instead of re-keying the
       // whole map; the index is a copy of the cached one patched the same way.
       const tiles = map.tiles.slice();
@@ -428,6 +434,7 @@ export class MapView {
       for (const [key, override] of this.buildingOverrides) {
         stage(key, () => ({ building: override ? { ...override } : null }));
       }
+      for (const [key, roadOwner] of this.roadOverrides) stage(key, () => ({ roadOwner }));
       map = { ...map, tiles };
       this.tileIndex = index;
     } else {
@@ -492,7 +499,7 @@ export class MapView {
             world: { x: p.x, y: y - center + HP_BAR_ANCHOR_OFFSET },
             hp,
             maxHp,
-            label: `${hp}/${maxHp}${unit.owner === localPlayerIndex && localTurn && canAct ? ' •' : ''}${raging ? ' rage' : ''}`,
+            label: `${hp}/${maxHp}${raging ? ' rage' : ''}`,
             dim: unit.owner === localPlayerIndex && (!localTurn || !canAct),
             bonus: attackBonus(unit, map),
             defenseBonus: nearOwnTower(map, tile, unit.owner) ? TOWER_AURA_DEFENSE : 0,
@@ -843,7 +850,8 @@ export class MapView {
       tv.buildingSprite.visible = explored;
     }
 
-    const bridgeTex = tile.bridge ? this.textures.bridgeTextures[tile.bridge.dir] : null;
+    const bridge = tile.bridge;
+    const bridgeTex = !bridge ? null : bridge.half ? this.textures.stoneBridgeTextures?.[bridge.half][bridge.dir] : this.textures.bridgeTextures[bridge.dir];
     this.syncSprite(tv, 'bridgeSprite', bridgeTex ? bridgeTex.texture : null, p.x, this.bridgeSpriteY(tile, y), bridgeTex?.anchorY ?? 0.5);
     if (tv.bridgeSprite) tv.bridgeSprite.visible = explored;
 
@@ -983,11 +991,9 @@ export class MapView {
   /** Y for a bridge sprite: the deck rides at the height of the lower of the
    *  two coasts it spans, so it visually meets (not floats above) its shores. */
   private bridgeSpriteY(tile: MapTile, fallbackY: number): number {
-    const dir = tile.bridge?.dir;
-    if (!dir) return fallbackY;
     let min: number | null = null;
-    for (const off of bridgeCoastOffsets(dir)) {
-      const n = this.tileIndex.get(axialKey({ q: tile.q + off.q, r: tile.r + off.r }));
+    for (const shore of bridgeShores(tile)) {
+      const n = this.tileIndex.get(axialKey(shore));
       if (!n) continue;
       const e = tileElevation(n, this.hexSize);
       if (min === null || e < min) min = e;
@@ -1052,27 +1058,29 @@ export class MapView {
     const edgeMidY = (seg: { ay: number; by: number }): number =>
       (seg.ay + seg.by) / 2 - tileElevation(tile, this.hexSize);
 
-    const hasRoad = (t?: MapTile): boolean => t?.roadOwner !== undefined && t.roadOwner !== null;
-    const orangeEdges: { x: number; y: number; edge: number; far?: { x: number; y: number } }[] = [];
+    const roadOn = (t?: MapTile): boolean => t !== undefined && hasRoad(t);
+    const roadEdges: { x: number; y: number; edge: number; stone: boolean; far?: { x: number; y: number } }[] = [];
     if (owner !== undefined && owner !== null && !isBridge && !isPort && explored) {
       for (let e = 0; e < 6; e++) {
         const n = this.tileIndex.get(axialKey(hexEdgeNeighbor(tile, e)));
         // Roads of any owner connect (a captured village keeps its ex-foreign roads).
         const connected = isVillage
-          ? hasRoad(n)
-          : hasRoad(n) ||
+          ? roadOn(n)
+          : roadOn(n) ||
             (n?.settlement && n.settlement.owner !== null) ||
             (n?.building && n.building.kind === BuildingKind.PORT && n.ownedBy !== null);
         if (!connected) continue;
         const seg = hexEdge(tile, e, this.hexSize);
         // A port or bridge cell draws no road itself: the strip runs on through the
-        // shared edge to its centre.
-        const joint = n && (n.bridge || n.building?.kind === BuildingKind.PORT);
+        // shared edge to its centre (a stone bridge is a road by itself).
+        const joint = n && ((n.bridge && !n.bridge.half) || n.building?.kind === BuildingKind.PORT);
         const np = joint ? hexToPixel(n, this.hexSize) : null;
-        orangeEdges.push({
+        roadEdges.push({
           x: (seg.ax + seg.bx) / 2,
           y: edgeMidY(seg),
           edge: e,
+          // A village cell continues the road that reaches it.
+          stone: isStoneRoad(isVillage ? n! : tile),
           far: np && n ? { x: np.x, y: np.y - tileElevation(n, this.hexSize) } : undefined,
         });
       }
@@ -1088,7 +1096,7 @@ export class MapView {
       }
     }
 
-    if (orangeEdges.length === 0 && waterEdges.length === 0) {
+    if (roadEdges.length === 0 && waterEdges.length === 0) {
       if (tv.roadGraphics) {
         tv.el.removeChild(tv.roadGraphics);
         tv.roadGraphics.destroy();
@@ -1109,8 +1117,7 @@ export class MapView {
     // edge midpoint to the tile centre, filled with the repeating dots texture
     // tinted to the road colour.
     const dots = this.ensureDotsTileTexture();
-    const halfW = 2;
-    const drawStrip = (ex: number, ey: number, edge: number, color: number): void => {
+    const drawStrip = (ex: number, ey: number, edge: number, color: number, halfW = ROAD_HALF_WIDTH): void => {
       const outline = roadStripOutline(ex, ey, p.x, cy, halfW, { q: tile.q, r: tile.r, edge });
       drawOutline(outline, color);
     };
@@ -1118,9 +1125,10 @@ export class MapView {
       if (dots) g.poly(outline).fill({ texture: dots, color, textureSpace: 'global' });
       else g.poly(outline).fill(color);
     };
-    for (const e of orangeEdges) {
-      if (e.far) drawOutline(roadStripOutline(e.far.x, e.far.y, p.x, cy, halfW, { q: tile.q, r: tile.r, edge: e.edge }), THEME.map.road);
-      else drawStrip(e.x, e.y, e.edge, THEME.map.road);
+    for (const e of roadEdges) {
+      const from = e.far ?? e;
+      if (e.stone) drawStrip(from.x, from.y, e.edge, THEME.map.stoneRoad, STONE_ROAD_HALF_WIDTH);
+      else drawStrip(from.x, from.y, e.edge, THEME.map.road);
     }
     for (const e of waterEdges) drawStrip(e.x, e.y, e.edge, THEME.map.waterRoad);
   }
@@ -1579,6 +1587,11 @@ export class MapView {
     this.buildingOverrides = overrides ? new Map(overrides) : new Map();
   }
 
+  /** Draws regular roads of these owners on the given tiles, whatever the sim says; null or empty stops it. */
+  setRoadOverrides(overrides: Map<string, number> | null): void {
+    this.roadOverrides = overrides ? new Map(overrides) : new Map();
+  }
+
   /** Keeps the farms drawn gray right now gray until `releaseHeldFarms` (winter ends: they turn green with the ice wave). */
   holdIdleFarms(): void {
     for (const [key, tv] of this.tileViews) {
@@ -1757,6 +1770,7 @@ export class MapView {
     // The whole selected hex moves together: terrain, village and any surface
     // texture on it (building, bridge, port, temple).
     for (const s of this.hexSurfaceSprites(tv)) sprites.push(s);
+    sprites.push(...this.otherBridgeHalfSprites(selection!.q, selection!.r));
     // When the selected cell is not a village itself but belongs to a village,
     // pulse that village's whole hex as well (like a selection) so its territory
     // is linked to it. It starts a moment later so the selected cell's own pulse
@@ -1847,7 +1861,7 @@ export class MapView {
     if (!this.map) return;
     const tv = this.tileViews.get(axialKey({ q, r }));
     if (!tv) return;
-    const sprites = this.hexSurfaceSprites(tv);
+    const sprites = [...this.hexSurfaceSprites(tv), ...this.otherBridgeHalfSprites(q, r)];
     // An unexplored tile shows its fog sprite instead of its terrain.
     if (tv.fogSprite.visible && !tv.fogSprite.destroyed) sprites.push(tv.fogSprite);
     if (sprites.length === 0) return;
@@ -2092,13 +2106,21 @@ export class MapView {
 
   /** The sprites that sit on top of a hex and move with it when its tile is
    *  bounced: terrain, village, and its surface textures (sawmill/mine/port/
-   *  temple building, bridge). */
+   *  temple building, bridge, floating bottle). */
   private hexSurfaceSprites(tv: TileView): Sprite[] {
     const out: Sprite[] = [];
-    for (const s of [tv.terrainSprite, tv.villageSprite, tv.buildingSprite, tv.bridgeSprite]) {
+    for (const s of [tv.terrainSprite, tv.villageSprite, tv.buildingSprite, tv.bridgeSprite, tv.bottleSprite]) {
       if (s && !s.destroyed) out.push(s);
     }
     return out;
+  }
+
+  /** The sprite of the other half of the stone bridge on (`q`, `r`): it moves along, so the bridge never splits. */
+  private otherBridgeHalfSprites(q: number, r: number): Sprite[] {
+    const tile = this.tileIndex.get(axialKey({ q, r }));
+    const other = tile ? otherBridgeHalf(tile) : null;
+    const sprite = other ? this.tileViews.get(axialKey(other))?.bridgeSprite : null;
+    return sprite && !sprite.destroyed ? [sprite] : [];
   }
 
   private stopHexBounce(): void {
@@ -2522,7 +2544,7 @@ export class MapView {
     const plateColor = territoryColor(tribe, this.knownOwners.has(owner));
     const label = this.pool.takeText((tile.settlement!.name ?? '').trim(), {
       fontSize: VILLAGE_LABEL_FONT_SIZE,
-      fill: villageLabelTextColor(tribe, this.knownOwners.has(owner)),
+      fill: villageLabelTextColor(this.knownOwners.has(owner)),
       fontFamily: GameFont.SEMIBOLD
     });
     label.anchor.set(0, 0.5);

@@ -1,8 +1,8 @@
 import { t } from '../i18n';
 import { isExploredFor } from './map/explore';
-import { type GameMap } from './map/map-gen';
+import { type GameMap, type MapTile } from './map/map-gen';
 import { type Player } from './players';
-import { BuildingKind, UnitType } from '@enums';
+import { BridgeHalf, BuildingKind, UnitType } from '@enums';
 
 export const VILLAGE_SCORE = 50;
 export const WARRIOR_SCORE = 5;
@@ -33,11 +33,16 @@ const UNIT_SCORE: Partial<Record<UnitType, number>> = {
   stunner: 7,
 };
 
+/** A stone bridge spans two tiles but counts once. */
+function ownsBridge(tile: MapTile, playerIndex: number): boolean {
+  return tile.bridge?.owner === playerIndex && tile.bridge.half !== BridgeHalf.SECOND;
+}
+
 export function boardScore(map: GameMap, playerIndex: number): number {
   let score = 0;
   for (const tile of map.tiles) {
     if (isExploredFor(tile, playerIndex)) score += EXPLORED_SCORE;
-    if (tile.bridge?.owner === playerIndex) score += BRIDGE_SCORE;
+    if (ownsBridge(tile, playerIndex)) score += BRIDGE_SCORE;
     if (tile.unit?.owner === playerIndex) score += UNIT_SCORE[tile.unit.type] ?? 0;
     if (tile.ownedBy !== playerIndex) continue;
     if (tile.settlement) score += VILLAGE_SCORE;
@@ -71,6 +76,8 @@ export interface PlayerStats {
   enemyShipsKilled: number;
   shipsCapturedByPirates: number;
   bonusesCollected: number;
+  /** Missing in games saved before it was counted. */
+  bottlesCollected?: number;
   /** Tribes whose last village was captured by this player. */
   tribesEliminated: number;
   /** Skills paid for through the skill tree (excludes tribe start skills). */
@@ -86,6 +93,7 @@ export const EMPTY_STATS: PlayerStats = {
   enemyShipsKilled: 0,
   shipsCapturedByPirates: 0,
   bonusesCollected: 0,
+  bottlesCollected: 0,
   tribesEliminated: 0,
   skillsOpened: 0,
 };
@@ -130,7 +138,7 @@ function boardCounts(map: GameMap, player: Player): PlayerBoardCounts {
   let forestTemples = 0;
   let forestTempleScore = 0;
   for (const t of map.tiles) {
-    if (t.bridge?.owner === player.index) {
+    if (ownsBridge(t, player.index)) {
       bridges += 1;
       bridgeScore += BRIDGE_SCORE;
     }

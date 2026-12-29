@@ -95,6 +95,13 @@ export const SKILLS: Record<SkillId, SkillInfo> = {
     parent: SkillId.FORESTRY,
     description: t('skill.roads.desc'),
   },
+  stoneRoads: {
+    id: SkillId.STONE_ROADS,
+    name: t('skill.stoneRoads.name'),
+    level: 3,
+    parent: SkillId.ROADS,
+    description: t('skill.stoneRoads.desc'),
+  },
   shields: {
     id: SkillId.SHIELDS,
     name: t('skill.shields.name'),
@@ -143,6 +150,13 @@ export const SKILLS: Record<SkillId, SkillInfo> = {
     level: 2,
     parent: SkillId.RIDING,
     description: t('skill.bridges.desc'),
+  },
+  stoneBridges: {
+    id: SkillId.STONE_BRIDGES,
+    name: t('skill.stoneBridges.name'),
+    level: 3,
+    parent: SkillId.BRIDGES,
+    description: t('skill.stoneBridges.desc'),
   },
   knights: {
     id: SkillId.KNIGHTS,

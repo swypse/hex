@@ -32,6 +32,8 @@ describe('predictable command types', () => {
       CommandType.BUILD,
       CommandType.BUILD_BRIDGE,
       CommandType.BUILD_ROAD,
+      CommandType.BUILD_STONE_BRIDGE,
+      CommandType.BUILD_STONE_ROAD,
       CommandType.BUILD_WALL,
       CommandType.BURN,
       CommandType.BURN_ROAD,

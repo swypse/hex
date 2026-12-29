@@ -1,11 +1,11 @@
-import { beforeEach, describe, expect, it, afterEach } from 'vitest';
+import { beforeEach, describe, expect, it, afterEach, vi } from 'vitest';
 import { Container, Text } from 'pixi.js';
-import { SkillTree } from '../src/ui/overlays/skill-tree';
+import { SkillTree, skillLayout } from '../src/ui/overlays/skill-tree';
 import { useGameStore } from '../src/store/game-store';
 import { TRIBES } from '../src/game/tribes';
 import { START_RESOURCES } from '../src/game/economy/resources';
 import { type UIHost } from '../src/ui/host';
-import { Screen } from '@enums';
+import { Screen, SkillId } from '@enums';
 
 function fakeCanvasContext() {
   return {
@@ -93,5 +93,27 @@ describe('SkillTree zoom and pan', () => {
     expect(ring.position.y).toBeCloseTo(before.y + 30, 5);
     const up = winListeners['pointerup']![0]!;
     up({ pointerId: 7, clientX: 160, clientY: 130 });
+  });
+
+  it('opens with longer lines and springs back, medallions on the line ends', () => {
+    tree.destroy();
+    let tick: (t: { deltaMS: number }) => void = () => {};
+    (host.app as unknown as { ticker: unknown }).ticker = { add: (f: typeof tick) => { tick = f; }, remove: () => {} };
+    const clock = vi.spyOn(performance, 'now').mockReturnValue(1000);
+    tree = new SkillTree();
+    tree.mount(host, root);
+    const view = tree as unknown as { lines: Container; nodes: Map<SkillId, Container> };
+    const pos = skillLayout()[SkillId.BRIDGES];
+    const at = (ms: number): number => {
+      clock.mockReturnValue(1000 + ms);
+      tick({ deltaMS: 16 });
+      const k = view.lines.scale.x;
+      expect(view.nodes.get(SkillId.BRIDGES)!.y).toBeCloseTo((pos.y - 340) * (k - 1), 5);
+      return k;
+    };
+    expect(at(0)).toBeCloseTo(1.25, 5);
+    expect(at(130)).toBeLessThan(1);
+    expect(at(1000)).toBe(1);
+    clock.mockRestore();
   });
 });

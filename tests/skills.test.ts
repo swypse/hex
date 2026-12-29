@@ -19,8 +19,8 @@ function player(money: number, skills: SkillId[] = []): Player {
 }
 
 describe('skills', () => {
-  it('defines the twenty-four skills with base costs 3 and 6 and correct parents', () => {
-    expect(Object.keys(SKILLS)).toHaveLength(24);
+  it('defines the twenty-six skills with base costs 3, 6 and 9 and correct parents', () => {
+    expect(Object.keys(SKILLS)).toHaveLength(26);
     expect(skillCost(SkillId.ARCHER, 0)).toBe(3);
     expect(SKILLS.archer.parent).toBeNull();
     expect(skillCost(SkillId.CLIMBING, 0)).toBe(3);
@@ -37,6 +37,9 @@ describe('skills', () => {
     expect(skillCost(SkillId.WATER_TEMPLES, 0)).toBe(6);
     expect(skillCost(SkillId.FOREST_TEMPLE, 0)).toBe(6);
     expect(skillCost(SkillId.ROADS, 0)).toBe(6);
+    expect(skillCost(SkillId.STONE_ROADS, 0)).toBe(9);
+    expect(SKILLS.stoneRoads.parent).toBe(SkillId.ROADS);
+    expect(SKILLS.stoneBridges.parent).toBe(SkillId.BRIDGES);
     expect(skillCost(SkillId.DEFENSE, 0)).toBe(6);
     expect(skillCost(SkillId.KNIGHTS, 0)).toBe(6);
     expect(skillCost(SkillId.BRIDGES, 0)).toBe(6);

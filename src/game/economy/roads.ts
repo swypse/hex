@@ -1,3 +1,4 @@
+import { hasRoad, placeRoad } from './road-kind';
 import { roadNetworkComponents } from './road-network';
 import { builderPrice } from './builder-discount';
 import { untrackedNetworks } from './network-fingerprint';
@@ -16,7 +17,7 @@ import { tileAt } from '../map/tile-index';
 export const ROAD_COST: Resources = { wood: 5, stone: 2, money: 10, ore: 0, food: 0 };
 
 function isRoadNode(t: MapTile, owner: number): boolean {
-  if (t.roadOwner !== null && t.roadOwner !== undefined) return true;
+  if (hasRoad(t)) return true;
   return t.building?.kind === BuildingKind.PORT && t.ownedBy === owner;
 }
 
@@ -93,21 +94,24 @@ export function canBuildRoadHere(
   player: Player,
   connectedNodes: Set<string> = villageConnectedNodes(map, player.index),
 ): boolean {
-  if (tile.roadOwner !== null && tile.roadOwner !== undefined) return false;
+  if (hasRoad(tile) || !roadGroundOk(tile, player)) return false;
+  return hexNeighbors(tile).some((n) => {
+    const t = tileAt(map, n.q, n.r);
+    if (!t) return false;
+    if (t.settlement && t.settlement.owner === player.index) return true;
+    return isRoadNode(t, player.index) && connectedNodes.has(axialKey(t));
+  });
+}
+
+/** Whether the tile's owner, terrain and contents allow a road of `player`. */
+export function roadGroundOk(tile: MapTile, player: Player): boolean {
   // Roads may only cross the player's own or unclaimed territory, never an
   // enemy's.
   if (tile.ownedBy !== null && tile.ownedBy !== player.index) return false;
   if (isWaterType(tile.terrain) || isIceType(tile.terrain)) return false;
   if (tile.settlement !== null) return false;
   if (tile.building !== null && tile.building.kind === BuildingKind.PORT) return false;
-  if (tile.unit !== null && tile.unit.owner !== player.index) return false;
-  const connected = hexNeighbors(tile).some((n) => {
-    const t = tileAt(map, n.q, n.r);
-    if (!t) return false;
-    if (t.settlement && t.settlement.owner === player.index) return true;
-    return isRoadNode(t, player.index) && connectedNodes.has(axialKey(t));
-  });
-  return connected;
+  return tile.unit === null || tile.unit.owner === player.index;
 }
 
 export function buildRoad(map: GameMap, tile: MapTile, player: Player): boolean {
@@ -123,7 +127,7 @@ export function buildRoadIgnoringSkill(map: GameMap, tile: MapTile, player: Play
 
 function payAndPlaceRoad(map: GameMap, tile: MapTile, player: Player, cost: Resources = ROAD_COST): boolean {
   if (!payAt(map, player, tile, cost, villagesJoinedBy(map, player.index, tile))) return false;
-  tile.roadOwner = player.index;
+  placeRoad(tile, player.index);
   return true;
 }
 

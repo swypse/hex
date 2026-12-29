@@ -23,7 +23,7 @@ import { spawnableTypesFor } from '../overlays/spawn-dialog';
 import { makeUnitPortrait } from '../../render/unit-portrait';
 import { BuildingKind, FontSize } from '@enums';
 
-const BUILD_KEYS = new Set<string>([...Object.values(BuildingKind), 'road', 'bridge', 'build']);
+const BUILD_KEYS = new Set<string>([...Object.values(BuildingKind), 'road', 'stoneRoad', 'bridge', 'stoneBridge', 'build']);
 const ICON_SIZE = 34;
 /** Icon inside a ring: the largest square that fits it. */
 const ROUND_ICON_SIZE = 24;
@@ -119,6 +119,7 @@ export class HudContextMenu implements Widget {
     const build: MenuItem[] = toolbarSpecs()
       .filter((s) => BUILD_KEYS.has(s.key))
       .map((s) => ({
+        id: s.key,
         icon: makeActionButtonIcon(ACTION_BUTTON_ICON_FILES[s.key] ? s.key : 'build', ICON_SIZE),
         disabled: s.disabled,
         onClick: () => {

@@ -10,5 +10,7 @@ export enum HelpBuilding {
   UNIVERSITY = 'university',
   WALL = 'wall',
   ROAD = 'road',
+  STONE_ROAD = 'stoneRoad',
   BRIDGE = 'bridge',
+  STONE_BRIDGE = 'stoneBridge',
 }

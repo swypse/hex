@@ -1,16 +1,18 @@
 import { BuildingKind, UnitType } from '@enums';
 import { BUILDING_MAX_HP, buildingHp } from '../economy/buildings';
-import { type Axial, axialKey, tilesInRange } from '../map/hex';
+import { axialKey, tilesInRange } from '../map/hex';
 import { type GameMap, type MapTile } from '../map/map-gen';
 import { isShip } from '../units/ship';
-import { earthquakeProtected, stormProtected, WEATHER_RULES, type WeatherBuildingHit, type WeatherEvent, type WeatherUnitHit } from './weather';
+import { earthquakeProtected, stormProtected, WEATHER_RULES, type WeatherBuildingHit, type WeatherEvent, type WeatherRoadHit, type WeatherUnitHit } from './weather';
 import { tileMapByKey } from '../map/tile-index';
+import { hasRoad, isStoneRoad, removeRoad } from '../economy/road-kind';
+import { removeBridge } from '../economy/bridge-parts';
 
 export interface WeatherEffectReport {
   units: WeatherUnitHit[];
   buildings: WeatherBuildingHit[];
-  /** Tiles whose road and bridge were swept away (tornado). */
-  roads?: Axial[];
+  /** Tiles whose road was destroyed (a tornado takes a bridge with it). */
+  roads?: WeatherRoadHit[];
 }
 
 /** The map tiles inside an event's scope, in a fixed order. */
@@ -77,28 +79,34 @@ export function applyTornadoTurn(map: GameMap, tornado: WeatherEvent, rng: () =>
     if (tile.unit && rng() < rules.hitChance && !earthquakeProtected(map, tile, tile.unit.owner)) {
       report.units.push(hurtUnit(tile, rules.unitDamage));
     }
-    const hasRoad = (tile.roadOwner !== null && tile.roadOwner !== undefined) || (tile.bridge !== null && tile.bridge !== undefined);
-    if (hasRoad && rng() < rules.hitChance) {
-      tile.roadOwner = null;
-      tile.bridge = null;
-      (report.roads ??= []).push({ q: tile.q, r: tile.r });
+    if ((hasRoad(tile) || tile.bridge) && rng() < rules.hitChance) {
+      const other = removeBridge(map, tile);
+      for (const t of other ? [tile, other] : [tile]) (report.roads ??= []).push({ q: t.q, r: t.r });
     }
   }
   return report;
 }
 
 /** An earthquake's one strike: each building and each unit in scope is hit with
- *  probability `hitChance`. Villages and their walls are not buildings and are
- *  unaffected. */
+ *  probability `hitChance`, and so is each regular road; stone roads and bridges
+ *  hold. Villages and their walls are not buildings and are unaffected. */
 export function applyEarthquake(map: GameMap, quake: WeatherEvent, rng: () => number): WeatherEffectReport {
   const rules = WEATHER_RULES.earthquake;
   const report: WeatherEffectReport = { units: [], buildings: [] };
   for (const tile of tilesInScope(map, quake)) {
     if (tile.building && rng() < rules.hitChance && !(tile.ownedBy !== null && earthquakeProtected(map, tile, tile.ownedBy))) {
-      report.buildings.push(hurtBuilding(tile, BUILDING_MAX_HP));
+      // Towers survive with less hp: keep their prior state too, so the shake can play before the drop.
+      const before = { ...tile.building };
+      report.buildings.push({ ...hurtBuilding(tile, BUILDING_MAX_HP), before });
     }
     if (tile.unit && rng() < rules.hitChance && !earthquakeProtected(map, tile, tile.unit.owner)) {
       report.units.push(hurtUnit(tile, rules.unitDamage));
+    }
+    const owner = tile.roadOwner;
+    if (owner === null || owner === undefined || tile.bridge || isStoneRoad(tile)) continue;
+    if (rng() < rules.hitChance && !earthquakeProtected(map, tile, owner)) {
+      removeRoad(tile);
+      (report.roads ??= []).push({ q: tile.q, r: tile.r, owner });
     }
   }
   return report;

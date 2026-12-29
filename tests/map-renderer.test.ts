@@ -1569,7 +1569,7 @@ describe('MapView hp bar anchoring', () => {
     const item = hpBarItem();
     const label = item.el.children.find((c): c is BitmapText => c instanceof BitmapText);
     expect(label).toBeDefined();
-    expect(label!.text).toBe('2/50 •');
+    expect(label!.text).toBe('2/50');
     view.clearHpOverrides();
     view.update(map, players, null, new Set(), new Set(), 0, new Set(), {
       x: 400,
@@ -1580,7 +1580,7 @@ describe('MapView hp bar anchoring', () => {
     });
     const item2 = hpBarItem();
     const label2 = item2.el.children.find((c): c is BitmapText => c instanceof BitmapText);
-    expect(label2!.text).toBe('50/50 •');
+    expect(label2!.text).toBe('50/50');
   });
 
   it('flips a unit sprite to face its last attack direction and keeps it on re-render', () => {
@@ -2170,6 +2170,37 @@ describe('MapView bottles', () => {
       x: 400, y: 300, scale: 1, width: 800, height: 600,
     });
     expect(tvs.get('0,0')!.bottleSprite).toBeNull();
+  });
+
+  it('bounces the bottle together with its water hex on selection', () => {
+    const callbacks: Array<() => void> = [];
+    const app = {
+      screen: { width: 800, height: 600 },
+      ticker: { add: (fn: () => void) => callbacks.push(fn), remove: (): void => {} },
+    } as unknown as Application;
+    const v = new MapView(app, textures, HEX, SPRITE_SCALE);
+    const origNow = performance.now;
+    let now = 0;
+    (performance as { now: () => number }).now = () => now;
+    try {
+      const map: GameMap = { radius: 1, spawns: [], tiles: [waterTile(0, 0, { bottle: true, explored: true }), waterTile(1, 0, { explored: true })] };
+      const cam = { x: 400, y: 300, scale: 1, width: 800, height: 600 };
+      v.update(map, players, null, new Set(), new Set(), 0, new Set(), cam);
+      const { bottleSprite, terrainSprite } = (v as unknown as { tileViews: Map<string, { bottleSprite: Sprite; terrainSprite: Sprite }> }).tileViews.get('0,0')!;
+      const bottleY = bottleSprite.position.y;
+      const waterY = terrainSprite.position.y;
+      v.update(map, players, { kind: SelectionKind.TILE, q: 0, r: 0 }, new Set(), new Set(), 0, new Set(), cam);
+      now = 50;
+      for (const cb of callbacks) cb();
+      expect(bottleSprite.position.y).toBeLessThan(bottleY);
+      expect(bottleSprite.position.y - bottleY).toBeCloseTo(terrainSprite.position.y - waterY);
+      now = 5000;
+      for (const cb of callbacks) cb();
+      expect(bottleSprite.position.y).toBe(bottleY);
+    } finally {
+      (performance as { now: () => number }).now = origNow;
+      v.destroy();
+    }
   });
 
   it('keeps the bottle sprite static (no bob animation)', () => {
@@ -2989,8 +3020,8 @@ describe('MapView marker reveal deferral', () => {
 });
 
 describe('detailHiddenAt', () => {
-  it('hides labels when a hex is narrower than 100 px on screen', () => {
-    const scale = 100 / (Math.sqrt(3) * 40);
+  it('hides labels when a hex is narrower than 60 px on screen', () => {
+    const scale = 60 / (Math.sqrt(3) * 40);
     expect(detailHiddenAt(scale * 0.99, 40)).toBe(true);
     expect(detailHiddenAt(scale * 1.01, 40)).toBe(false);
   });

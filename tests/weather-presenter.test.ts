@@ -1,8 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Container } from 'pixi.js';
 import { EventPresenter, type EventHost } from '../src/controller/event-presenter';
+import type { EventEffects } from '../src/controller/event-effects';
 import { useGameStore } from '../src/store/game-store';
-import { GameEventType, WeatherType } from '@enums';
+import { BuildingKind, GameEventType, UnitType, WeatherType } from '@enums';
 import type { WeatherEvent } from '../src/game/weather/weather';
 
 function weather(type: WeatherType, q: number, r: number, over: Partial<WeatherEvent> = {}): WeatherEvent {
@@ -100,6 +101,51 @@ describe('weather notifications', () => {
     expect(centerOnCell).toHaveBeenCalledWith(2, -3);
     expect(order).toEqual(['center', 'shake:2']);
     expect(useGameStore.getState().bannerQueue[0]).toContain('Earthquake');
+  });
+
+  it('holds unit and tower hp until the earthquake shake has played', async () => {
+    const quake = weather(WeatherType.EARTHQUAKE, 0, 0, { radius: 1, lifetime: 1 });
+    const hp = new Map<string, number>();
+    let staged = new Map<string, { hp?: number }>();
+    let buildings = new Map<string, { hp?: number }>();
+    let roads = new Map<string, number>();
+    const shown = () => [hp.get('u1'), staged.get('1,0')?.hp, buildings.get('0,0')?.hp, roads.get('1,0')];
+    const renders: unknown[] = [];
+    let shaken = false;
+    const mapView = {
+      setHpOverride: (id: string, v: number | null) => void (v === null ? hp.delete(id) : hp.set(id, v)),
+      clearHpOverrides: () => hp.clear(),
+      setUnitOverrides: (m: typeof staged | null) => void (staged = m ?? new Map()),
+      setBuildingOverrides: (m: typeof buildings | null) => void (buildings = m ?? new Map()),
+      setRoadOverrides: (m: typeof roads | null) => void (roads = m ?? new Map()),
+      bounceHex: () => {},
+      shakeTiles: () => {
+        expect(shown()).toEqual([30, 10, 4, 7]);
+        shaken = true;
+        return 20;
+      },
+    };
+    const tiles = [{ q: 0, r: 0, exploredBy: [0], unit: { id: 'u1', hp: 10 } }, { q: 1, r: 0, exploredBy: [0], unit: null }];
+    const render = vi.fn(() => void renders.push([shaken, ...shown()]));
+    const host = makeHost([quake], { centerOnCell: vi.fn(async () => {}), mapView: vi.fn(() => mapView), render }, tiles);
+    const hit = { owner: 0, r: 0, damage: 20, type: UnitType.WARRIOR };
+    const presenter = new EventPresenter(host);
+    const { effects } = presenter as unknown as { effects: EventEffects };
+    vi.spyOn(effects, 'spawnHpText').mockReturnValue(undefined);
+    vi.spyOn(effects, 'spawnDeath').mockReturnValue(undefined);
+    vi.spyOn(effects, 'spawnDebris').mockReturnValue(undefined);
+    await presenter.present([
+      { type: GameEventType.WEATHER_STARTED, weather: quake },
+      {
+        type: GameEventType.WEATHER_DAMAGE,
+        weather: quake,
+        units: [{ ...hit, unitId: 'u1', q: 0, died: false, hpBefore: 30 }, { ...hit, unitId: 'u2', q: 1, died: true, hpBefore: 10 }],
+        buildings: [{ q: 0, r: 0, destroyed: false, before: { kind: BuildingKind.TOWER, level: 1, hp: 4 } }],
+        roads: [{ q: 1, r: 0, owner: 7 }],
+      },
+    ], new Set());
+    expect(renders[0]).toEqual([false, 30, 10, 4, 7]);
+    expect(renders[renders.length - 1]).toEqual([true, undefined, undefined, undefined, undefined]);
   });
 
   it('does not move the camera for a storm or for an earthquake in unexplored land', async () => {

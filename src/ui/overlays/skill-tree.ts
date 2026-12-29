@@ -9,20 +9,22 @@ import { useGameStore } from '../../store/game-store';
 import { type UIHost } from '../host';
 import { Button } from '../kit/button';
 import { makeLabel } from '../../gfx/label';
-import { Popup } from '../kit/popup';
-import { makeRichLabel } from '../kit/rich-label';
-import { makeIcon } from '../kit/icon';
+import type { Popup } from '../kit/popup';
 import { KeyHints } from '../kit/key-hints';
 import { isTouchDevice } from '../kit/touch';
 import { makeIconChip } from '../kit/tribe-chip';
 import { HudResourcePanel } from '../hud/hud-resource-panel';
 import { makeSkillMedallion, medallionStrokeWidth } from '../kit/skill-medallion';
+import { showSkillDetail } from './skill-detail-popup';
+import { elasticOut } from '../../gfx/elastic-out';
 import { THEME } from '../../gfx/theme';
 import { FontSize, SkillId } from '@enums';
 
 const RING_SPACING = 150;
 /** Diameter of a skill node's medallion in the tree. */
 const MEDALLION_SIZE = 56;
+/** Diameter of the player's tribe icon in the centre. */
+const ROOT_SIZE = 68;
 /** The tree is magnified up to the max zoom: bake its text that many times
  *  larger so it stays sharp when zoomed all the way in. */
 const TREE_TEXT_BAKE = 3;
@@ -108,6 +110,9 @@ const GROW_MS = 250;
 const POP_MS = 400;
 const POP_PEAK = 0.35;
 const GROW_LINE_COLOR = THEME.brand;
+/** Screen opening: the tree starts this much wider and springs back to its normal size. */
+const SPREAD_EXTRA = 0.25;
+const SPREAD_MS = 1000;
 /** Gap below a button row to the key-hint line. */
 const HINT_GAP = 14;
 
@@ -152,6 +157,13 @@ export class SkillTree {
   private growLines = new Map<SkillId, Graphics>();
   private medallions = new Map<SkillId, Container>();
   private medallionScale = new Map<SkillId, number>();
+  /** Containers of each skill's medallion, name and halo. */
+  private nodes = new Map<SkillId, Container>();
+  private lines: Container | null = null;
+  /** Length of the lines relative to normal; above and below 1 only while the opening animation plays. */
+  private spread = 1;
+  /** Start of the opening animation: null until its first frame, undefined when it is over. */
+  private spreadStart: number | null | undefined = undefined;
   private tickFn: ((t: { deltaMS: number }) => void) | null = null;
 
   mount(host: UIHost, root: Container): void {
@@ -173,6 +185,9 @@ export class SkillTree {
     root.addChild(el);
     this.el = el;
     this.selected = null;
+    // The spring needs a ticker to play.
+    this.spreadStart = host.app.ticker ? null : undefined;
+    this.spread = host.app.ticker ? 1 + SPREAD_EXTRA : 1;
     this.build();
     this.hudMoney = new HudResourcePanel();
     this.hudMoney.mount(host, root);
@@ -201,6 +216,7 @@ export class SkillTree {
   /** Per frame: grows opening lines, plays the pop and eases each medallion to its hover/pressed/cursor zoom. */
   private tick(deltaMS: number): void {
     const now = performance.now();
+    this.tickSpread(now);
     for (const [id, start] of this.growing) {
       const k = Math.min(1, (now - start) / GROW_MS);
       const parent = SKILLS[id].parent;
@@ -230,6 +246,23 @@ export class SkillTree {
         else pop = popScale(u);
       }
       node.scale.set(next * pop);
+    }
+  }
+
+  private tickSpread(now: number): void {
+    if (this.spreadStart === undefined) return;
+    this.spreadStart ??= now;
+    const u = (now - this.spreadStart) / SPREAD_MS;
+    this.spread = 1 + SPREAD_EXTRA * (1 - elasticOut(u));
+    if (u >= 1) this.spreadStart = undefined;
+    this.applySpread();
+  }
+
+  /** Stretches the lines from the centre and keeps every medallion, at its own size, on its line's end. */
+  private applySpread(): void {
+    this.lines?.scale.set(this.spread);
+    for (const [id, node] of this.nodes) {
+      node.position.set((POS[id].x - CX) * (this.spread - 1), (POS[id].y - CY) * (this.spread - 1));
     }
   }
 
@@ -319,8 +352,8 @@ export class SkillTree {
     let bestD = Infinity;
     for (const id of Object.keys(SKILLS) as SkillId[]) {
       const p = POS[id];
-      const wx = this.pan.x + p.x * s;
-      const wy = this.pan.y + p.y * s;
+      const wx = this.pan.x + (CX + (p.x - CX) * this.spread) * s;
+      const wy = this.pan.y + (CY + (p.y - CY) * this.spread) * s;
       const r = Math.max(12, (MEDALLION_SIZE / 2 - 4) * s);
       const d2 = (x - wx) * (x - wx) + (y - wy) * (y - wy);
       if (d2 <= r * r && d2 < bestD) {
@@ -545,6 +578,12 @@ export class SkillTree {
     this.ring = ring;
     this.applyTransform();
     this.el.addChild(ring);
+    const lines = new Container();
+    lines.pivot.set(CX, CY);
+    lines.position.set(CX, CY);
+    ring.addChild(lines);
+    this.lines = lines;
+    this.nodes.clear();
 
     for (const id of Object.keys(SKILLS) as SkillId[]) {
       const growing = this.growing.has(id);
@@ -555,16 +594,16 @@ export class SkillTree {
       const line = new Graphics();
       const lineColor = opened ? GROW_LINE_COLOR : growing || canOpenSkill(human, id, gameController.getMap()) ? THEME.skillTree.closedSkillStroke : THEME.skillTree.unreachableLine;
       line.moveTo(p.x, p.y).lineTo(c.x, c.y).stroke({ width: opened ? medallionStrokeWidth(MEDALLION_SIZE) : 2, color: lineColor });
-      ring.addChild(line);
+      lines.addChild(line);
       if (growing) {
         // Overlay redrawn every frame by `tick` until it reaches the child.
         const grow = new Graphics();
         this.growLines.set(id, grow);
-        ring.addChild(grow);
+        lines.addChild(grow);
       }
     }
 
-    const rootChip = makeIconChip(`${tribe.code}-icon.png`, MEDALLION_SIZE, { bgColor: THEME.white, border: { width: 4, color: THEME.skillTree.openedSkillStroke, alignment: 0 } });
+    const rootChip = makeIconChip(`${tribe.code}-icon.png`, ROOT_SIZE, { app: host.app, bgColor: THEME.white, border: { width: 4, color: THEME.skillTree.openedSkillStroke, alignment: 0 } });
     rootChip.position.set(CX, CY);
     ring.addChild(rootChip);
 
@@ -572,16 +611,17 @@ export class SkillTree {
       const pos = POS[id];
       const growing = this.growing.has(id);
       const opened = hasSkill(human, id) && !growing;
+      const node = new Container();
+      this.nodes.set(id, node);
       if (!opened && highlight.has(id)) {
         const halo = new Graphics();
         halo.circle(pos.x, pos.y, 35).stroke({ width: 5, color: THEME.highlight, alpha: 0.95 });
         halo.circle(pos.x, pos.y, 40).stroke({ width: 2, color: THEME.highlight, alpha: 0.5 });
-        ring.addChild(halo);
+        node.addChild(halo);
       }
       // Skill nodes are intentionally not Pixi-interactive: panning, zooming
       // and tap-to-open are all handled at the DOM level (window pointer/wheel
       // events) so they work identically no matter what is under the cursor.
-      const node = new Container();
       const medallion = makeSkillMedallion({
         skill: id,
         opened,
@@ -612,6 +652,7 @@ export class SkillTree {
       node.addChild(name);
       ring.addChild(node);
     }
+    this.applySpread();
 
     const close = new Button({ label: t('common.close'), onClick: () => useGameStore.getState().setOverlay(null) });
     close.position.set(host.app.screen.width / 2 - close.width / 2, host.app.screen.height - 84);
@@ -631,83 +672,9 @@ export class SkillTree {
 
   private drawDetail(human: Player): void {
     if (!this.el || !this.host || this.selected === null) return;
-    const host = this.host;
-    const id = this.selected;
-    const info = SKILLS[id];
-    const opened = hasSkill(human, id);
-
-    const buttons: Button[] = [];
-    this.detailOpen = null;
-    if (!opened) {
-      const canOpen = canOpenSkill(human, id, gameController.getMap());
-      const open = (): void => {
-        gameController.actions.openSkill(id);
-        this.closeDetail();
-      };
-      if (canOpen) this.detailOpen = open;
-      buttons.push(new Button({ label: t('ui.open'), disabled: !canOpen, onClick: open }));
-    }
-    buttons.push(new Button({ label: opened ? t('common.ok') : t('common.close'), onClick: () => this.closeDetail() }));
-
-    const popup = new Popup({
-      app: host.app,
-      title: info.name,
-      buttons,
-      onClose: () => this.closeDetail(),
-      closeOnBackdrop: true,
-      closeOnEscape: false,
-    });
-
-    const content = popup.content;
-    let y = 0;
-    // A row: the skill medallion at the left (with room for its stroke), the description at the right.
-    const MEDALLION_DETAIL_SIZE = 72;
-    const MEDALLION_PAD = 8;
-    const ROW_GAP = 12;
-    const medallion = makeSkillMedallion({
-      skill: id,
-      opened,
-      size: MEDALLION_DETAIL_SIZE,
-      app: host.app,
-    });
-    const iconBox = MEDALLION_DETAIL_SIZE + MEDALLION_PAD * 2;
-    medallion.position.set(MEDALLION_PAD + MEDALLION_DETAIL_SIZE / 2, MEDALLION_PAD + MEDALLION_DETAIL_SIZE / 2);
-    content.addChild(medallion);
-    const textX = iconBox + ROW_GAP;
-    const textW = popup.contentWidth - textX;
-    const desc = makeRichLabel(info.description, { fontSize: FontSize.SMALL, fill: THEME.textMuted, width: textW });
-    desc.position.set(textX, 0);
-    content.addChild(desc);
-    // Status / cost sit under the description, in the same text column.
-    y = desc.height + 12;
-    if (opened) {
-      const state = makeLabel(t('skill.opened'), { fontSize: FontSize.SMALL, fill: THEME.text, wordWrap: true, wordWrapWidth: textW });
-      state.position.set(textX, y);
-      content.addChild(state);
-      y += state.height;
-    } else {
-      const label = makeLabel(t('skill.costLabel'), { fontSize: FontSize.SMALL, fill: THEME.text });
-      label.position.set(textX, y);
-      const coin = makeIcon('gold-32', 18);
-      coin.anchor.set(0, 0.5);
-      coin.position.set(textX + label.width + 6, y + label.height / 2);
-      const price = makeLabel(String(skillCost(id, human.skills.length)), { fontSize: FontSize.SMALL, fill: THEME.text });
-      price.position.set(coin.x + 22, y);
-      content.addChild(label, coin, price);
-      y += label.height;
-    }
-
-    this.el.addChild(popup.el);
-    this.detailPopup = popup;
-    popup.finish();
-    if (!isTouchDevice()) {
-      const hint = new KeyHints([
-        ...(opened ? [] : [{ key: 'Enter', label: t('ui.open') }]),
-        { key: 'Esc', label: t('common.keyClose') },
-      ]);
-      hint.position.set((host.app.screen.width - hint.width) / 2, popup.cardEl.y + popup.height / 2 + HINT_GAP);
-      popup.el.addChild(hint);
-    }
+    const detail = showSkillDetail(this.host.app, this.el, this.selected, human, () => this.closeDetail());
+    this.detailPopup = detail.popup;
+    this.detailOpen = detail.open;
   }
 
   destroy(): void {
@@ -730,6 +697,8 @@ export class SkillTree {
     this.el?.destroy({ children: true });
     this.el = null;
     this.ring = null;
+    this.lines = null;
+    this.nodes.clear();
     this.host = null;
     this.selected = null;
     this.cursor = null;

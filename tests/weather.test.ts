@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BuildingKind, CompassDirection, UnitType, WeatherType } from '@enums';
+import { BridgeDir, BuildingKind, CompassDirection, RoadKind, UnitType, WeatherType } from '@enums';
 import { BUILDING_MAX_HP } from '../src/game/economy/buildings';
 import { axialKey, hexDistance } from '../src/game/map/hex';
 import { TileType } from '../src/game/map/tile-types';
@@ -265,6 +265,22 @@ describe('earthquake effects', () => {
     expect(unit.hp).toBe(30);
     expect(report.buildings).toEqual([{ q: -2, r: 0, destroyed: true, before: { kind: BuildingKind.FARM, level: 1 } }]);
     expect(report.units).toEqual([{ unitId: 'u', owner: 0, q: -2, r: 1, damage: 20, died: false, type: UnitType.WARRIOR, shipLevel: undefined, hpBefore: 50 }]);
+  });
+
+  it('destroys regular roads but not stone roads, bridges or roads near an own forest temple', () => {
+    const { map, quake } = quakeScene();
+    const [plain, stone, bridge] = [tileAt(map, -3, 0)!, tileAt(map, -3, 1)!, tileAt(map, -2, -1)!];
+    plain.roadOwner = 1;
+    Object.assign(stone, { roadOwner: 0, roadKind: RoadKind.STONE });
+    Object.assign(bridge, { roadOwner: 0, bridge: { owner: 0, dir: BridgeDir.WE } });
+    expect(applyEarthquake(map, quake, () => 0.1).roads).toEqual([{ q: -3, r: 0, owner: 1 }]);
+    expect(plain.roadOwner).toBeNull();
+    expect([stone.roadOwner, stone.roadKind, bridge.roadOwner]).toEqual([0, RoadKind.STONE, 0]);
+
+    plain.roadOwner = 1;
+    Object.assign(tileAt(map, -4, 0)!, { ownedBy: 1, building: { kind: BuildingKind.FOREST_TEMPLE, level: 1 } });
+    applyEarthquake(map, { ...quake, radius: 0 }, () => 0.1);
+    expect(plain.roadOwner).toBe(1);
   });
 
   it('spares everything when the roll fails', () => {

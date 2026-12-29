@@ -69,6 +69,7 @@ export const THEME = {
     damage: 0xff4d4d,
     /** Own road stroke. */
     road: 0xff8c00,
+    stoneRoad: 0x565a64,
     /** Own auto water-route stroke. */
     waterRoad: 0x7fd8f5,
   },

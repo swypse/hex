@@ -1,15 +1,8 @@
-import { Tribe, type TribeInfo } from '../game/tribes';
 import { UNKNOWN_TRIBE_COLOR } from '../game/discovery';
-import { contrastTextColor } from '../gfx/theme';
+import { contrastTextColor, THEME } from '../gfx/theme';
 
-const WHITE = 0xffffff;
-const BLACK = 0x000000;
-
-/** Text colour of a village (or granary) name plate. Plates are white-on-colour
- *  for every tribe except the Sand people, whose light yellow plate needs black
- *  text. Plates of tribes not met yet use a neutral colour, where plain
- *  contrast decides. */
-export function villageLabelTextColor(tribe: TribeInfo, known: boolean): number {
-  if (!known) return contrastTextColor(UNKNOWN_TRIBE_COLOR);
-  return tribe.id === Tribe.Sand ? BLACK : WHITE;
+/** Text colour of a village name plate: white on every known tribe's colour.
+ *  Plates of tribes not met yet use a neutral colour, where plain contrast decides. */
+export function villageLabelTextColor(known: boolean): number {
+  return known ? THEME.white : contrastTextColor(UNKNOWN_TRIBE_COLOR);
 }

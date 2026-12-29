@@ -1,7 +1,8 @@
-import { Season } from '@enums';
+import { RoadKind, Season } from '@enums';
 import { Biome } from '../map/biomes';
 import { axialKey, hexNeighbors } from '../map/hex';
 import { type GameMap, type MapTile } from '../map/map-gen';
+import { tileAt } from '../map/tile-index';
 import { isForestType, isMountainType, isWaterType } from '../map/tile-types';
 import { waterRouteEdges } from '../economy/water-roads';
 import { stormOverTile, WEATHER_RULES } from '../weather/weather';
@@ -24,16 +25,23 @@ export function waterRouteKeys(map: GameMap): Set<string> {
   return new Set(waterRouteEdges(map).keys());
 }
 
-function ownRoadNeighbor(map: GameMap, tile: MapTile, owner: number): boolean {
-  return hexNeighbors(tile).some((n) => {
-    const t = map.tiles.find((x) => x.q === n.q && x.r === n.r);
-    return t !== undefined && t.roadOwner === owner;
-  });
+const WATER_ROUTE_MOVE_DIVISOR = 2;
+/** How many times cheaper it is to leave a tile over a road of each kind. */
+const ROAD_MOVE_DIVISOR: Record<RoadKind, number> = { [RoadKind.PLAIN]: 2, [RoadKind.STONE]: 3 };
+
+function ownRoadDivisor(tile: MapTile | undefined, owner: number): number {
+  return tile?.roadOwner === owner ? ROAD_MOVE_DIVISOR[tile.roadKind ?? RoadKind.PLAIN] : 1;
+}
+
+/** An own village is as easy to leave as the best own road next to it. */
+function villageDivisor(map: GameMap, tile: MapTile, owner: number): number {
+  if (tile.settlement?.owner !== owner) return 1;
+  return Math.max(...hexNeighbors(tile).map((n) => ownRoadDivisor(tileAt(map, n.q, n.r), owner)));
 }
 
 /** Move-points cost to leave `tile` for a unit of `owner`. Cost is halved
  *  (rounded down) only for the owner: on own roads, own port water-route
- *  tiles, and own villages connected to the owner's road network.
+ *  tiles, and own villages next to an own road; a stone road divides it by 3.
  *  `waterKeys` is the precomputed `waterRouteKeys(map)` when available. */
 export function tileMoveCost(
   map: GameMap,
@@ -50,9 +58,7 @@ export function tileMoveCost(
         : TILE_MOVE_COST.land;
   // Leaving a water tile inside a storm costs more move points.
   const cost = stormOverTile(map, tile) ? base * WEATHER_RULES.storm.moveCostFactor : base;
-  const discount =
-    tile.roadOwner === owner ||
-    (isWaterType(tile.terrain) && tile.ownedBy === owner && waterKeys?.has(axialKey(tile))) ||
-    (tile.settlement !== null && tile.settlement.owner === owner && ownRoadNeighbor(map, tile, owner));
-  return discount ? Math.floor(cost / 2) : cost;
+  const waterRoute = isWaterType(tile.terrain) && tile.ownedBy === owner && waterKeys?.has(axialKey(tile));
+  const divisor = Math.max(waterRoute ? WATER_ROUTE_MOVE_DIVISOR : 1, ownRoadDivisor(tile, owner), villageDivisor(map, tile, owner));
+  return Math.floor(cost / divisor);
 }

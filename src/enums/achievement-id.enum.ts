@@ -7,5 +7,6 @@ export enum AchievementId {
   TEN_FOES_NO_SURVIVORS = 'tenFoesNoSurvivors',
   TRIPLE_SINK_JOB = 'tripleSinkJob',
   BONUS_HUNTER = 'bonusHunter',
+  MESSAGE_IN_A_BOTTLE = 'messageInABottle',
   MASTER_CARTOGRAPHER = 'masterCartographer',
 }

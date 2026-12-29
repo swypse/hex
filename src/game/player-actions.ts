@@ -24,6 +24,8 @@ import { canBuildBridge, BRIDGE_COST } from './economy/bridges';
 import { bonusEligibleFor } from './map/bonus';
 import { bottleCollectableFor } from './map/bottles';
 import { SkillId } from '@enums';
+import { canBuildStoneRoad } from './economy/stone-roads';
+import { canAffordStoneBridge, canBuildStoneBridge } from './economy/stone-bridges';
 
 const CHEAPEST_UNIT_PRICE = Math.min(
   ...Object.values(UNIT_TYPES)
@@ -92,7 +94,8 @@ export function hasAnyAvailableAction(map: GameMap, player: Player, turn: number
     if (canBuildForestTemple(map, tile, player) && canAffordAt(map, player, tile, BUILDING_COSTS.forestTemple)) return true;
     if (canBuildFarm(map, tile, player) && canAffordAt(map, player, tile, BUILDING_COSTS.farm)) return true;
     if (canBuildGranary(map, tile, player) && canAffordAt(map, player, tile, BUILDING_COSTS.granary)) return true;
-    if (canBuildRoad(map, tile, player, roadConnected)) return true;
+    if (canBuildRoad(map, tile, player, roadConnected) || canBuildStoneRoad(map, tile, player, roadConnected)) return true;
+    if (canBuildStoneBridge(map, tile, player) && canAffordStoneBridge(map, tile, player)) return true;
     if (canBuildBridge(map, tile, player) && canAffordAt(map, player, tile, BRIDGE_COST)) return true;
   }
 
