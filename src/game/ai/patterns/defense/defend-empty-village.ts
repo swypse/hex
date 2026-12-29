@@ -13,7 +13,7 @@ export const DEFEND_EMPTY_VILLAGE_PATTERN: AiPattern = {
       const villages = map.tiles.filter((t) => t.settlement && t.settlement.owner === player.index);
       for (const v of villages) {
         const k = key(v.q, v.r);
-        if (state.spawned.has(k)) continue;
+        if (state.spawned.has(k) || v.settlement?.raisedUnit) continue;
         if (v.unit) continue;
         if (!landEnemyCanReach(map, v, player.index)) continue;
         // Never raise a unit the enemies in reach would kill before it acts.
@@ -23,7 +23,7 @@ export const DEFEND_EMPTY_VILLAGE_PATTERN: AiPattern = {
         // nothing, so the sturdiest defender is raised anyway.
         if (!type && landEnemyCanReach(map, v, player.index, 1)) type = bestSpawnableUnitType(player, SpawnPreference.DEFENSE, map, v);
         if (!type) continue;
-        return [{ type: AiActionType.SPAWN, q: v.q, r: v.r, unitType: type }];
+        return [{ type: AiActionType.SPAWN, q: v.q, r: v.r, unitType: type, guard: true }];
       }
       return null;
     },

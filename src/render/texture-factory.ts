@@ -10,7 +10,8 @@ import { UNIT_IMAGE_FILES, UNIT_TYPES } from '../game/units/units';
 import { shadeColor } from '../util/color';
 import { tileElevation } from './elevation';
 import { ensureCanvasResource } from '../gfx/image-texture';
-import { countIceTiles, willFreeze } from '../game/map/ice';
+import { freezingWater } from '../game/map/freezing-water';
+import { countIceTiles } from '../game/map/ice';
 import { ensureTerrainAtlas, terrainFrameTexture, terrainTileTexture, TERRAIN_TILE_FILES, TERRAIN_FOG_FILE, TERRAIN_CRACKED_ICE_FILE, TERRAIN_WATER_ICE_FILE } from './terrain-atlas';
 import { buildingTileTexture, ensureBuildingsAtlas } from './buildings-atlas';
 import { ensureTribeAtlas, tribeTileTexture } from './tribe-atlas';
@@ -96,7 +97,7 @@ export interface TileTexture {
 }
 
 /** Terrain part of a TextureSet: what changes with the season, ice and burned forests. */
-export type TerrainTextures = Pick<TextureSet, 'season' | 'iceTiles' | 'icePhase' | 'ownedTextures' | 'tileTextures' | 'fogTextures'>;
+export type TerrainTextures = Pick<TextureSet, 'season' | 'iceTiles' | 'icePhase' | 'freezingWater' | 'ownedTextures' | 'tileTextures' | 'fogTextures'>;
 
 export interface TextureSet {
   /** Season the terrain tile textures were baked for (spring when absent). */
@@ -105,6 +106,8 @@ export interface TextureSet {
   iceTiles?: number;
   /** Ice state the terrain was baked for (none when absent). */
   icePhase?: IcePhase;
+  /** Keys of the water tiles baked with the almost-frozen texture. */
+  freezingWater?: ReadonlySet<string>;
   /** Render textures baked for this set; freed by destroyTextureSet. */
   ownedTextures?: Texture[];
   tileTextures: Map<string, TileTexture>;
@@ -506,6 +509,7 @@ export async function createTextures(
   // slices): read everything the terrain textures depend on up front, so the
   // set always matches one moment of the map.
   const iceTiles = countIceTiles(map);
+  const freezing = freezingWater(map, icePhase);
   let sliceEnd = performance.now() + SLICE_BUDGET_MS;
   /** Hands the thread back to the browser once the current slice is used up, so
    *  the bake runs as many short tasks instead of one long one. */
@@ -567,7 +571,7 @@ export async function createTextures(
     heightPx: tileElevation(tile, hexSize),
     sideHeightPx: edgeSideHeight(tile),
     brightness: coastWaterBrightness(tile, findNeighbor),
-    freezing: icePhase === IcePhase.FREEZING && willFreeze(map, tile),
+    freezing: freezing.has(axialKey(tile)),
   }));
   for (const spec of tileSpecs) {
     const fill = TILE_TYPE_COLORS[spec.terrain];
@@ -596,7 +600,7 @@ export async function createTextures(
     await maybeYield();
   }
   if (terrainOnly) {
-    return { season, iceTiles, icePhase, ownedTextures: owned, tileTextures, fogTextures } as unknown as TextureSet;
+    return { season, iceTiles, icePhase, freezingWater: freezing, ownedTextures: owned, tileTextures, fogTextures } as unknown as TextureSet;
   }
   const unitTextures = {} as Record<Tribe, Record<UnitType, TileTexture>>;
   const glowFor = new LazyGlowMap((base) => makeUnitGlowTexture(bakeApp, base));
@@ -703,6 +707,7 @@ export async function createTextures(
     season,
     iceTiles,
     icePhase,
+    freezingWater: freezing,
     ownedTextures: owned,
     tileTextures,
     fogTextures,
@@ -776,6 +781,7 @@ export function adoptTerrainTextures(live: TextureSet, terrain: TerrainTextures)
   live.season = terrain.season;
   live.iceTiles = terrain.iceTiles;
   live.icePhase = terrain.icePhase;
+  live.freezingWater = terrain.freezingWater;
   const fresh = new Set(terrain.ownedTextures ?? []);
   // Old terrain textures leave the owned list (they are freed on their own);
   // the new ones join it so destroyTextureSet still frees them with the set.

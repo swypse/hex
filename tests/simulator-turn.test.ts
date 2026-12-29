@@ -30,7 +30,7 @@ describe('Simulator turn engine', () => {
     expect(sim.turn).toBe(2);
     const last = events[events.length - 1];
     expect(last).toMatchObject({ type: GameEventType.TURN_STARTED, playerIndex: 0, turn: 2 });
-    expect(players[0]!.resources.money).toBe(28 + 7);
+    expect(players[0]!.resources.money).toBe(28 + 10);
   });
 
   it('two humans: endTurn stops at the other human before income', () => {
@@ -52,7 +52,7 @@ describe('Simulator turn engine', () => {
     sim.applyCommand({ type: CommandType.END_TURN });
     expect(sim.currentPlayerIndex).toBe(0);
     expect(sim.turn).toBe(2);
-    expect(players[0]!.resources.money).toBe(27);
+    expect(players[0]!.resources.money).toBe(30);
   });
 
   it('capture win triggers gameOver at round end', () => {

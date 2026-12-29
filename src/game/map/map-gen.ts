@@ -41,6 +41,8 @@ export interface Settlement {
   wall?: boolean;
   /** True after a turn end in which the village could not feed its units. */
   starving?: boolean;
+  /** True when the village raised a unit (or was captured) this turn: it raises one per turn. */
+  raisedUnit?: boolean;
   /** Villagers composite-village block choices (see `SettlementBuild`). */
   build?: SettlementBuild;
   /** Wood, stone, ore and food held by this village (shared by its road/port network). */

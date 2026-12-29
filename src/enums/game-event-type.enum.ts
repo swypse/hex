@@ -56,5 +56,6 @@ export enum GameEventType {
   AI_TURN = 'aiTurn',
   AI_TAKEOVER = 'aiTakeover',
   PLAYER_FORFEITED = 'playerForfeited',
+  DOMINATION = 'domination',
   GAME_OVER = 'gameOver',
 }

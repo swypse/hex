@@ -1,4 +1,5 @@
 import type { Tribe, UnitType } from '@enums';
+import type { DominationState } from '@/game/domination';
 import { type Player } from '@/game/players';
 import { type Selection } from '@/game/units/selection';
 import { type GameStateSnapshot } from '@/game/state';
@@ -29,7 +30,6 @@ export type OverlayState =
   | { kind: OverlayKind.BRIDGE_HELP }
   | { kind: OverlayKind.SHIP_LANDING; target: { q: number; r: number } }
   | { kind: OverlayKind.MOVE_ATTACK; target: { q: number; r: number } }
-  | { kind: OverlayKind.STALKER_REVEAL; target: { q: number; r: number } }
   | { kind: OverlayKind.STUN_CHOICE; target: { q: number; r: number } }
   | { kind: OverlayKind.BONUS_LEAVE; target: { q: number; r: number } }
   | { kind: OverlayKind.BUILDER_BUILD }
@@ -70,6 +70,8 @@ interface GameStore {
   watching: boolean;
   expectedTurns: number;
   bonusAwarded: boolean;
+  /** Running domination streak (capture mode). */
+  domination: DominationState | null;
   /** Transient top-center banners ("Your turn", pirates, weather): a separate queue that never blocks the map. */
   bannerQueue: string[];
   centerMessage: string | null;
@@ -112,6 +114,7 @@ interface GameStore {
   setWinnerIndex: (index: number | null) => void;
   setWatching: (v: boolean) => void;
   setExpectedTurns: (turns: number) => void;
+  setDomination: (domination: DominationState | null) => void;
   setBonusAwarded: (awarded: boolean) => void;
   pushBanner: (text: string) => void;
   shiftBanner: () => string | null;
@@ -151,6 +154,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
   watching: false,
   expectedTurns: 0,
   bonusAwarded: false,
+  domination: null,
   bannerQueue: [],
   centerMessage: null,
   centerMessageQueue: [],
@@ -212,6 +216,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
   setWatching: (watching) => set({ watching }),
   setExpectedTurns: (turns) => set({ expectedTurns: turns }),
   setBonusAwarded: (awarded) => set({ bonusAwarded: awarded }),
+  setDomination: (domination) => set({ domination }),
   pushBanner: (text) => set((s) => ({ bannerQueue: [...s.bannerQueue, text] })),
   shiftBanner: () => {
     const next = get().bannerQueue[0] ?? null;
@@ -401,8 +406,10 @@ export function beginMatchState(match: { players: Player[]; mode: GameMode; expe
   store.setMode(match.mode);
   store.setExpectedTurns(match.expectedTurns);
   store.setGameOver(false);
+  store.setWatching(false);
   store.setWinnerIndex(null);
   store.setBonusAwarded(false);
+  store.setDomination(null);
   store.setLocalPlayerIndex(0);
   store.setNetMode(match.netMode);
   store.setTurn(1);

@@ -4,7 +4,7 @@ import type { GameEvent } from '../src/game/events';
 import type { MapTile } from '../src/game/map/map-gen';
 import { TileType } from '../src/game/map/tile-types';
 import { useGameStore } from '../src/store/game-store';
-import { GameEventType, UnitType } from '@enums';
+import { GameEventType, UnitFacing, UnitType } from '@enums';
 
 function tile(q: number, r: number): MapTile {
   return {
@@ -46,6 +46,7 @@ describe('attack hp holds', () => {
       clearHpOverrides: clearSpy,
       setUnitOverrides: () => {},
       setUnitFacing: () => {},
+      unitFacing: () => UnitFacing.RIGHT,
       lungeUnit: async () => {
         holdsAtLunge.push(new Map(holds));
       },

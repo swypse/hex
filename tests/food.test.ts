@@ -12,7 +12,7 @@ canBurnBuilding,
 canBurnRoad,
 } from '../src/game/economy/buildings';
 import {
-FARM_FOOD,
+FARM_FOOD, WINTER_FARM_FOOD,
 GRANARY_CAPACITY_PER_FARM,
 STARVATION_DAMAGE,
 applyFood,
@@ -169,49 +169,49 @@ describe('farms', () => {
     expect(FARM_FOOD).toBe(3);
   });
 
-  it('a farm on desert land always yields 2, even in winter; other farms are unchanged', () => {
+  it('a farm on desert land yields 2, and 3 in winter', () => {
     const { p, map } = setup();
     const farm = tileAt(map, 1, 0)!;
     farm.terrain = TileType.DesertLand;
     map.season = Season.SUMMER;
     expect(farmYield(p, map, farm)).toBe(2);
     map.season = Season.WINTER;
-    expect(farmYield(p, map, farm)).toBe(2);
+    expect(farmYield(p, map, farm)).toBe(3);
     // Agronomy with a university in the village adds its usual +1, winter or not.
     p.skills.push(SkillId.AGRONOMY);
     const uni = tileAt(map, 0, 1)!;
     uni.building = { kind: BuildingKind.UNIVERSITY, level: 1 };
     uni.ownedBy = 0;
-    expect(farmYield(p, map, farm)).toBe(3);
+    expect(farmYield(p, map, farm)).toBe(4);
     map.season = Season.SUMMER;
     expect(farmYield(p, map, farm)).toBe(3);
     p.skills.pop();
     uni.building = null;
     map.season = Season.WINTER;
     farm.terrain = TileType.GrasslandLand;
-    expect(farmYield(p, map, farm)).toBe(0);
+    expect(farmYield(p, map, farm)).toBe(WINTER_FARM_FOOD);
     map.season = Season.SUMMER;
     expect(farmYield(p, map, farm)).toBe(FARM_FOOD);
   });
 
-  it('yield 0 food in winter, even with Science', () => {
+  it('yield 1 food in winter, even with Science', () => {
     const { map, p } = setup();
     map.season = Season.WINTER;
-    expect(farmYield(p, map)).toBe(0);
+    expect(farmYield(p, map)).toBe(WINTER_FARM_FOOD);
     p.skills.push(SkillId.SCIENCE);
-    expect(farmYield(p, map)).toBe(0);
+    expect(farmYield(p, map)).toBe(WINTER_FARM_FOOD);
     map.season = Season.SUMMER;
     expect(farmYield(p, map)).toBe(FARM_FOOD);
   });
 
-  it('give nothing to granaries in winter', () => {
+  it('feed the village in winter but leave nothing for granaries', () => {
     const { map, p } = setup();
     map.season = Season.WINTER;
     const g = tileAt(map, 1, 0)!;
     g.building = { kind: BuildingKind.GRANARY, level: 1, food: 5 };
     tileAt(map, 1, -1)!.building = { kind: BuildingKind.FARM, level: 1 };
     applyFood(map, p);
-    expect(g.building!.food).toBe(4); // only the village ate (1)
+    expect(g.building!.food).toBe(5); // the farm's 1 food fed the village (1)
   });
 });
 

@@ -15,11 +15,14 @@ import { tileMapByKey } from '../map/tile-index';
 
 /** Food a farm yields at the end of each round. */
 export const FARM_FOOD = 3;
-/** A farm on desert land always yields this much (plus the Agronomy bonus): every season, drought included. */
+/** Food a farm still yields in winter. */
+export const WINTER_FARM_FOOD = 1;
+/** Food a farm on desert land yields outside winter, drought included. */
 export const DESERT_FARM_FOOD = 2;
-/** Extra food Agronomy gives a farm in a village with a university, and what such a farm yields in winter. */
+/** Food a farm on desert land yields in its mild winter. */
+export const DESERT_WINTER_FARM_FOOD = 3;
+/** Extra food Agronomy gives a farm in a village with a university, in every season. */
 export const AGRONOMY_FOOD = 1;
-export const AGRONOMY_WINTER_FOOD = 1;
 /** Food a granary can hold per own farm adjacent to it. */
 export const GRANARY_CAPACITY_PER_FARM = 15;
 /** Hp a unit loses when it gets none of the food it needs; a partly fed unit
@@ -37,15 +40,16 @@ const UNIT_FEED_PRIORITY: UnitType[] = [
   UnitType.SHIELD, UnitType.RIDER, UnitType.ARCHER, UnitType.WARRIOR, UnitType.PIRATE,
 ];
 
-/** Farm yield per round: nothing while burning; a flat 2 (+1 with Agronomy) on desert land; otherwise nothing in winter, else 3 (+1 with Agronomy in a
- *  village with a university), halved (rounded up) for a farm inside a drought. */
+/** Farm yield per round: nothing while burning; 3 (1 in winter), on desert land 2 (3 in winter); +1 with Agronomy in a
+ *  village with a university. A drought halves it (rounded up) outside winter, except on desert land. */
 export function farmYield(owner: Player | null | undefined, map?: Pick<GameMap, 'season' | 'weather'> & Partial<Pick<GameMap, 'tiles'>>, farm?: MapTile): number {
   if (farm?.fire) return 0;
-  // Agronomy: a farm in a village with a university yields 1 more, and 1 in winter.
   const agronomy = !!owner && !!farm && !!map?.tiles && hasSkill(owner, SkillId.AGRONOMY) && tileHasUniversity({ tiles: map.tiles }, farm);
-  if (farm?.terrain === TileType.DesertLand) return DESERT_FARM_FOOD + (agronomy ? AGRONOMY_FOOD : 0);
-  if (map?.season === Season.WINTER) return agronomy ? AGRONOMY_WINTER_FOOD : 0;
-  const normal = FARM_FOOD + (agronomy ? AGRONOMY_FOOD : 0);
+  const bonus = agronomy ? AGRONOMY_FOOD : 0;
+  const winter = map?.season === Season.WINTER;
+  if (farm?.terrain === TileType.DesertLand) return (winter ? DESERT_WINTER_FARM_FOOD : DESERT_FARM_FOOD) + bonus;
+  if (winter) return WINTER_FARM_FOOD + bonus;
+  const normal = FARM_FOOD + bonus;
   // A drought halves the farms inside it.
   return farm && map && droughtOverTile(map, farm) ? halvedYield(normal) : normal;
 }
@@ -363,7 +367,7 @@ export interface FoodNetworkState {
 }
 
 /** Whether the network would run dry in winter: it eats, has no granary and its
- *  stock does not comfortably cover a winter of upkeep (farms yield nothing then, and only
+ *  stock does not comfortably cover a winter of upkeep (farms yield little then, and only
  *  a granary keeps summer food). Moot in winter itself: it is too late. */
 export function needsWinterStorage(map: Pick<GameMap, 'season'>, net: FoodNetworkState): boolean {
   return map.season !== Season.WINTER && net.upkeep > 0 && net.granaries === 0 && net.stock < net.upkeep * SEASON_LENGTH * 3;

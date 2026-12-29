@@ -13,6 +13,12 @@ export const SKILL_STYLE_SKILLS: Record<AiSkillStyle, SkillId[]> = {
   [AiSkillStyle.RANGED]: [SkillId.ARCHER, SkillId.CATAPULT],
 };
 
+/** Skills a style borrows for its assault troops: shields and ships alone take no villages. */
+export const STYLE_SUPPORT_SKILLS: Partial<Record<AiSkillStyle, SkillId[]>> = {
+  [AiSkillStyle.WATER]: [SkillId.SWORDSMAN],
+  [AiSkillStyle.DEFENSE]: [SkillId.SWORDSMAN],
+};
+
 const STYLES = Object.values(AiSkillStyle);
 
 type Weights = Record<AiSkillStyle, number>;
@@ -71,5 +77,6 @@ export function styledSkillOrder(base: SkillId[], style: AiSkillStyle): SkillId[
 export function styleAllowsSkill(player: Pick<Player, 'name' | 'tribe' | 'personality' | 'aiFlags'>, id: SkillId): boolean {
   if (!flagsFor(player).skillStyles) return true;
   const own = skillStyleFor(player);
+  if (flagsFor(player).styleArmy && STYLE_SUPPORT_SKILLS[own]?.includes(id)) return true;
   return !STYLES.some((s) => s !== own && SKILL_STYLE_SKILLS[s].includes(id));
 }

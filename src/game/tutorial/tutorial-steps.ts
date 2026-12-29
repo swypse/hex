@@ -330,8 +330,8 @@ export const STEP_CONFIG: Record<TutorialStepId, TutorialStepDef> = {
   },
   winter: {
     id: TutorialStepId.WINTER,
-    heading: 'Winter: farms give nothing',
-    text: 'Winter has come and the coast froze. Farms produce no food in winter, so units live on stored food only.',
+    heading: 'Winter: farms give little',
+    text: 'Winter has come and the coast froze. Farms give only 1 food in winter, so most units live on stored food.',
     markers: [],
     highlightSkills: [],
     highlightEndTurn: false,

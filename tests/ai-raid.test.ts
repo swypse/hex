@@ -136,7 +136,7 @@ describe('spawning into an empty own village', () => {
     const actions = pattern('defend-empty-village').evaluate({ map, player: p, rng: new SeededRandom(1), state: freshState() });
     // Every type dies to six adjacent knights, but leaving the village empty loses it for nothing:
     // the sturdiest defender is raised anyway.
-    expect(actions).toEqual([{ type: 'spawn', q: 0, r: 0, unitType: expect.any(String) }]);
+    expect(actions).toEqual([{ type: 'spawn', q: 0, r: 0, unitType: expect.any(String), guard: true }]);
   });
 
   it('defend-empty-village raises a defender against a rider three hexes away, but not against a warrior that far', () => {

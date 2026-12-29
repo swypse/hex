@@ -5,6 +5,7 @@ import { ensureVillageAtlasForTribe } from '../render/village-build-atlas';
 import { ensureIcons32Atlas } from '../gfx/icons32';
 import { ensureActionButtonAtlas } from '../gfx/action-button-icons';
 import { ensureTribeIconsAtlas } from '../gfx/tribe-icons';
+import { ensureWeatherIconsAtlas } from '../gfx/weather-icons';
 import { ensureSkillIconsAtlas } from '../gfx/skill-icons';
 import { ensureAchievementIconsAtlas } from '../gfx/achievement-icons';
 import { saveRepository } from '../storage/save-game';
@@ -40,6 +41,7 @@ const SHARED_ATLAS_LOADERS: (() => Promise<void>)[] = [
   ensureIcons32Atlas,
   ensureActionButtonAtlas,
   ensureTribeIconsAtlas,
+  ensureWeatherIconsAtlas,
   ensureSkillIconsAtlas,
   ensureAchievementIconsAtlas,
 ];

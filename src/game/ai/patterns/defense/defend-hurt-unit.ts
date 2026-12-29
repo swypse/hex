@@ -29,7 +29,7 @@ export const DEFEND_HURT_UNIT_PATTERN: AiPattern = {
         // Too hurt to fully heal: pull it back and put a strong fresh defender
         // in the village instead (only when the village can actually spawn it).
         const spawnType = bestSpawnableUnitType(player, SpawnPreference.DEFENSE, map, t);
-        const slotFree = unitsInVillage(map, t) < villageCapacity(t.settlement.level);
+        const slotFree = !t.settlement.raisedUnit && unitsInVillage(map, t) < villageCapacity(t.settlement.level);
         if (spawnType && slotFree) {
           let best: MapTile | null = null;
           let bestDist = -Infinity;
@@ -45,7 +45,7 @@ export const DEFEND_HURT_UNIT_PATTERN: AiPattern = {
           if (best) {
             return [
               { type: AiActionType.MOVE, unitId: unit.id, q: best.q, r: best.r },
-              { type: AiActionType.SPAWN, q: t.q, r: t.r, unitType: spawnType },
+              { type: AiActionType.SPAWN, q: t.q, r: t.r, unitType: spawnType, guard: true },
             ];
           }
         }

@@ -1,4 +1,5 @@
 import { gameController } from '@/controller/game-controller';
+import { DOMINATION_ROUNDS, nextDomination } from '@/game/domination';
 import { captureWinnerIndex, TURNS30_LIMIT } from '@/game/game-mode';
 import { hasAnyAvailableAction } from '@/game/player-actions';
 import { skillPulseStep, STEP_CONFIG } from '@/game/tutorial/tutorial-steps';
@@ -238,8 +239,11 @@ export class HudToolbar implements Widget {
     const clipX = overflow ? SIDE_PADDING : 0;
     const clipW = overflow ? maxW : screenW;
     this.maskG?.clear().rect(clipX, barY - MASK_PAD_Y, clipW, 48 + MASK_PAD_Y * 2).fill(THEME.white);
-    this.pad?.clear().rect(clipX, barY - MASK_PAD_Y, clipW, 48 + MASK_PAD_Y * 2).fill({ color: THEME.black, alpha: 0.001 });
-    if (this.viewport) this.viewport.hitArea = new Rectangle(clipX, barY - MASK_PAD_Y, clipW, 48 + MASK_PAD_Y * 2);
+    // Only a scrolling row takes the pointer over the full width; otherwise the map is dragged beside the buttons.
+    const hitX = overflow ? clipX : this.row.x;
+    const hitW = overflow ? clipW : rowW;
+    this.pad?.clear().rect(hitX, barY - MASK_PAD_Y, hitW, 48 + MASK_PAD_Y * 2).fill({ color: THEME.black, alpha: 0.001 });
+    if (this.viewport) this.viewport.hitArea = new Rectangle(hitX, barY - MASK_PAD_Y, hitW, 48 + MASK_PAD_Y * 2);
   };
 
   private onWheel = (e: FederatedWheelEvent): void => {
@@ -397,7 +401,10 @@ export class HudToolbar implements Widget {
       if (s.gameOver) return false;
       if (s.mode === GameMode.TURNS30) return s.turn >= TURNS30_LIMIT;
       const map = gameController.getMap();
-      return !!map && captureWinnerIndex(map) !== null;
+      if (!map) return false;
+      if (captureWinnerIndex(map) !== null) return true;
+      const next = nextDomination(map, s.domination);
+      return next !== null && next.rounds >= DOMINATION_ROUNDS;
     };
 
     const skillsBtn = new IconButton({

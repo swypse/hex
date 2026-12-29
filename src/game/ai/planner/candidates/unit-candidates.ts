@@ -52,7 +52,7 @@ export function unitCandidates(ctx: CandidateContext, candidates: Candidate[]): 
           action: guardType
             ? [
                 { type: AiActionType.ATTACK, unitId: unit.id, q: attackTile.q, r: attackTile.r },
-                { type: AiActionType.SPAWN, q: t.q, r: t.r, unitType: guardType },
+                { type: AiActionType.SPAWN, q: t.q, r: t.r, unitType: guardType, guard: true },
               ]
             : { type: AiActionType.ATTACK, unitId: unit.id, q: attackTile.q, r: attackTile.r },
         });

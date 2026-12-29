@@ -378,7 +378,7 @@ describe('toolbarSpecs', () => {
     expect(toolbarSpecs().some((a) => a.key === 'stealth')).toBe(false);
   });
 
-  it('hides enable stealth when the stalker stands beside an enemy village', () => {
+  it('offers enable stealth when the stalker stands beside an enemy village', () => {
     const players = useGameStore.getState().players;
     players[0]!.tribe = Tribe.Cats;
     giveResources(map, players[0]!, { wood: 100, stone: 100, money: 100, ore: 100, food: 20 });
@@ -393,7 +393,7 @@ describe('toolbarSpecs', () => {
     const nb = hexNeighbors(tile).map((n) => map.tiles.find((x) => x.q === n.q && x.r === n.r)).find((t) => t !== undefined)!;
     nb.settlement = { owner: 1, level: 1, captureReady: false };
     select(tile);
-    expect(toolbarSpecs().some((a) => a.key === 'stealth')).toBe(false);
+    expect(toolbarSpecs().some((a) => a.key === 'stealth')).toBe(true);
   });
 
   it('offers build only for a builder, and thorn-trap only for a trapper', () => {

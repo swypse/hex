@@ -12,6 +12,7 @@ import { type GameMap, generateMap, type MapTile } from '@/game/map/map-gen';
 import { tileAt } from '@/game/map/tile-index';
 import { TileType } from '@/game/map/tile-types';
 import { buildPlayers } from '@/game/players';
+import { freezingWater } from '../game/map/freezing-water';
 import { icePhaseAt, seasonForTurn } from '@/game/season';
 import { type Command, Simulator } from '@/game/simulator';
 import { hasSkill } from '@/game/skills';
@@ -25,7 +26,6 @@ import { skillPulseStep, STEP_CONFIG } from '@/game/tutorial/tutorial-steps';
 import { attackableTargets } from '@/game/units/combat';
 import { lightningVillages } from '@/game/units/lightning';
 import { cycleSelection, reachableTargets } from '@/game/units/selection';
-import { adjacentEnemyVillages, isMoveStealthed } from '@/game/units/stalker';
 import { trapCells } from '@/game/units/traps';
 import { canAttack, canMove, movePoints, needsVeteranBonus } from '@/game/units/units';
 import { extinguishCells } from '@/game/weather/fire';
@@ -46,7 +46,7 @@ import { welcomeDismissed } from '@/storage/settings';
 import { beginMatchState, confirmLeaveGame, useGameStore } from '@/store/game-store';
 import { SeededRandom } from '@/util';
 import { runSliced, SIM_SLICE_BUDGET_MS } from '@/util/time-slice';
-import { AchievementId, AiDifficulty, CommandType, GameMode, IcePhase, NetMode, OverlayKind, Screen, Season, SelectionKind, SkillId, TutorialStepId, UnitType } from '@enums';
+import { AchievementId, AiDifficulty, CommandType, GameMode, IcePhase, NetMode, OverlayKind, Screen, Season, SelectionKind, SkillId, TutorialStepId, type UnitFacing, UnitType } from '@enums';
 import { Application, Container } from 'pixi.js';
 import { randomSeed } from '../util/random';
 import { sleep } from '../util/sleep';
@@ -110,6 +110,8 @@ class GameController {
   private events: EventPresenter | null = null;
   private tutorial: TutorialDirector | null = null;
   private watchingLoopRunning = false;
+  /** Side each unit looks to; outlives the map view, which is rebuilt with its textures. */
+  private unitFacings = new Map<string, UnitFacing>();
   /** Set when the WebGL context has been lost but not yet recovered. */
   private contextLost = false;
   private gpuDeviceLost = false;
@@ -280,7 +282,11 @@ class GameController {
     const season = seasonForTurn(useGameStore.getState().turn);
     const ice = countIceTiles(this.sim.map);
     const icePhase = icePhaseAt(useGameStore.getState().turn);
-    if ((this.textures.season ?? Season.SPRING) === season && (this.textures.iceTiles ?? 0) === ice && (this.textures.icePhase ?? IcePhase.NONE) === icePhase) return;
+    // A port or bridge built on the last autumn turn keeps water open that was drawn almost frozen.
+    const freezing = freezingWater(this.sim.map, icePhase);
+    const drawn = this.textures.freezingWater ?? new Set<string>();
+    const sameFreezing = freezing.size === drawn.size && [...freezing].every((k) => drawn.has(k));
+    if ((this.textures.season ?? Season.SPRING) === season && (this.textures.iceTiles ?? 0) === ice && (this.textures.icePhase ?? IcePhase.NONE) === icePhase && sameFreezing) return;
     this.seasonRebake = true;
     const token = this.initToken;
     const epoch = this.lossEpoch;
@@ -332,6 +338,7 @@ class GameController {
     }
     this.app = null;
     this.tutorial = null;
+    this.unitFacings.clear();
   }
 
   /** Swaps in a freshly baked TextureSet after the previous MapView (which held
@@ -377,6 +384,7 @@ class GameController {
     store.setWinnerIndex(this.sim.winnerIndex);
     store.setExpectedTurns(this.sim.expectedTurns);
     store.setBonusAwarded(this.sim.bonusAwarded);
+    store.setDomination(this.sim.domination);
     this.promptVeteranBonus();
     this.trade.promptNextProposal();
   }
@@ -480,8 +488,9 @@ class GameController {
     if (!this.sim) return;
     const current = this.deriveKnownTribes();
     const firstSync = this.knownTribeIds.size === 0;
-    // The tutorial's scripted enemy is not announced.
-    if (notify && !firstSync && !useGameStore.getState().tutorial) {
+    // Not announced: the tutorial's scripted enemy, and tribes revealed by watching a finished match.
+    const { tutorial, watching } = useGameStore.getState();
+    if (notify && !firstSync && !tutorial && !watching) {
       const met = [...current].filter((id) => !this.knownTribeIds.has(id)).map((id) => tribeById(id)).filter((tr): tr is NonNullable<typeof tr> => !!tr);
       if (met.length > 0) {
         this.centerOnMetTribe(met[0]!.id);
@@ -525,19 +534,23 @@ class GameController {
   saveGame(): void {
     if (!this.sim || useGameStore.getState().netMode !== NetMode.SINGLE) return;
     if (useGameStore.getState().tutorial) return;
-    saveRepository.save(this.sim.snapshot());
+    const ids = new Set(this.sim.map.tiles.map((t) => t.unit?.id));
+    saveRepository.save({ ...this.sim.snapshot(), unitFacings: Object.fromEntries([...this.unitFacings].filter(([id]) => ids.has(id))) });
   }
 
   resumeGame(): void {
     const snap = saveRepository.load();
     if (!snap) return;
     this.sim = Simulator.fromSnapshot(snap);
+    this.unitFacings.clear();
+    for (const [id, facing] of Object.entries(snap.unitFacings ?? {})) this.unitFacings.set(id, facing);
     for (const tile of this.sim.map.tiles) {
       if (tile.settlement?.name) tile.settlement.name = localizeVillageName(tile.settlement.name);
     }
     const store = useGameStore.getState();
     this.tutorial = null;
     store.setTutorial(false);
+    store.setWatching(false);
     store.setTutorialStep(null);
     store.setTutorialHighlightSkills([]);
     store.setTutorialHighlightEndTurn(false);
@@ -550,6 +563,7 @@ class GameController {
     store.setWinnerIndex(snap.winnerIndex);
     store.setExpectedTurns(snap.expectedTurns);
     store.setBonusAwarded(snap.bonusAwarded);
+    store.setDomination(snap.domination ?? null);
     store.setLocalPlayerIndex(0);
     store.setNetMode(NetMode.SINGLE);
     store.setAiActive(snap.currentPlayerIndex !== 0);
@@ -691,6 +705,7 @@ class GameController {
       if (store.netMode === NetMode.HOST) this.getNetwork().broadcastBatch(events);
       await this.presentEvents(events, preExplored);
       this.syncStore();
+      this.syncTerrainTextures();
       const storeNow = useGameStore.getState();
       if (this.sim && shouldPromptWatch({
         netMode: storeNow.netMode,
@@ -733,6 +748,7 @@ class GameController {
       initialExplorationFor(map, p.index);
       exploreVillageSights(map, p.index);
     }
+    this.unitFacings.clear();
     this.sim = new Simulator(map, players, mode);
     this.sim.startGame();
     this.sim.drainEvents();
@@ -1245,12 +1261,6 @@ class GameController {
         return;
       }
       if (unit && this.reachableKeys.has(axialKey(tile))) {
-        // A stealthed stalker arriving beside an enemy village will be spotted:
-        // ask before committing the move.
-        if (this.sim && isMoveStealthed(unit) && adjacentEnemyVillages(this.sim.map, tile, unit.owner).length > 0) {
-          store.setOverlay({ kind: OverlayKind.STALKER_REVEAL, target: { q: tile.q, r: tile.r } });
-          return;
-        }
         if (unit.shipLevel !== undefined && tile.terrain !== TileType.Water) {
           store.setOverlay({ kind: OverlayKind.SHIP_LANDING, target: { q: tile.q, r: tile.r } });
           return;
@@ -1586,7 +1596,7 @@ class GameController {
 
     if (!this.mapView) {
       const camera = this.getCamera();
-      this.mapView = new MapView(this.app, this.textures, HEX_SIZE, 1 / camera.qualityFactor);
+      this.mapView = new MapView(this.app, this.textures, HEX_SIZE, 1 / camera.qualityFactor, this.unitFacings);
       this.mapView.container.eventMode = 'static';
       this.mapView.container.on('wheel', (e) => {
         if (!this.mapView) return;
@@ -1707,6 +1717,7 @@ class GameController {
       isLocalTurn,
       this.actions.placementKeys.size > 0 ? this.actions.placementKeys : undefined,
       pickedKey,
+      store.watching,
     );
     this.overlayItems = this.mapView.overlayItems;
     this.detailHidden = this.labelsHidden();

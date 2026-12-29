@@ -61,6 +61,8 @@ export interface SelectedInfoContext {
   players: readonly Player[];
   human: Player;
   turn: number;
+  /** Watch mode: traps of every player are shown. */
+  watching?: boolean;
 }
 
 const MAX_VILLAGE_LEVEL = 4;
@@ -293,7 +295,7 @@ function groundSection(ctx: SelectedInfoContext): InfoSection {
     if (earthquakeProtected(map, tile, human.index)) note(t('hud.selected.quakeProtected'));
     if (isWaterType(tile.terrain) && stormProtected(map, tile, human.index)) note(t('hud.selected.stormProtected'));
   }
-  if (tile.trap && tile.trap.owner === human.index) note(t('hud.selected.trap', { turns: Math.max(0, TRAP_TURNS - (turn - tile.trap.placedTurn)) }));
+  if (tile.trap && (ctx.watching || tile.trap.owner === human.index)) note(t('hud.selected.trap', { turns: Math.max(0, TRAP_TURNS - (turn - tile.trap.placedTurn)) }));
 
   return {
     title: bridge ? t('hud.selected.bridge') : terrain,

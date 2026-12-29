@@ -6,7 +6,7 @@ import { SeededRandom } from '../src/util/random';
 import { makeTestMap, makeUnit, tileAt, giveResources } from './helpers/test-map';
 import { buildingCostAt, BUILDING_COSTS, canBuildUniversity } from '../src/game/economy/buildings';
 import { tileUpkeep } from '../src/game/economy/capture';
-import { farmYield, AGRONOMY_WINTER_FOOD } from '../src/game/economy/food';
+import { farmYield, AGRONOMY_FOOD, WINTER_FARM_FOOD } from '../src/game/economy/food';
 import { canOpenSkill, randomUnopenedSkill, SKILLS } from '../src/game/skills';
 import { costLabel } from '../src/game/economy/resources';
 import { gameController } from '../src/controller/game-controller';
@@ -103,7 +103,7 @@ describe('university effects', () => {
     return { ...s, uni };
   }
 
-  it('Agronomy: +1 food for a farm in a village with a university, and 1 in winter', () => {
+  it('Agronomy: +1 food for a farm in a village with a university in every season', () => {
     const { map, p, site } = withUniversity();
     site.building = { kind: BuildingKind.FARM, level: 1 };
     map.season = Season.SUMMER;
@@ -111,12 +111,12 @@ describe('university effects', () => {
     p.skills = [SkillId.SCIENCE, SkillId.AGRICULTURE, SkillId.AGRONOMY];
     expect(farmYield(p, map as GameMap, site)).toBe(base + 1);
     map.season = Season.WINTER;
-    expect(farmYield(p, map as GameMap, site)).toBe(AGRONOMY_WINTER_FOOD);
+    expect(farmYield(p, map as GameMap, site)).toBe(WINTER_FARM_FOOD + AGRONOMY_FOOD);
     // A farm outside the village gets nothing extra.
     const far = tileAt(map, -3, 0)!;
     far.building = { kind: BuildingKind.FARM, level: 1 };
     far.ownedBy = 0;
-    expect(farmYield(p, map as GameMap, far)).toBe(0);
+    expect(farmYield(p, map as GameMap, far)).toBe(WINTER_FARM_FOOD);
   });
 
   it('Engineering: about 10% less wood and stone in a village with a university', () => {

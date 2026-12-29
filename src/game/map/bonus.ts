@@ -2,8 +2,8 @@ import { axialKey, hexDistance } from './hex';
 import { type GameMap, type MapTile } from './map-gen';
 import { isLandType, isWaterType } from './tile-types';
 import { exploreUnitPath, isExploredFor } from './explore';
-import { makeUnit, type Unit } from '../units/units';
-import { BonusKind, UnitType } from '@enums';
+import { explorerScout } from './explorer-scout';
+import { BonusKind } from '@enums';
 import { pickRandom } from '../../util/random';
 import { tileAt } from './tile-index';
 
@@ -136,6 +136,5 @@ export function explorerPath(
 }
 
 export function revealExplorerPath(map: GameMap, start: MapTile, path: { q: number; r: number }[], playerIndex: number): void {
-  const unit: Unit = makeUnit(playerIndex, UnitType.WARRIOR, start.q, start.r, { id: '__explorer__' });
-  exploreUnitPath(map, [{ q: start.q, r: start.r }, ...path], unit, playerIndex);
+  exploreUnitPath(map, [{ q: start.q, r: start.r }, ...path], explorerScout(playerIndex, start), playerIndex);
 }

@@ -7,7 +7,6 @@ import { DisbandDialog } from './disband-dialog';
 import { LeaveGameDialog } from './leave-game-dialog';
 import { ShipLandingDialog } from './ship-landing-dialog';
 import { MoveAttackDialog } from './move-attack-dialog';
-import { StalkerRevealDialog } from './stalker-reveal-dialog';
 import { SpawnDialog } from './spawn-dialog';
 import { SkillTree } from './skill-tree';
 import { UnitHelpDialog } from './unit-help-dialog';
@@ -52,7 +51,6 @@ export class OverlayManager {
     bonusleave: { make: () => new BonusLeaveDialog(), mounted: null, hiding: false },
     veteranbonus: { make: () => new VeteranBonusDialog(), mounted: null, hiding: false },
     moveattack: { make: () => new MoveAttackDialog(), mounted: null, hiding: false },
-    stalkerreveal: { make: () => new StalkerRevealDialog(), mounted: null, hiding: false },
     spawn: { make: () => new SpawnDialog(), mounted: null, hiding: false },
     skill: { make: () => new SkillTree(), mounted: null, hiding: false },
     gameover: { make: () => new GameOver(), mounted: null, hiding: false },
@@ -108,9 +106,6 @@ export class OverlayManager {
           break;
         case OverlayKind.MOVE_ATTACK:
           active.add('moveattack');
-          break;
-        case OverlayKind.STALKER_REVEAL:
-          active.add('stalkerreveal');
           break;
         case OverlayKind.BONUS_LEAVE:
           active.add('bonusleave');

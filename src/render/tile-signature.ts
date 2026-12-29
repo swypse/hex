@@ -2,7 +2,7 @@ import { type Axial, axialKey, hexNeighbors, hexToPixel } from '../game/map/hex'
 import { type GameMap, type MapTile } from '../game/map/map-gen';
 import { portDirection } from '../game/economy/buildings';
 import { isExploredFor } from '../game/map/explore';
-import { adjacentFarmCount, farmYield } from '../game/economy/food';
+import { adjacentFarmCount, farmYield, WINTER_FARM_FOOD } from '../game/economy/food';
 import { type Player } from '../game/players';
 import { BuildingKind, FarmLook, Season } from '@enums';
 import { weatherOverlayAt } from '../game/weather/weather';
@@ -22,7 +22,7 @@ export interface Viewport {
 export function farmLook(map: GameMap, tile: MapTile, players?: readonly Player[]): FarmLook {
   const owner = tile.ownedBy === null ? undefined : players?.[tile.ownedBy];
   const food = farmYield(owner, map, tile);
-  if (food === 0) return FarmLook.IDLE;
+  if (food <= WINTER_FARM_FOOD) return FarmLook.IDLE;
   return food > farmYield(null, map, tile) ? FarmLook.RICH : FarmLook.NORMAL;
 }
 

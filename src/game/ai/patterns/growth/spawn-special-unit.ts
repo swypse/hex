@@ -5,6 +5,7 @@ import type { MapTile } from '../../../map/map-gen';
 import { isMountainType } from '../../../map/tile-types';
 import { TRIBE_SPECIAL_UNIT } from '../../../tribes';
 import { unitSpawnCost } from '../../../units/units';
+import { spawnTileFor } from '../../../units/spawn-tile';
 import { flagsFor } from '../../config/flags';
 import { friendlyUnitsWithin } from '../../situation/friendly-units-within';
 import { nearestEnemyDistanceFrom } from '../../situation/nearest-distances';
@@ -47,11 +48,12 @@ export const SPAWN_SPECIAL_UNIT_PATTERN: AiPattern = {
       };
         for (const v of map.tiles) {
           if (!v.settlement || v.settlement.owner !== player.index) continue;
-          if (v.unit) continue;
+          const spot = v.settlement.raisedUnit ? null : spawnTileFor(map, v, player);
+          if (!spot) continue;
           if (!canAffordAt(map, player, v, cost)) continue;
           const k = key(v.q, v.r);
           if (state.spawned.has(k) || state.occupied.has(k)) continue;
-          if (spawnWouldBeKilled(map, v, player.index, special)) continue;
+          if (spawnWouldBeKilled(map, spot, player.index, special)) continue;
           const enemyDist = nearestEnemyDistanceFrom(map, player.index, v);
           const score =
             special === UnitType.BANNER

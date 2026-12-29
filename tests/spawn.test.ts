@@ -6,7 +6,7 @@ import { villageCapacity, unitsInVillage } from '../src/game/economy/village';
 import { stockOf } from '../src/game/economy/stock';
 import { spawnUnit } from '../src/game/units/spawn';
 import { Tribe, TRIBE_SPECIAL_UNIT } from '../src/game/tribes';
-import { SkillId, UnitType } from '@enums';
+import { BuildingKind, SkillId, UnitType } from '@enums';
 
 function makeTile(
   q: number,
@@ -85,7 +85,7 @@ describe('spawnUnit', () => {
     expect(village.unit).toBeNull();
   });
 
-  it('rejects when the tile is occupied', () => {
+  it('rejects when the tile is occupied and no free cell is next to it', () => {
     const map = makeMap();
     const village = map.tiles[0]!;
     village.unit = { id: 'x', owner: 0, type: UnitType.WARRIOR, q: 0, r: 0, hasMoved: false, hasAttacked: false, hasHealed: false, hp: 5, attack: 2, attackDistance: 1, spawnVillage: { q: 0, r: 0 } };
@@ -205,6 +205,7 @@ describe('spawnUnit', () => {
     spawnUnit(map, a, UnitType.WARRIOR, player);
     const idA = a.unit!.id;
     a.unit = null;
+    a.settlement!.raisedUnit = false;
     spawnUnit(map, a, UnitType.WARRIOR, player);
     const idB = a.unit!.id;
     expect(idA).not.toBe(idB);
@@ -238,5 +239,53 @@ describe('spawnUnit', () => {
     stockOf(village).ore = 50;
     expect(spawnUnit(map, village, UnitType.BERSERKER, warriors)).toBe(false);
     expect(village.unit).toBeNull();
+  });
+
+  describe('beside a garrison', () => {
+    const unit = (owner: number): MapTile['unit'] => ({ id: `u${owner}`, owner, type: UnitType.WARRIOR, q: 0, r: 0, hasMoved: false, hasAttacked: false, hasHealed: false, hp: 5, attack: 2, attackDistance: 1, spawnVillage: null });
+    const setup = (owner: number, ...cells: Partial<MapTile>[]): { map: GameMap; village: MapTile; near: MapTile[] } => {
+      const map = makeMap();
+      const village = map.tiles[0]!;
+      village.unit = unit(owner);
+      const spots = [[1, 0], [0, 1], [-1, 0]] as const;
+      const near = cells.map((c, i) => ({ ...makeTile(spots[i]![0], spots[i]![1]), ownedBy: 0, ...c }));
+      map.tiles.push(...near);
+      return { map, village, near };
+    };
+
+    it('raises the unit on free own land and keeps the garrison', () => {
+      const { map, village, near } = setup(0, {});
+      expect(spawnUnit(map, village, UnitType.WARRIOR, makePlayer(0, 10))).toBe(true);
+      expect(village.unit!.id).toBe('u0');
+      expect(near[0]!.unit).toMatchObject({ q: 1, r: 0, hasMoved: true, spawnVillage: { q: 0, r: 0 } });
+    });
+
+    it('prefers open land without a building', () => {
+      const { map, village, near } = setup(0, { building: { kind: BuildingKind.FARM, level: 1 } }, { terrain: TileType.GrasslandForest }, {});
+      spawnUnit(map, village, UnitType.WARRIOR, makePlayer(0, 10));
+      expect(near.map((t) => !!t.unit)).toEqual([false, false, true]);
+    });
+
+    it('skips foreign land, water, and mountains without Climbing', () => {
+      const { map, village, near } = setup(0, { ownedBy: 1 }, { terrain: TileType.Water }, { terrain: TileType.GrasslandMountain });
+      const player = makePlayer(0, 10);
+      expect(spawnUnit(map, village, UnitType.WARRIOR, player)).toBe(false);
+      player.skills = [SkillId.CLIMBING];
+      expect(spawnUnit(map, village, UnitType.WARRIOR, player)).toBe(true);
+      expect(near[2]!.unit).not.toBeNull();
+    });
+
+    it('raises nothing while an enemy stands in the village', () => {
+      const { map, village } = setup(1, {});
+      expect(spawnUnit(map, village, UnitType.WARRIOR, makePlayer(0, 10))).toBe(false);
+    });
+
+    it('raises one unit per turn', () => {
+      const { map, village } = setup(0, {}, {});
+      const player = makePlayer(0, 20);
+      expect(spawnUnit(map, village, UnitType.WARRIOR, player)).toBe(true);
+      expect(spawnUnit(map, village, UnitType.WARRIOR, player)).toBe(false);
+      expect(player.resources.money).toBe(16);
+    });
   });
 });

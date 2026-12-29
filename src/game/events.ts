@@ -43,7 +43,7 @@ export type GameEvent =
   | { type: GameEventType.BOTTLE_COLLECTED; q: number; r: number; kind: BottleEffect; playerIndex: number; skill?: SkillId }
   | { type: GameEventType.EXPLORER; q: number; r: number; path: Axial[]; playerIndex: number }
   | { type: GameEventType.PIRATE_CAPTURE; q: number; r: number; playerIndex: number; success: boolean }
-  | { type: GameEventType.PIRATE_SPAWNED; q: number; r: number }
+  | { type: GameEventType.PIRATE_SPAWNED; unitId: string; q: number; r: number }
   | { type: GameEventType.PIRATE_DEAL; unitId: string; q: number; r: number; playerIndex: number }
   | { type: GameEventType.PIRATE_DEAL_CANCELED; unitId: string; q: number; r: number; playerIndex: number }
   | { type: GameEventType.STEALTH_ENABLED; unitId: string }
@@ -74,4 +74,5 @@ export type GameEvent =
   | { type: GameEventType.AI_TURN; playerIndex: number }
   | { type: GameEventType.AI_TAKEOVER; playerIndex: number }
   | { type: GameEventType.PLAYER_FORFEITED; playerIndex: number }
+  | { type: GameEventType.DOMINATION; playerIndex: number; roundsLeft: number }
   | { type: GameEventType.GAME_OVER; winnerIndex: number; bonus: number };

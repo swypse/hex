@@ -1,6 +1,7 @@
 import { Container, BitmapText } from 'pixi.js';
 
-import { tribeById } from '../../game/tribes';
+import { dominationRoundsLeft } from '../../game/domination';
+import { knownTribeName } from '../../game/known-tribe-name';
 import { useGameStore } from '../../store/game-store';
 import { type UIHost, type Widget } from '../host';
 import { makeLabel } from '../../gfx/label';
@@ -51,9 +52,7 @@ export class HudTurn implements Widget {
     } else if (s.pausePromptHidden) {
       this.text.text = t('hud.waitingReconnect', { name: s.pausedName });
     } else if (current && local && current.index !== local.index) {
-      const tribe = tribeById(current.tribe);
-      const known = new Set<number>([local.tribe, ...(local.knownTribes ?? [])]);
-      const name = tribe && known.has(current.tribe) ? tribe.name : t('ui.unknownTribe');
+      const name = knownTribeName(s.players, s.localPlayerIndex, s.currentPlayerIndex);
       this.text.text = t('hud.waitingTurn', { name });
     } else {
       this.text.text = s.tutorial
@@ -62,6 +61,12 @@ export class HudTurn implements Widget {
             mode: t(s.mode === GameMode.CAPTURE ? 'mode.capture' : 'mode.turns30'),
             turn: s.turn,
           });
+      if (s.domination && !s.gameOver) {
+        this.text.text += t('hud.turn.domination', {
+          tribe: knownTribeName(s.players, s.localPlayerIndex, s.domination.playerIndex),
+          turns: dominationRoundsLeft(s.domination),
+        });
+      }
     }
     const barW = this.host.app.screen.width;
     this.text.position.set(barW / 2, TURN_BAR_HEIGHT / 2 - 4);

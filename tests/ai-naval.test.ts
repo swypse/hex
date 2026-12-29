@@ -1,3 +1,6 @@
+import { AiSkillStyle } from '@enums';
+import { skillStyleFor } from '../src/game/ai/config/skill-style';
+import { navalPlanWanted } from '../src/game/ai/situation/naval-plan-wanted';
 import { AiActionType, AiDifficulty, BuildingKind, GameMode, SkillId, UnitType } from '@enums';
 import { describe, expect, it } from 'vitest';
 import { AI_DIFFICULTY_PROFILES } from '../src/game/ai/config/difficulty';
@@ -129,7 +132,7 @@ describe('Naval skill priority', () => {
   }
 
   it('opens Water first while threatened instead of the economy order', () => {
-    const player = aiPlayer({ resources: { wood: 0, stone: 0, money: 10, ore: 0, food: 20 } });
+    const player = aiPlayer({ aiFlags: { pirateCalm: false }, resources: { wood: 0, stone: 0, money: 10, ore: 0, food: 20 } });
     const actions = planAiActions(coastalMap(), player, new SeededRandom(1), GameMode.CAPTURE);
     const firstSkill = actions.find((a) => a.type === AiActionType.OPEN_SKILL);
     expect(firstSkill).toBeDefined();
@@ -138,11 +141,24 @@ describe('Naval skill priority', () => {
 
   it('opens Navigation when Water is already open and the coast is threatened', () => {
     const player = aiPlayer({
+      aiFlags: { pirateCalm: false },
       skills: [SkillId.WATER],
       resources: { wood: 0, stone: 0, money: 40, ore: 0, food: 20 },
     });
     const actions = planAiActions(coastalMap(), player, new SeededRandom(1), GameMode.CAPTURE);
     expect(actions.some((a) => a.type === AiActionType.OPEN_SKILL && a.skill === SkillId.NAVIGATION)).toBe(true);
+  });
+
+  it('keeps the usual plan when only pirates threaten, but answers a rival ship', () => {
+    const player = aiPlayer();
+    const map = coastalMap();
+    const wanted = (): boolean => navalPlanWanted(player, analyzeSituation(map, player, GameMode.CAPTURE, AI_DIFFICULTY_PROFILES.normal));
+    expect(skillStyleFor(player)).not.toBe(AiSkillStyle.WATER);
+    expect(wanted()).toBe(false);
+    tileAt(map, 3, 0)!.unit!.owner = 0;
+    tileAt(map, 3, 0)!.unit!.type = UnitType.WARRIOR;
+    tileAt(map, 3, 0)!.unit!.shipLevel = 1;
+    expect(wanted()).toBe(true);
   });
 
   it('does not prioritize Water when no naval enemy is near', () => {
@@ -160,7 +176,7 @@ describe('Naval skill priority', () => {
 
   it('opens only the naval skill chain while threatened, never economy skills', () => {
     const allowed = new Set(['water', 'navigation', 'archer', 'catapult']);
-    const player = aiPlayer({ resources: { wood: 0, stone: 0, money: 200, ore: 0, food: 20 } });
+    const player = aiPlayer({ aiFlags: { pirateCalm: false }, resources: { wood: 0, stone: 0, money: 200, ore: 0, food: 20 } });
     const map = coastalMap();
     const actions = planAiActions(map, fund(map, player), new SeededRandom(1), GameMode.CAPTURE);
     for (const a of actions) {

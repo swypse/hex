@@ -87,6 +87,8 @@ export interface Unit {
   isStealthed?: boolean;
   /** Stalker: set once the spawn first-move auto-stealth was consumed. */
   firstMoveStealthDone?: boolean;
+  /** Stalker: the turn it first ended hidden beside an enemy village; it is spotted at the end of its owner's next one. */
+  ambushTurn?: number;
   /** Turns the unit is stunned; >= 1 means it cannot act. */
   stunTurns?: number;
   /** Set while the unit gets less food than it eats (it takes starvation damage). */

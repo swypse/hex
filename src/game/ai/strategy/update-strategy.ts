@@ -1,15 +1,19 @@
 import { SeededRandom } from '@/util';
-import { AiGoalId, GameMode } from '@enums';
+import { AiGoalId, DominationStake, GameMode } from '@enums';
 import { isExploredFor } from '../../map/explore';
 import type { GameMap } from '../../map/map-gen';
 import type { Player } from '../../players';
 import type { AiDifficultyProfile } from '../config/difficulty';
 import { personalityFor } from '../config/personality';
+import { flagsFor } from '../config/flags';
+import { navalPlanWanted } from '../situation/naval-plan-wanted';
 import type { AiSituation } from '../situation/situation';
 import { walkDistance, walkDistances } from '../situation/walk-distances';
 import type { AiGoalState } from '../types/goal-state';
 import type { AiStrategyState } from '../types/strategy-state';
 import { chooseArmyTarget } from './choose-army-target';
+import { dominatingPlayerIndex } from '../../domination';
+import { dominationStake } from './domination-stake';
 import { ensurePlayerStrategy } from './ensure-player-strategy';
 import { productionBuildings } from './production-buildings';
 
@@ -42,7 +46,7 @@ function goalExpired(map: GameMap, player: Player, situation: AiSituation, g: Ai
     case AiGoalId.DEFENSE:
       return !situation.endangered;
     case AiGoalId.NAVAL:
-      return !situation.navalThreat;
+      return !navalPlanWanted(player, situation);
     case AiGoalId.ARMY:
       if (!g.target) return false;
       const tile = map.tiles.find((t) => t.q === g.target!.q && t.r === g.target!.r && t.settlement);
@@ -85,6 +89,13 @@ function weightedPrimaryScore(
   return AiGoalId.ARMY;
 }
 
+/** Whether the army plan already goes for a village of the dominating player. */
+function attacksDominator(map: GameMap, goals: AiGoalState[]): boolean {
+  const target = goals.find((g) => g.id === AiGoalId.ARMY)?.target;
+  const leader = dominatingPlayerIndex(map);
+  return !!target && map.tiles.some((t) => t.q === target.q && t.r === target.r && t.settlement?.owner === leader);
+}
+
 export function updateStrategy(
   map: GameMap,
   player: Player,
@@ -96,17 +107,20 @@ export function updateStrategy(
 ): AiStrategyState {
   const state = ensurePlayerStrategy(player, rng);
   const personality = personalityFor(player);
-  const expired = state.goals.some((g) => goalExpired(map, player, situation, g));
+  const stake = mode === GameMode.CAPTURE && flagsFor(player).domination ? dominationStake(map, player.index) : DominationStake.NONE;
+  const threatened = stake === DominationStake.THREATENED;
+  const expired = state.goals.some((g) => goalExpired(map, player, situation, g)) || (threatened && !attacksDominator(map, state.goals));
   if (turn < state.nextPlanTurn && !expired) return state;
 
   const kept = state.goals.filter((g) => !goalExpired(map, player, situation, g));
   let next = kept.filter((g) => g.id !== AiGoalId.DEFENSE && g.id !== AiGoalId.NAVAL);
+  if (threatened && !attacksDominator(map, next)) next = next.filter((g) => g.id !== AiGoalId.ECONOMY && g.id !== AiGoalId.ARMY);
 
   if (situation.endangered && !hasGoalTyped(next, AiGoalId.DEFENSE)) {
     const danger = situation.dangers[0];
     next.push(makeGoal(AiGoalId.DEFENSE, 'muster', danger ? { q: danger.village.q, r: danger.village.r } : null));
   }
-  if (situation.navalThreat && !hasGoalTyped(next, AiGoalId.NAVAL)) {
+  if (navalPlanWanted(player, situation) && !hasGoalTyped(next, AiGoalId.NAVAL)) {
     next.push(makeGoal(AiGoalId.NAVAL, 'research', null));
   }
   if (mode === GameMode.TURNS30 && !hasGoalTyped(next, AiGoalId.SCORE)) {
@@ -116,10 +130,10 @@ export function updateStrategy(
   const current = next.find((g) => g.id === AiGoalId.ECONOMY || g.id === AiGoalId.ARMY);
   // An army plan that had no target yet picks one as soon as a village is known.
   if (current?.id === AiGoalId.ARMY && !current.target) {
-    current.target = chooseArmyTarget(map, player);
+    current.target = chooseArmyTarget(map, player, stake);
     if (current.target) current.phase = 'choose';
   }
-  const picked = weightedPrimaryScore(map, player, situation, mode, difficulty, rng, {
+  const picked = threatened || stake === DominationStake.CLOSE ? AiGoalId.ARMY : weightedPrimaryScore(map, player, situation, mode, difficulty, rng, {
     economy: personality.goalWeights.economy,
     army: personality.goalWeights.army,
     score: personality.goalWeights.score,
@@ -129,7 +143,7 @@ export function updateStrategy(
     if (!hasGoalTyped(next, AiGoalId.ARMY)) next.push(makeGoal(AiGoalId.ARMY, 'choose', null));
   } else if (!current || current.id !== picked) {
     next = next.filter((g) => g.id !== AiGoalId.ECONOMY && g.id !== AiGoalId.ARMY);
-    next.push(makeGoal(picked, picked === AiGoalId.ARMY ? 'choose' : 'build', picked === AiGoalId.ARMY ? chooseArmyTarget(map, player) : null));
+    next.push(makeGoal(picked, picked === AiGoalId.ARMY ? 'choose' : 'build', picked === AiGoalId.ARMY ? chooseArmyTarget(map, player, stake) : null));
   }
 
   state.goals = next;

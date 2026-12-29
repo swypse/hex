@@ -55,7 +55,7 @@ export function guardGarrisonAttack(
   if (!vacates && counterDamageTo(map, unit, tile, targetTile) < unit.hp) return { kind: GarrisonGuardKind.ATTACK };
 
   const vk = key(tile.q, tile.r);
-  if (state?.occupied.has(vk)) return { kind: GarrisonGuardKind.HOLD };
+  if (state?.occupied.has(vk) || tile.settlement.raisedUnit) return { kind: GarrisonGuardKind.HOLD };
   // A dying garrison frees a spawn slot (an advancing one keeps its own): a guard fits as long as the
   // village is not already at capacity with its other spawns.
   const garrisonHome = unit.spawnVillage !== null && key(unit.spawnVillage.q, unit.spawnVillage.r) === vk;

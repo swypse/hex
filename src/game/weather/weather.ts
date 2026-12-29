@@ -1,7 +1,7 @@
 import { BuildingKind, CompassDirection, UnitType, WeatherType } from '@enums';
 import { type Axial, axialKey, hexDistance, hexNeighbors, hexToPixel, tilesInRange } from '../map/hex';
 import { type Building, type GameMap, type MapTile } from '../map/map-gen';
-import { isMountainType, isSolidGround, isWaterType } from '../map/tile-types';
+import { isIceType, isMountainType, isSolidGround, isWaterType } from '../map/tile-types';
 import { pickRandom, randomInt } from '../../util/random';
 import { tileMapByKey } from '../map/tile-index';
 
@@ -76,6 +76,8 @@ export interface WeatherEvent {
   lifetime: number;
   /** Storm only: keys of every tile the center has stood on. */
   pastCenters?: string[];
+  /** Lightning only: called by a stormcaller rather than natural. */
+  called?: true;
 }
 
 export interface WeatherUnitHit {
@@ -140,10 +142,10 @@ export function weatherEffectsAt(map: Pick<GameMap, 'weather'>, tile: MapTile): 
 }
 
 /** The weather overlay a tile is drawn with: the storm texture on water inside a
- *  storm, the drought texture on land inside a drought (never on water), else none. */
+ *  storm, the drought texture on land inside a drought (never on water or ice), else none. */
 export function weatherOverlayAt(map: Pick<GameMap, 'weather'>, tile: MapTile): WeatherType.STORM | WeatherType.DROUGHT | null {
   if (stormOverTile(map, tile)) return WeatherType.STORM;
-  if (!isWaterType(tile.terrain) && droughtOverTile(map, tile)) return WeatherType.DROUGHT;
+  if (!isWaterType(tile.terrain) && !isIceType(tile.terrain) && droughtOverTile(map, tile)) return WeatherType.DROUGHT;
   return null;
 }
 

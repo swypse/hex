@@ -1,13 +1,13 @@
 # Warriors
 
-The Warriors are the army tribe: they start with Swordsman, the strongest early infantry, and field the Banner, a standard bearer that makes the units around it hit harder.
+The Warriors are the army tribe: they start with Climbing, one skill away from swordsmen, and field the Banner, a standard bearer that makes the units around it hit harder.
 
 ## Overview
 
 | Property      | Value |
 |---------------|-------|
 | Colour        | red |
-| Start bonus   | the **Swordsman** skill is open from the start |
+| Start bonus   | the **Climbing** skill is open from the start |
 | Special unit  | [Banner](#banner) |
 
 Otherwise the tribe plays by the common rules in [Game](../Game.md): the same units, skills, buildings and economy, the

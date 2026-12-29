@@ -159,7 +159,7 @@ interface TileView {
   bonusRays: Graphics | null;
   bottleSprite: Sprite | null;
   unitSprite: Sprite | null;
-  /** Own thorn trap standing on the tile (trap.png from the buildings atlas). */
+  /** Thorn trap the viewer may see on the tile (trap.png from the buildings atlas). */
   trapSprite: Sprite | null;
   /** White silhouette glow shown behind the unit sprite while it is selected. */
   glowSprite: Sprite | null;
@@ -237,6 +237,8 @@ export class MapView {
   /** Height of the hp `hp/maxHp` label, measured when the first bar is drawn. */
   /** Farms kept gray until the thaw wave reaches them (see holdIdleFarms). */
   private farmsHeldIdle = new Set<string>();
+  /** Watch mode: every trap and stealthed stalker is drawn. */
+  private revealHidden = false;
   private unitOverrides: Map<string, Unit | null> = new Map();
   /** Staged buildings (a tower mid-fight): shown instead of the sim's, `null` = none. */
   private buildingOverrides: Map<string, Building | null> = new Map();
@@ -253,7 +255,6 @@ export class MapView {
   /** Cumulative ms spent paused; subtracted from performance.now() so the
    *  decorative animations resume from exactly where they paused. */
   private pausedMs = 0;
-  private unitFacings = new Map<string, UnitFacing>();
   /** Screen-space copies of the unit sprites standing on labelled villages,
    *  drawn above the village name label (which lives in the overlay, above the
    *  world tiles). Each copy follows its source sprite via `onRender`. */
@@ -282,6 +283,8 @@ export class MapView {
     private readonly textures: TextureSet,
     private readonly hexSize: number,
     private readonly spriteScale: number,
+    /** Side each unit looks to, by unit id; kept by the caller so it outlives this view. */
+    private readonly unitFacings: Map<string, UnitFacing> = new Map(),
   ) {
     this.container = new Container();
     this.container.sortableChildren = true;
@@ -334,7 +337,6 @@ export class MapView {
     this.clearFireEffects();
     this.stopShipBob();
     this.stopBonusBlink();
-    this.unitFacings.clear();
     if (this.dealTooltip) {
       this.dealTooltip.destroy();
       this.dealTooltip = null;
@@ -396,7 +398,9 @@ export class MapView {
     localTurn = true,
     placementKeys?: Set<string>,
     pickedKey?: string,
+    revealHidden = false,
   ): void {
+    this.revealHidden = revealHidden;
     if (this.tileViews.size === 0) this.buildTiles(map);
     this.map = map;
     this.viewport = viewport;
@@ -458,7 +462,8 @@ export class MapView {
       tv.el.visible = tileInView(tile, this.hexSize, viewport);
       const sig = tileSignature(tile, map, localPlayerIndex, hiddenUnitIds, this.knownOwners, this.tileIndex, this.waterRouteNeighbors, players)
         + (this.fireTrailHeld.has(axialKey(tile)) ? 'fh' : '')
-        + (this.farmsHeldIdle.has(axialKey(tile)) ? 'fi' : '');
+        + (this.farmsHeldIdle.has(axialKey(tile)) ? 'fi' : '')
+        + (revealHidden && (tile.trap || tile.unit?.isStealthed) ? 'rh' : '');
       if (sig !== tv.signature) {
         tv.signature = sig;
         this.applyTile(tv, tile, players, localPlayerIndex, hiddenUnitIds);
@@ -472,7 +477,7 @@ export class MapView {
         else if (weatherHere === WeatherType.DROUGHT) droughtCells.push({ x: p.x, y: p.y, key: axialKey(tile) });
       }
 
-      if (tile.unit && !hiddenUnitIds.has(tile.unit.id) && explored && !(tile.unit.owner !== localPlayerIndex && tile.unit.isStealthed === true)) {
+      if (tile.unit && !hiddenUnitIds.has(tile.unit.id) && explored && !this.concealed(tile.unit, localPlayerIndex)) {
         const unit = tile.unit;
         if (!detailHidden) {
           const center = this.unitTextureTop(unit, players);
@@ -523,7 +528,7 @@ export class MapView {
           side: tile.ownedBy === null ? HpBarSide.NEUTRAL : tile.ownedBy === localPlayerIndex ? HpBarSide.OWN : HpBarSide.ENEMY,
         });
       }
-      // Thorn traps are visible only to their owner. `applyTile` owns the trap
+      // Thorn traps are visible only to their owner (to a spectator: all). `applyTile` owns the trap
       // sprite's texture; here it follows the per-frame detail cutoff, and the
       // red circle stands in for tiles that have no trap texture (the frame is
       // missing from the buildings atlas). The circle is drawn at the item's
@@ -531,7 +536,7 @@ export class MapView {
       // coordinates, so drawing at (p.x, y) here would double-offset it.
       if (tv.trapSprite) {
         tv.trapSprite.visible = !detailHidden;
-      } else if (tile.trap && tile.trap.owner === localPlayerIndex && explored && !detailHidden && !this.textures.trapTexture) {
+      } else if (this.trapShown(tile, localPlayerIndex) && explored && !detailHidden && !this.textures.trapTexture) {
         const c = this.pool.takeGraphics();
         c.circle(0, 0, 8).fill(0xff2222);
         this.overlay.addChild(c);
@@ -869,10 +874,10 @@ export class MapView {
     this.syncSprite(tv, 'bottleSprite', bottleVisible ? this.textures.bottleTexture.texture : null, p.x, y, this.textures.bottleTexture.anchorY);
     if (tv.bottleSprite) tv.bottleSprite.visible = bottleVisible;
 
-    // A thorn trap is only drawn for its owner; `update` hides the sprite when
+    // A thorn trap is only drawn for its owner and spectators; `update` hides the sprite when
     // the tile is unexplored or the view is zoomed out past the detail cutoff.
     const trapTex = this.textures.trapTexture;
-    this.syncSprite(tv, 'trapSprite', tile.trap?.owner === localPlayerIndex ? trapTex?.texture ?? null : null, p.x, y, trapTex?.anchorY ?? 0.5);
+    this.syncSprite(tv, 'trapSprite', this.trapShown(tile, localPlayerIndex) ? trapTex?.texture ?? null : null, p.x, y, trapTex?.anchorY ?? 0.5);
 
     const isShipUnit = tile.unit !== null && tile.unit.shipLevel !== undefined;
     const isPirateUnit = tile.unit !== null && tile.unit.type === UnitType.PIRATE;
@@ -888,14 +893,14 @@ export class MapView {
     const unitAnchorY = unitTex?.anchorY ?? 0.5;
     this.syncSprite(tv, 'unitSprite', unitTexture, p.x, y, unitAnchorY);
     if (tv.unitSprite) {
-      const hiddenStealth = tile.unit !== null && tile.unit.owner !== localPlayerIndex && tile.unit.isStealthed === true;
+      const hiddenStealth = tile.unit !== null && this.concealed(tile.unit, localPlayerIndex);
       tv.unitSprite.visible = explored && !(tile.unit && hiddenUnitIds.has(tile.unit.id)) && !hiddenStealth;
-      // The owner sees their stealthed stalker slightly dimmed.
-      tv.unitSprite.alpha = tile.unit && tile.unit.owner === localPlayerIndex && tile.unit.isStealthed === true ? 0.6 : 1;
+      // Whoever may see a stealthed stalker sees it slightly dimmed.
+      tv.unitSprite.alpha = tile.unit?.isStealthed === true ? 0.6 : 1;
       if (tile.unit) {
         // A staged combat unit (`stage:<id>`) keeps the real unit's facing.
         const realId = tile.unit.id.startsWith('stage:') ? tile.unit.id.slice('stage:'.length) : tile.unit.id;
-        this.faceUnitSprite(tv.unitSprite, this.unitFacings.get(realId) ?? UnitFacing.RIGHT);
+        this.faceUnitSprite(tv.unitSprite, this.unitFacing(realId));
       }
     }
 
@@ -990,10 +995,26 @@ export class MapView {
     return min === null ? fallbackY : fallbackY - min;
   }
 
-  /** Sets a unit's horizontal facing so its sprite looks toward its last
-   * attacked enemy: flipped (left) or default (right). */
+  /** Whether a stealthed unit is hidden from the viewer: from everyone but its owner and a spectator. */
+  private concealed(unit: Unit, localPlayerIndex: number): boolean {
+    return !this.revealHidden && unit.owner !== localPlayerIndex && unit.isStealthed === true;
+  }
+
+  /** Whether the viewer sees the trap on `tile`: its owner and a spectator do. */
+  private trapShown(tile: MapTile, localPlayerIndex: number): boolean {
+    return !!tile.trap && (this.revealHidden || tile.trap.owner === localPlayerIndex);
+  }
+
+  /** The side a unit looks to: its last move or strike, right before any. */
+  unitFacing(unitId: string): UnitFacing {
+    return this.unitFacings.get(unitId) ?? UnitFacing.RIGHT;
+  }
+
+  /** Turns a unit sprite left (flipped) or right (as drawn). */
   private faceUnitSprite(sprite: Sprite, facing: UnitFacing): void {
     sprite.scale.set(this.spriteScale * (facing === UnitFacing.LEFT ? -1 : 1), this.spriteScale);
+    // A running hop must not put the old side back when it ends.
+    if (this.rubberRest?.sprite === sprite) this.rubberRest.sx = sprite.scale.x;
   }
 
   setUnitFacing(unitId: string, facing: UnitFacing): void {

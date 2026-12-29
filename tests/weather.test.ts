@@ -295,12 +295,14 @@ describe('earthquake effects', () => {
 describe('weatherOverlayAt', () => {
   const drought = (q: number, r: number, radius = 3): WeatherEvent => ({ ...storm(q, r), type: WeatherType.DROUGHT, id: 'drought@9', lifetime: 5, radius, pastCenters: undefined });
 
-  it('puts the drought art on land inside a drought and never on water', () => {
+  it('puts the drought art on land inside a drought and never on water or ice', () => {
     const map = mixedMap();
     map.weather = [drought(0, 0)];
     expect(weatherOverlayAt(map, tileAt(map, -1, 0)!)).toBe(WeatherType.DROUGHT); // land in scope
     expect(weatherOverlayAt(map, tileAt(map, 1, 0)!)).toBeNull(); // water in scope
     expect(weatherOverlayAt(map, tileAt(map, -6, 0)!)).toBeNull(); // land out of scope
+    tileAt(map, -1, 0)!.terrain = TileType.Ice;
+    expect(weatherOverlayAt(map, tileAt(map, -1, 0)!)).toBeNull(); // ice in scope
   });
 
   it('puts the storm art on water inside a storm and never on land', () => {

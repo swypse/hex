@@ -108,6 +108,16 @@ describe('HudTurn waiting label', () => {
     expect(textOf()).not.toContain('Capture');
     expect(textOf()).not.toContain('Turn 2');
   });
+
+  it('counts down a running domination on the own turn', () => {
+    startWaiting(true);
+    useGameStore.setState({ currentPlayerIndex: 0, aiActive: false, domination: { playerIndex: 1, rounds: 2 } });
+    turn = new HudTurn();
+    turn.mount(makeHost(), root);
+    expect(textOf()).toContain('Turn 2 · Cats: victory in 3');
+    useGameStore.setState({ domination: null });
+    expect(textOf()).not.toContain('victory');
+  });
 });
 
 describe('HudTurn tutorial label', () => {

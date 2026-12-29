@@ -87,8 +87,9 @@ export class Pirates {
     for (const t of this.map.tiles) if (t.unit && t.unit.type === UnitType.PIRATE) used.add(t.unit.id);
     let n = 1;
     while (used.has(`pirate-${n}`)) n++;
-    spot.unit = makeUnit(PIRATE_OWNER, UnitType.PIRATE, spot.q, spot.r, { id: `pirate-${n}` });
-    this.emit({ type: GameEventType.PIRATE_SPAWNED, q: spot.q, r: spot.r });
+    const id = `pirate-${n}`;
+    spot.unit = makeUnit(PIRATE_OWNER, UnitType.PIRATE, spot.q, spot.r, { id });
+    this.emit({ type: GameEventType.PIRATE_SPAWNED, unitId: id, q: spot.q, r: spot.r });
   }
 
   /** Whether the pirate may hunt this tribe: it is alive, has a unit on the map

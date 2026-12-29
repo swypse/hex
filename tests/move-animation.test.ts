@@ -1,6 +1,6 @@
 import { BuildingKind, CommandType, GameEventType, GameMode, NetMode, SelectionKind, UnitFacing, UnitType } from '@enums';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { Application, Container, Graphics, ImageSource, Text, Texture } from 'pixi.js';
+import { Application, Container, Graphics, ImageSource, Sprite, Text, Texture } from 'pixi.js';
 import { RenderGate, installRenderGate, markDirty, type RenderGateApp } from '../src/gfx/render-gate';
 import { gameController } from '../src/controller/game-controller';
 import { Simulator, type Command } from '../src/game/simulator';
@@ -528,6 +528,27 @@ describe('move animation', () => {
     await p;
     const settled = h.tileViews().get(axialKey({ q: 2, r: 0 }))!.unitSprite!;
     expect(settled.scale.x).toBeGreaterThan(0);
+  });
+
+  it('keeps an enemy facing left while it waits for its own move', async () => {
+    const map = makeOpenMap();
+    const players = [player(0, Tribe.Cats), player(1, Tribe.Barbarians)];
+    h = setupGame(map, players);
+    unitAt(map, 2, 0).unit = {
+      id: 'e1', owner: 1, type: UnitType.WARRIOR, q: 2, r: 0,
+      hasMoved: true, hasAttacked: false, hasHealed: false,
+      hp: 5, attack: 2, attackDistance: 1, spawnVillage: null,
+    };
+    h.mapView.setUnitFacing('e1', UnitFacing.LEFT);
+    const before = new Set(h.mapView.container.children);
+    const p = h.gc.presentEvents(
+      [{ type: GameEventType.UNIT_MOVED, unitId: 'e1', from: { q: 0, r: 0 }, path: [{ q: 1, r: 0 }, { q: 2, r: 0 }], to: { q: 2, r: 0 } }],
+      h.gc.exploredKeysFor(0),
+    );
+    const ghost = [...h.mapView.container.children].find((c) => !before.has(c) && c instanceof Sprite);
+    expect(ghost).toBeDefined();
+    expect(ghost!.scale.x).toBeLessThan(0);
+    await p;
   });
 
   it('flips the walking sprite left before the unit moves left', async () => {

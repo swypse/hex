@@ -1,5 +1,6 @@
 import { destroyingDrawn } from '../../gfx/suppress-pixi-warnings';
-import { Container, FillGradient, Graphics } from 'pixi.js';
+import { THEME } from '../../gfx/theme';
+import { Color, Container, FillGradient, Graphics } from 'pixi.js';
 import { type UIHost, type Widget } from '../host';
 import { ScrimSide } from '@enums';
 
@@ -13,9 +14,9 @@ export interface HudScrimOptions {
   side?: ScrimSide;
 }
 
-/** Full-width edge scrim: black α=1 at the very edge of the screen fading to
+/** Full-width edge scrim: the screen background color, strongest at the very edge of the screen fading to
  *  transparent away from it (the bottom scrim is mirrored: transparent at its
- *  top, opaque at the screen edge). Mounted FIRST in the game HUD so it
+ *  top, strongest at the screen edge). Mounted FIRST in the game HUD so it
  *  renders above the map and every tile but below all HUD widgets (resource
  *  panel, player icons, scores, turn bar). Non-interactive. */
 export class HudScrim implements Widget {
@@ -52,13 +53,14 @@ export class HudScrim implements Widget {
     // is smooth with no visible banding lines.
     const edge = this.side === ScrimSide.TOP ? 0.8 : 0;
     const away = this.side === ScrimSide.TOP ? 0 : 0.8;
+    const [r, g, b] = new Color(THEME.bg).toRgbArray();
     const gradient = new FillGradient({
       type: 'linear',
       start: { x: 0, y: 0 },
       end: { x: 0, y: bandH },
       colorStops: [
-        { offset: 0, color: [0, 0, 0, edge] },
-        { offset: 1, color: [0, 0, 0, away] },
+        { offset: 0, color: [r!, g!, b!, edge] },
+        { offset: 1, color: [r!, g!, b!, away] },
       ],
       textureSpace: 'global',
     });

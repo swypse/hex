@@ -86,7 +86,7 @@ export function planGangAttack(
     );
     if (guard?.guardType) {
       const home = map.tiles.find((x) => x.unit === m.unit);
-      if (home) actions.push({ type: AiActionType.SPAWN, q: home.q, r: home.r, unitType: guard.guardType });
+      if (home) actions.push({ type: AiActionType.SPAWN, q: home.q, r: home.r, unitType: guard.guardType, guard: true });
     }
   }
   if (entrant && village && actions.length > 0) {

@@ -28,6 +28,7 @@ import { migrateLegacyResources,payAt } from './economy/stock';
 import { aiUpgradeBonus,buildWall as applyWall,canBuildWall,tileHasUniversity,upgradeVillage,villageUpgradeChoices } from './economy/village';
 import { Environment } from './environment';
 import { type GameEvent } from './events';
+import { DOMINATION_ROUNDS, dominationRoundsLeft, nextDomination, type DominationState } from './domination';
 import { captureWinnerIndex, computeWinner, quickCaptureScore, quickCaptureTurnsCount, TURNS30_LIMIT } from './game-mode';
 import { touchBottle } from './map/bottles';
 import { exploreUnitPath } from './map/explore';
@@ -51,6 +52,7 @@ import { LIGHTNING_COOLDOWN_TURNS,LIGHTNING_COST,lightningReady,lightningStrikeC
 import { cannotEnterTower,moveUnit,pathBetween,reachableTargets } from './units/selection';
 import { gainShipAbility,isShip,revertShip,upgradeShip } from './units/ship';
 import { spawnUnit } from './units/spawn';
+import { spawnTileFor } from './units/spawn-tile';
 import { adjacentEnemyVillages } from './units/stalker';
 import { STORM_COOLDOWN_TURNS,stormDamage,stormEligible,stormReady,stormTargetShips } from './units/storm';
 import { canPlaceTrapOn,TRAP_COST,trapAlive,trapDamage } from './units/traps';
@@ -135,6 +137,8 @@ export class Simulator {
   winnerIndex: number | null;
   expectedTurns: number;
   bonusAwarded: boolean;
+  /** Running domination streak (capture mode only). */
+  domination: DominationState | null = null;
 
   private rng: () => number;
   private aiRng: () => SeededRandom;
@@ -200,6 +204,7 @@ export class Simulator {
     sim.winnerIndex = snap.winnerIndex;
     sim.expectedTurns = snap.expectedTurns;
     sim.bonusAwarded = snap.bonusAwarded;
+    sim.domination = snap.domination ?? null;
     sim.trading.state = snap.trades ?? emptyTradeState();
     return sim;
   }
@@ -215,6 +220,7 @@ export class Simulator {
       winnerIndex: this.winnerIndex,
       expectedTurns: this.expectedTurns,
       bonusAwarded: this.bonusAwarded,
+      domination: this.domination,
       trades: this.trading.state,
     });
   }
@@ -588,30 +594,25 @@ export class Simulator {
     });
     if (trap) this.triggerTrap(unit, trap);
     if (bump) this.revealStalker(bump);
-    this.revealSpottedByVillage(unit);
     return true;
   }
 
-  /** A stealthed stalker that ends its move beside an enemy village is spotted:
-   *  its stealth drops and every player sees the notification. */
-  private revealSpottedByVillage(unit: Unit): void {
-    if (unit.isStealthed !== true) return;
-    const village = adjacentEnemyVillages(this.map, unit, unit.owner)[0];
-    if (!village) return;
-    this.revealStalker(unit);
-    this.emit({ type: GameEventType.STALKER_SPOTTED, unitId: unit.id, villageQ: village.q, villageR: village.r });
-  }
-
-  /** A village that just changed hands may suddenly be an enemy of a stealthed
-   *  stalker parked next to it (e.g. it was a free village before): reveal it,
-   *  keeping the invariant that stealth never survives beside an enemy. */
-  private revealStalkersNearVillage(village: MapTile, newOwner: number): void {
-    for (const n of hexNeighbors(village)) {
-      const t = tileAt(this.map, n.q, n.r);
-      const u = t?.unit;
-      if (!u || u.isStealthed !== true || u.owner === newOwner) continue;
-      this.revealStalker(u);
-      this.emit({ type: GameEventType.STALKER_SPOTTED, unitId: u.id, villageQ: village.q, villageR: village.r });
+  /** End of a player's turn: a stalker may stay hidden beside an enemy village until the end of its
+   *  owner's next turn; then it is spotted and the village owner is told. */
+  private spotAmbushers(playerIndex: number): void {
+    for (const tile of this.map.tiles) {
+      const unit = tile.unit;
+      if (!unit || unit.owner !== playerIndex || unit.type !== UnitType.STALKER) continue;
+      const village = unit.isStealthed ? adjacentEnemyVillages(this.map, unit, playerIndex)[0] : undefined;
+      if (!village) {
+        delete unit.ambushTurn;
+      } else if (unit.ambushTurn === undefined) {
+        unit.ambushTurn = this.turn;
+      } else if (this.turn > unit.ambushTurn) {
+        delete unit.ambushTurn;
+        this.revealStalker(unit);
+        this.emit({ type: GameEventType.STALKER_SPOTTED, unitId: unit.id, villageQ: village.q, villageR: village.r });
+      }
     }
   }
 
@@ -659,7 +660,6 @@ export class Simulator {
     if (unit.isStealthed) return false;
     if (unit.hasMoved || unit.hasAttacked || unit.hasHealed) return false;
     if ((unit.stunTurns ?? 0) >= 1) return false;
-    if (adjacentEnemyVillages(this.map, unit, unit.owner).length > 0) return false;
     unit.isStealthed = true;
     unit.firstMoveStealthDone = true;
     unit.hasMoved = true;
@@ -762,7 +762,7 @@ export class Simulator {
     if (!village) return false;
     player.resources.money -= LIGHTNING_COST;
     player.lightningReadyTurn = this.turn + LIGHTNING_COOLDOWN_TURNS;
-    this.environment.strikeLightning(lightningStrikeCell(this.map, village, this.rng));
+    this.environment.strikeLightning(lightningStrikeCell(this.map, village, this.rng), true);
     return true;
   }
 
@@ -992,7 +992,6 @@ export class Simulator {
     if (village.settlement.owner === unit.owner || !village.settlement.captureReady || unit.hasHealed) return false;
     const oldOwner = village.settlement.owner;
     const result = captureVillage(this.map, village, unit);
-    this.revealStalkersNearVillage(village, unit.owner);
     const capturer = this.players[unit.owner]!;
     awardScore(capturer, CAPTURE_SCORE);
     this.statsOf(capturer).villagesCaptured += 1;
@@ -1012,8 +1011,9 @@ export class Simulator {
     const village = tileAt(this.map, q, r);
     if (!village || village.settlement?.owner !== this.currentPlayerIndex) return false;
     const player = this.currentPlayer;
-    if (spawnUnit(this.map, village, unitType, player)) {
-      this.emit({ type: GameEventType.SPAWNED, unitType, q, r, playerIndex: player.index });
+    const spot = spawnTileFor(this.map, village, player);
+    if (spot && spawnUnit(this.map, village, unitType, player)) {
+      this.emit({ type: GameEventType.SPAWNED, unitType, q: spot.q, r: spot.r, playerIndex: player.index });
       return true;
     }
     return false;
@@ -1368,6 +1368,8 @@ export class Simulator {
   private *endTurnSteps(sliced: boolean): Generator<void, void, void> {
     if (this.gameOver) return;
     this.autoHealFor(this.currentPlayerIndex);
+    // An AI's stalkers are checked at the end of its own turn (runAiTurnSteps).
+    if (this.currentPlayer.isHuman) this.spotAmbushers(this.currentPlayerIndex);
     // Watching: a call ends on the last player after a round; the next one
     // starts a new round instead of repeating the round end.
     if (this.currentPlayerIndex === this.players.length - 1 && !this.players.some((p) => p.isActive && p.isHuman)) this.currentPlayerIndex = 0;
@@ -1469,6 +1471,7 @@ export class Simulator {
       const actions = planAiActions(this.map, ai, this.aiRng(), this.mode, this.turn);
       for (const a of actions) exec(a);
     }
+    this.spotAmbushers(playerIndex);
     this.evaluateAchievementsForAll();
   }
 
@@ -1485,7 +1488,7 @@ export class Simulator {
         ok = this.doAttack(a.unitId, a.q, a.r);
         break;
       case AiActionType.SPAWN:
-        ok = this.doSpawn(a.q, a.r, a.unitType);
+        ok = !(a.guard && tileAt(this.map, a.q, a.r)?.unit) && this.doSpawn(a.q, a.r, a.unitType);
         break;
       case AiActionType.CAPTURE:
         ok = this.doCapture(a.q, a.r, a.unitId);
@@ -1595,6 +1598,7 @@ export class Simulator {
 
   private resetUnitFlags(): void {
     for (const t of this.map.tiles) {
+      if (t.settlement) t.settlement.raisedUnit = false;
       if (t.unit) {
         t.unit.hasMoved = false;
         t.unit.hasAttacked = false;
@@ -1615,7 +1619,7 @@ export class Simulator {
       return true;
     }
     if (this.mode === GameMode.CAPTURE) {
-      const w = captureWinnerIndex(this.map);
+      const w = captureWinnerIndex(this.map) ?? this.dominationWinnerIndex();
       if (w !== null) {
         awardTempleScores(this.map, this.players);
         awardAchievementScores(this.players);
@@ -1624,6 +1628,15 @@ export class Simulator {
       }
     }
     return false;
+  }
+
+  /** Advances the domination streak by one round and returns its winner once it is long enough. */
+  private dominationWinnerIndex(): number | null {
+    this.domination = nextDomination(this.map, this.domination);
+    if (!this.domination) return null;
+    if (this.domination.rounds >= DOMINATION_ROUNDS) return this.domination.playerIndex;
+    this.emit({ type: GameEventType.DOMINATION, playerIndex: this.domination.playerIndex, roundsLeft: dominationRoundsLeft(this.domination) });
+    return null;
   }
 
   /** End the game immediately with the current-board winner (used when an

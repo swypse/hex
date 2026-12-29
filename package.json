@@ -1,7 +1,7 @@
 {
   "name": "hex",
   "private": true,
-  "version": "0.1.1",
+  "version": "0.1.2",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -21,6 +21,7 @@
     "pack:buildings": "node tools/packBuildings.mjs",
     "pack:tribes": "node tools/packTribes.mjs",
     "pack:tribe-icons": "node tools/packTribeIcons.mjs",
+    "pack:weather-icons": "node tools/packWeatherIcons.mjs",
     "pack:village-villagers": "node tools/packVillageVillagers.mjs",
     "pack:village-warriors": "node tools/packVillageWarriors.mjs",
     "pack:village-cats": "node tools/packVillageCats.mjs",

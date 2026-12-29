@@ -12,7 +12,6 @@ export enum OverlayKind {
   BRIDGE_HELP = 'bridgeHelp',
   SHIP_LANDING = 'shipLanding',
   MOVE_ATTACK = 'moveAttack',
-  STALKER_REVEAL = 'stalkerReveal',
   STUN_CHOICE = 'stunChoice',
   BONUS_LEAVE = 'bonusLeave',
   BUILDER_BUILD = 'builderBuild',

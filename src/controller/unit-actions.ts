@@ -242,7 +242,7 @@ export class UnitActions {
 
   /** Closes the open target dialog of `kind` and returns its target with the
    *  selected unit; null when the dialog is not open or no unit is selected. */
-  private takeDialogTarget(kind: OverlayKind.STUN_CHOICE | OverlayKind.BONUS_LEAVE | OverlayKind.SHIP_LANDING | OverlayKind.STALKER_REVEAL | OverlayKind.MOVE_ATTACK): { target: { q: number; r: number }; unit: Unit } | null {
+  private takeDialogTarget(kind: OverlayKind.STUN_CHOICE | OverlayKind.BONUS_LEAVE | OverlayKind.SHIP_LANDING | OverlayKind.MOVE_ATTACK): { target: { q: number; r: number }; unit: Unit } | null {
     const store = useGameStore.getState();
     const pending = store.overlay?.kind === kind ? store.overlay.target : null;
     store.setOverlay(null);
@@ -393,20 +393,6 @@ export class UnitActions {
   }
 
   cancelShipLanding(): void {
-    useGameStore.getState().setOverlay(null);
-  }
-
-  confirmStalkerApproach(): void {
-    const hit = this.takeDialogTarget(OverlayKind.STALKER_REVEAL);
-    if (!hit) return;
-    const { target: pending, unit } = hit;
-    const store = useGameStore.getState();
-    this.sendCommand({ type: CommandType.MOVE, unitId: unit.id, q: pending.q, r: pending.r });
-    store.setSelection({ kind: SelectionKind.UNIT, q: pending.q, r: pending.r });
-    sfx.play('click');
-  }
-
-  cancelStalkerApproach(): void {
     useGameStore.getState().setOverlay(null);
   }
 

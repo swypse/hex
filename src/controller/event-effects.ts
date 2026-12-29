@@ -11,6 +11,7 @@ import { EXPLORED_SCORE } from '../game/score';
 import { makeLabel } from '../gfx/label';
 import { makeIcon32 } from '../gfx/icons32';
 import { sizedFontFamily } from '../gfx/bitmap-fonts';
+import { DROP_BOUNCE_MS, DROP_LANDED, dropPose } from '../gfx/drop-bounce';
 import { markDirty } from '../gfx/render-gate';
 import { FontSize, GameFont } from '@enums';
 
@@ -38,6 +39,8 @@ const DEBRIS_PIECES = 8;
 const DEBRIS_MS = 1100;
 const DEBRIS_BOARD_COLOR = 0xb07a45;
 const DEBRIS_STICK_COLOR = 0x6b4423;
+/** Share of a drop from above during which the sprite fades in. */
+const DROP_FADE = 0.12;
 const DEATH_RISE = 200;
 const DEATH_MS = 3000;
 /** Sword-slash mark on a melee hit: duration, colour and spark count. */
@@ -697,6 +700,36 @@ export class EventEffects {
         }
         markDirty();
         if (elapsed >= LIGHTNING_MS) finish();
+        else requestAnimationFrame(tick);
+      };
+      tick();
+    });
+  }
+
+  /** Drops a sprite from above onto the place where it stands now, where it bounces and settles.
+   *  `onLand` runs when it first touches the ground. */
+  dropSprite(sprite: Sprite, onLand: () => void): Promise<void> {
+    return new Promise<void>((resolve) => {
+      const rest = { y: sprite.position.y, sx: sprite.scale.x, sy: sprite.scale.y };
+      const start = performance.now();
+      let landed = false;
+      const tick = (): void => {
+        // Map torn down mid-fall (exit to menu): stop and unblock the caller.
+        if (sprite.destroyed) {
+          resolve();
+          return;
+        }
+        const t = Math.min(1, (performance.now() - start) / DROP_BOUNCE_MS);
+        const pose = dropPose(t);
+        sprite.position.y = rest.y - pose.lift * HEX_SIZE;
+        sprite.scale.set(rest.sx * pose.sx, rest.sy * pose.sy);
+        sprite.alpha = Math.min(1, t / DROP_FADE);
+        if (!landed && t >= DROP_LANDED) {
+          landed = true;
+          onLand();
+        }
+        markDirty();
+        if (t >= 1) resolve();
         else requestAnimationFrame(tick);
       };
       tick();

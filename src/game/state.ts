@@ -1,6 +1,7 @@
 import { type GameMap } from './map/map-gen';
 import { type Player } from './players';
-import { GameMode } from '@enums';
+import { GameMode, type UnitFacing } from '@enums';
+import type { DominationState } from './domination';
 import type { TradeState } from './trade';
 
 export interface GameStateSnapshot {
@@ -13,7 +14,11 @@ export interface GameStateSnapshot {
   winnerIndex: number | null;
   expectedTurns: number;
   bonusAwarded: boolean;
+  /** Running domination streak of capture mode (absent in older saves). */
+  domination?: DominationState | null;
   trades?: TradeState;
+  /** Side each unit looks to on the map, by unit id (saves only). */
+  unitFacings?: Record<string, UnitFacing>;
 }
 
 export function stripUndefinedValues(node: unknown): void {

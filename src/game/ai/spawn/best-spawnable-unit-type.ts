@@ -12,6 +12,7 @@ import { isShip } from '../../units/ship';
 import { makeUnit, unitMaxHp, unitSpawnCost } from '../../units/units';
 import { flagsFor } from '../config/flags';
 import { personalityFor } from '../config/personality';
+import { styleOffenseTypes } from '../config/style-army';
 import { enemyReach, enemyReachSum } from '../situation/enemy-reach';
 import { bestAssaultType } from './assault-type';
 import { knightsWanted } from './knights-wanted';
@@ -23,11 +24,11 @@ const SPAWN_ORDER: Record<SpawnPreference, UnitType[]> = {
   naval: [UnitType.CATAPULT, UnitType.ARCHER, UnitType.SHIELD, UnitType.WARRIOR, UnitType.RIDER, UnitType.SWORDSMAN, UnitType.KNIGHT, UnitType.STALKER, UnitType.BUILDER, UnitType.BANNER, UnitType.BERSERKER, UnitType.TRAPPER, UnitType.STORMCALLER, UnitType.STUNNER],
 };
 
-/** Spawn priority for `prefer`: for offense the player's play style puts its favourite types first. */
-function spawnOrder(player: Player, prefer: SpawnPreference): UnitType[] {
+/** Spawn priority for `prefer`: for offense the tech style's army mix (or the play style's favourites) comes first. */
+function spawnOrder(player: Player, prefer: SpawnPreference, map?: GameMap): UnitType[] {
   const base = SPAWN_ORDER[prefer];
   if (prefer !== SpawnPreference.OFFENSE) return base;
-  const first = personalityFor(player).offenseTypes;
+  const first = map && flagsFor(player).styleArmy ? styleOffenseTypes(map, player) : personalityFor(player).offenseTypes;
   return first.length === 0 ? base : [...first, ...base.filter((type) => !first.includes(type))];
 }
 
@@ -53,6 +54,14 @@ function armyNeedsFinisher(map: GameMap, player: Player): boolean {
     else if (FINISHER_TYPES.has(u.type)) finishers += 1;
   }
   return ranged > finishers * MAX_RANGED_PER_FINISHER;
+}
+
+/** Share of the army above which shields are not raised while another trained unit is affordable: they hold villages but take none. */
+const MAX_SHIELD_SHARE = 1 / 3;
+
+function tooManyShields(map: GameMap, player: Player): boolean {
+  const own = map.tiles.filter((t) => t.unit?.owner === player.index);
+  return own.filter((t) => t.unit!.type === UnitType.SHIELD).length > own.length * MAX_SHIELD_SHARE;
 }
 
 /** Count of each enemy unit type currently visible to `player`, for weighing
@@ -105,7 +114,7 @@ export function bestSpawnableUnitType(
   allowed?: (type: UnitType) => boolean,
 ): UnitType | null {
   const candidates: UnitType[] = [];
-  for (const type of spawnOrder(player, prefer)) {
+  for (const type of spawnOrder(player, prefer, map)) {
     if (allowed && !allowed(type)) continue;
     if (TRIBE_SPECIAL_UNIT[player.tribe] !== type && Object.values(TRIBE_SPECIAL_UNIT).includes(type)) continue;
     if (type === UnitType.RIDER && !hasSkill(player, SkillId.RIDING)) continue;
@@ -126,9 +135,11 @@ export function bestSpawnableUnitType(
   if (map && village && prefer === SpawnPreference.DEFENSE) {
     const threatened = map.tiles.some((t) => t.unit && t.unit.owner !== player.index && t.unit.owner >= 0 && !isShip(t.unit) && t.unit.isStealthed !== true && isExploredFor(t, player.index) && hexDistance(village, t) <= enemyReachSum(t.unit));
     if (threatened) {
-      let bestType = candidates[0]!;
+      const others = candidates.filter((type) => type !== UnitType.SHIELD);
+      const defenders = flagsFor(player).styleArmy && others.some((type) => type !== UnitType.WARRIOR) && tooManyShields(map, player) ? others : candidates;
+      let bestType = defenders[0]!;
       let bestScore = -Infinity;
-      for (const type of candidates) {
+      for (const type of defenders) {
         const score = defenderScore(map, village, player.index, type);
         if (score > bestScore) {
           bestScore = score;

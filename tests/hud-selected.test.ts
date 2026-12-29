@@ -228,8 +228,8 @@ describe('HudSelected village building constraints', () => {
     const labels = texts();
     expect(labels).toContain('50/50');
     expect(labels).toContain('20');
-    // Unit defense 10 plus the village (8) and its wall (3), with their names.
-    expect(labels).toEqual(expect.arrayContaining(['10', '+11', 'village, village wall']));
+    // Unit defense 10 plus the village (4) and its wall (3), with their names.
+    expect(labels).toEqual(expect.arrayContaining(['10', '+7', 'village, village wall']));
     // Money upkeep.
     expect(labels).toContain('-1');
     expect(all).not.toContain('DEF');
@@ -544,7 +544,7 @@ describe('HudSelected connected village income bonus', () => {
   it('shows the income line as result (raw - upkeep) when connected', () => {
     boot(true);
     const all = texts().join('\n');
-    expect(texts()).toEqual(expect.arrayContaining(['+8', '(8 - 0)']));
+    expect(texts()).toEqual(expect.arrayContaining(['+11', '(11 - 0)']));
     const width16 = findSprites((hud as unknown as { el: Container }).el!)
       .map((s) => s.width)
       .filter((w) => w === 16);
@@ -553,7 +553,7 @@ describe('HudSelected connected village income bonus', () => {
 
   it('shows base income with no connection bonus when not connected', () => {
     boot(false);
-    expect(texts()).toEqual(expect.arrayContaining(['+7', '(7 - 0)']));
+    expect(texts()).toEqual(expect.arrayContaining(['+10', '(10 - 0)']));
   });
 });
 

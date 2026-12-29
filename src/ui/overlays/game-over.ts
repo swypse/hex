@@ -1,3 +1,4 @@
+import { dominationRoundsLeft } from '../../game/domination';
 import { t } from '../../i18n';
 import { Container } from 'pixi.js';
 import { gameController } from '../../controller/game-controller';
@@ -84,7 +85,9 @@ export class GameOver {
     content.addChild(starRow);
     y += STAR_SIZE + STAR_MARGIN * 2;
 
-    const mode = makeLabel(t('gameover.modeTurns', { mode: t(s.mode === GameMode.CAPTURE ? 'mode.capture' : 'mode.turns30'), turns: s.turn }), {
+    const modeText = t('gameover.modeTurns', { mode: t(s.mode === GameMode.CAPTURE ? 'mode.capture' : 'mode.turns30'), turns: s.turn });
+    const byDomination = s.domination !== null && s.domination.playerIndex === s.winnerIndex && dominationRoundsLeft(s.domination) === 0;
+    const mode = makeLabel(byDomination ? `${modeText}\n${t('gameover.domination')}` : modeText, {
       fontSize: FontSize.SMALL,
       fill: THEME.textMuted,
       wordWrap: true,

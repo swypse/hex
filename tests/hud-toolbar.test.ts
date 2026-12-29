@@ -1,6 +1,6 @@
 import { giveResources } from './helpers/test-map';
 import { beforeEach, describe, expect, it, afterEach } from 'vitest';
-import { Container, Graphics, Sprite, Text } from 'pixi.js';
+import { Container, Graphics, type Rectangle, Sprite, Text } from 'pixi.js';
 import { Simulator } from '../src/game/simulator';
 import { generateMap, type MapTile } from '../src/game/map/map-gen';
 import { buildPlayers } from '../src/game/players';
@@ -220,6 +220,13 @@ describe('HudToolbar build actions', () => {
     store.setTutorialHighlightEndTurn(false);
     expect(row.children.some((c) => c instanceof Graphics)).toBe(false);
   });
+
+  it('takes the pointer only over its buttons, so the map can be dragged beside them', () => {
+    const area = row.parent!.hitArea as Rectangle;
+    expect(area.x).toBeCloseTo(row.x, 5);
+    expect(area.width).toBeCloseTo(row.width, 5);
+    expect(area.contains(10, area.y + 5)).toBe(false);
+  });
 });
 
 describe('HudToolbar tutorial build highlights', () => {
@@ -303,9 +310,9 @@ describe('HudToolbar tutorial build highlights', () => {
     store.setTutorial(true);
     store.setTutorialStep(TutorialStepId.UPGRADE_VILLAGE);
     useGameStore.getState().setSelection({ kind: SelectionKind.TILE, q: capital.q, r: capital.r });
-    // The garrison's disband action now also shows alongside the upgrade.
-    expect(row.children.length).toBe(5);
-    expect(row.children[2]).toBeInstanceOf(Graphics);
+    // The garrison's disband action and Spawn (a unit appears beside the garrison) show alongside the upgrade.
+    expect(row.children.length).toBe(6);
+    expect(row.children[3]).toBeInstanceOf(Graphics);
   });
 
   it('does not add a ring when no build step is active', () => {

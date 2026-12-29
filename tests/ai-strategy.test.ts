@@ -181,7 +181,8 @@ describe('AiStrategy deriveDirectives', () => {
     expect(d.muster).toBeNull();
     expect(d.spawnPlan).toEqual([]);
     expect(d.moneyReserve).toBe(8);
-    expect(d.skillChain).toBeNull();
+    // The tech style leads from the start.
+    expect(d.skillChain?.[0]).toBe(SkillId.FORESTRY);
     expect(d.pace).toBe(AiPace.NORMAL);
   });
 
@@ -227,7 +228,7 @@ describe('AiStrategy deriveDirectives', () => {
   it('naval goal opens the naval skill chain first', () => {
     const p = aiPlayer('Mara');
     const map = twoVillageMap();
-    map.tiles.push(makeTile(0, -2, 0, null, { ...makeWarrior('e1', -1, 0, -2), shipLevel: 1 }));
+    map.tiles.push(makeTile(0, -2, 0, null, { ...makeWarrior('e1', 0, 0, -2), shipLevel: 1 }));
     const profile = profileFor(p);
     const situation = analyzeSituation(map, p, mode, profile);
     const state = updateStrategy(map, p, situation, mode, profile, 1, rng);

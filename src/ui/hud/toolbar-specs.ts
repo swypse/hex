@@ -1,3 +1,4 @@
+import { spawnTileFor } from '../../game/units/spawn-tile';
 import { t } from '../../i18n';
 import { gameController } from '../../controller/game-controller';
 import { useGameStore } from '../../store/game-store';
@@ -16,7 +17,6 @@ import { trapCells, TRAP_COST } from '../../game/units/traps';
 import { stormEligible, stormTurnsLeft } from '../../game/units/storm';
 import { extinguishCells } from '../../game/weather/fire';
 import { LIGHTNING_COST, lightningTurnsLeft, lightningVillages } from '../../game/units/lightning';
-import { adjacentEnemyVillages } from '../../game/units/stalker';
 import { BuildingKind, OverlayKind, UnitType } from '@enums';
 import { tileAt } from '../../game/map/tile-index';
 
@@ -51,7 +51,7 @@ export function toolbarSpecs(): ToolbarSpec[] {
     }
     if (isOwned) {
       const minPrice = Math.min(...Object.values(UNIT_TYPES).filter((t) => t.price > 0).map((t) => t.price));
-      const spawnDisabled = !!tile.unit || unitsInVillage(map, tile) >= villageCapacity(settlement.level) || player.resources.money < minPrice;
+      const spawnDisabled = !!settlement.raisedUnit || !spawnTileFor(map, tile, player) || unitsInVillage(map, tile) >= villageCapacity(settlement.level) || player.resources.money < minPrice;
       if (!spawnDisabled) {
         out.push({ key: 'spawn', label: t('ui.spawn'), disabled: false, onClick: () => useGameStore.getState().setOverlay({ kind: OverlayKind.SPAWN }) });
       }
@@ -151,7 +151,7 @@ export function toolbarSpecs(): ToolbarSpec[] {
       });
     }
     const idle = !unit.hasMoved && !unit.hasAttacked && !unit.hasHealed && (unit.stunTurns ?? 0) < 1;
-    if (unit.type === UnitType.STALKER && !unit.isStealthed && unit.shipLevel === undefined && idle && adjacentEnemyVillages(map, tile, player.index).length === 0) {
+    if (unit.type === UnitType.STALKER && !unit.isStealthed && unit.shipLevel === undefined && idle) {
       out.push({ key: 'stealth', label: t('action.enableStealth'), disabled: false, onClick: () => gameController.actions.enableStealthSelected() });
     }
     if (unit.type === UnitType.BUILDER && unit.shipLevel === undefined && canAffordAnyBuilderBuild(map, player, tile)) {

@@ -615,9 +615,11 @@ export class NetworkController {
         store.setWinnerIndex(msg.state.winnerIndex);
         store.setExpectedTurns(msg.state.expectedTurns);
         store.setBonusAwarded(msg.state.bonusAwarded);
+        store.setDomination(msg.state.domination ?? null);
         store.setAiActive(msg.state.currentPlayerIndex !== msg.playerIndex);
         store.setSelection(null);
         const enteringGame = store.screen !== Screen.GAME;
+        store.setWatching(false);
         store.setScreen(Screen.GAME);
         if (enteringGame && !welcomeDismissed()) store.setOverlay({ kind: OverlayKind.WELCOME });
         if (enteringGame) store.setPlayersOnline(msg.state.players.map(() => true));

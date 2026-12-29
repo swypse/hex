@@ -6,12 +6,13 @@ import { makeUnit, unitSpawnCost } from './units';
 import { unitsInVillage, villageCapacity } from '../economy/village';
 import { TRIBE_SPECIAL_UNIT } from '../tribes';
 import { UNIT_SKILL } from './unit-skills';
+import { spawnTileFor } from './spawn-tile';
 import type { UnitType } from '@enums';
 
 let spawnSeq = 0;
 
-/** Whether `player` may raise a `type` unit on `villageTile` right now: own village,
- *  free and with room, skill and tribe gates, and the price covered. `spawnUnit`
+/** Whether `player` may raise a `type` unit on `villageTile` right now: own village
+ *  that raised nothing this turn, with room and a free cell (see `spawnTileFor`), skill and tribe gates, and the price covered. `spawnUnit`
  *  applies exactly these rules. */
 export function canSpawnType(map: GameMap, villageTile: MapTile, type: UnitType, player: Player): boolean {
   if (!spawnAllowed(map, villageTile, type, player)) return false;
@@ -26,7 +27,7 @@ function spawnAllowed(
 ): boolean {
   const settlement = villageTile.settlement;
   if (!settlement || settlement.owner !== player.index) return false;
-  if (villageTile.unit) return false;
+  if (settlement.raisedUnit || !spawnTileFor(map, villageTile, player)) return false;
   if (unitsInVillage(map, villageTile) >= villageCapacity(settlement.level)) return false;
   const skill = UNIT_SKILL[type];
   if (skill && !hasSkill(player, skill)) return false;
@@ -47,10 +48,12 @@ export function spawnUnit(
   player: Player,
 ): boolean {
   if (!spawnAllowed(map, villageTile, type, player)) return false;
+  const tile = spawnTileFor(map, villageTile, player)!;
   const cost = unitSpawnCost(type);
   if (!payAt(map, player, villageTile, cost)) return false;
 
-  villageTile.unit = makeUnit(player.index, type, villageTile.q, villageTile.r, {
+  villageTile.settlement!.raisedUnit = true;
+  tile.unit = makeUnit(player.index, type, tile.q, tile.r, {
     // Date.now() alone collides when several villages spawn in the same
     // millisecond (e.g. one AI turn); the per-game sequence keeps ids unique.
     id: `spawn-${Date.now()}-${spawnSeq++}`,

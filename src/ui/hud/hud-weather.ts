@@ -10,7 +10,7 @@ import { THEME } from '../../gfx/theme';
 import { SCORE_PAD, SCORE_TEXT_Y } from './layout';
 
 /** Distance from the season text to the first weather line, and between lines. */
-const FIRST_LINE_GAP = 22;
+const FIRST_LINE_GAP = 26;
 const LINE_HEIGHT = 18;
 /** Black plate behind each event name. */
 const PLATE_ALPHA = 0.5;

@@ -1,10 +1,13 @@
 import { describe, it, expect, vi } from 'vitest';
 import { Container } from 'pixi.js';
-import { EventPresenter, deferredExplorerKeys, type EventHost } from '../src/controller/event-presenter';
+import { EventPresenter, type EventHost } from '../src/controller/event-presenter';
 import { useGameStore } from '../src/store/game-store';
 import { TileType } from '../src/game/map/tile-types';
 import type { MapTile } from '../src/game/map/map-gen';
 import { axialKey } from '../src/game/map/hex';
+import { revealExplorerPath } from '../src/game/map/bonus';
+import { explorerReveals } from '../src/game/map/explorer-reveals';
+import { makeTestMap } from './helpers/test-map';
 import { GameEventType } from '@enums';
 
 describe('explorer visibility', () => {
@@ -62,16 +65,31 @@ describe('explorer visibility', () => {
   });
 });
 
-describe('deferredExplorerKeys', () => {
-  it('defers every explorer cell the player had not explored before the bonus', () => {
-    const pre = new Set<string>();
-    expect(deferredExplorerKeys([{ q: 0, r: 0 }, { q: 1, r: 0 }, { q: 2, r: 0 }], pre))
-      .toEqual(new Set(['0,0', '1,0', '2,0']));
+describe('explorerReveals', () => {
+  const at = (cells: MapTile[][]) => cells.map((stop) => stop.map(axialKey).sort());
+  const map = makeTestMap(4);
+  const stops = [{ q: 0, r: 0 }, { q: 1, r: 0 }, { q: 2, r: 0 }];
+  const all = new Set(map.tiles.map(axialKey));
+
+  it('uncovers a walked cell only when the scout steps on it', () => {
+    const reveals = at(explorerReveals(map, stops, 0, all));
+    expect(reveals.map((r) => stops.map((s) => r.includes(axialKey(s))))).toEqual([[true, false, false], [false, true, false], [false, false, true]]);
   });
 
-  it('does not defer explorer cells the player already explored', () => {
-    const pre = new Set([axialKey({ q: 1, r: 0 }), axialKey({ q: 0, r: 0 })]);
-    expect(deferredExplorerKeys([{ q: 0, r: 0 }, { q: 1, r: 0 }, { q: 2, r: 0 }], pre))
-      .toEqual(new Set(['2,0']));
+  it('uncovers side cells once, when the scout first stands next to them', () => {
+    const reveals = at(explorerReveals(map, stops, 0, all));
+    expect(reveals[0]).toContain('-1,0');
+    expect(reveals[1]).toContain('2,-1');
+    expect(reveals[2]).toContain('3,0');
+    expect(new Set(reveals.flat()).size).toBe(reveals.flat().length);
+  });
+
+  it('uncovers exactly what the bonus explores, and nothing already explored', () => {
+    const fresh = makeTestMap(4);
+    for (const t of fresh.tiles) t.exploredBy = [];
+    revealExplorerPath(fresh, fresh.tiles.find((t) => t.q === 0 && t.r === 0)!, stops.slice(1), 0);
+    const explored = fresh.tiles.filter((t) => t.exploredBy!.includes(0)).map(axialKey).sort();
+    expect(at(explorerReveals(fresh, stops, 0, all)).flat().sort()).toEqual(explored);
+    expect(explorerReveals(fresh, stops, 0, new Set(['1,0']))).toEqual([[], [expect.objectContaining({ q: 1, r: 0 })], []]);
   });
 });

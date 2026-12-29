@@ -34,7 +34,13 @@ describe('stormcaller Call lightning', () => {
     expect(started).toBeDefined();
     if (started?.type !== GameEventType.WEATHER_STARTED) return;
     expect(started.weather.type).toBe(WeatherType.LIGHTNING);
+    expect(started.weather.called).toBe(true);
     expect(['2,0', '2,-1']).toContain(`${started.weather.q},${started.weather.r}`);
+  });
+
+  it('is told apart from a natural strike', () => {
+    sim.forceWeather(WeatherType.LIGHTNING);
+    expect(map.weather!.map((w) => w.called)).toEqual([undefined]);
   });
 
   it('hurts a unit standing on the struck cell', () => {

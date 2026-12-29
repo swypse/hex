@@ -4,12 +4,16 @@ import { Simulator } from '../game/simulator';
 import { type AttackUnitPre, type GameEvent } from '../game/events';
 import { type Building, type MapTile } from '../game/map/map-gen';
 import { type Player } from '../game/players';
+import { DOMINATION_ROUNDS } from '../game/domination';
+import { knownTribeName } from '../game/known-tribe-name';
 import { tribeById } from '../game/tribes';
 import { resourceTokens } from '../game/economy/resources';
 import { canAttack, canMove, HEAL_AMOUNT, PIRATE_HP, PIRATE_OWNER, type Unit, UNIT_TYPES } from '../game/units/units';
 import { isWaterType } from '../game/map/tile-types';
 import { stormWaterTiles } from '../game/units/storm';
+import { facingToward } from '../render/facing-toward';
 import { isExploredFor } from '../game/map/explore';
+import { explorerReveals } from '../game/map/explorer-reveals';
 import { axialKey, hexDistance, hexToPixel, tilesInRange, type Axial } from '../game/map/hex';
 import { compassDirection, weatherCopies, type WeatherBuildingHit, type WeatherEvent, type WeatherUnitHit } from '../game/weather/weather';
 import { tileElevation } from '../render/elevation';
@@ -71,6 +75,7 @@ const INSTANT_EVENTS: ReadonlySet<GameEvent['type']> = new Set<GameEvent['type']
   GameEventType.INCOME,
   GameEventType.KNIGHT_COMBO,
   GameEventType.ACHIEVEMENT_UNLOCKED,
+  GameEventType.DOMINATION,
 ]);
 
 /** Tiles an event happens on (empty when it has no location). */
@@ -114,22 +119,6 @@ export function pauseAfterEvent(e: GameEvent, local: number, isExplored: (q: num
   const tiles = eventTiles(e);
   if (tiles.length === 0 || !tiles.some((t) => isExplored(t.q, t.r))) return 0;
   return ENEMY_EVENT_PAUSE_MS;
-}
-
-/** Explorer path cells that should stay under fog until the scout arrives —
- *  only cells the player had not explored before the bonus. Cells that were
- *  already explored must remain visible; deferring (and re-revealing) them
- *  would fog them a second time. */
-export function deferredExplorerKeys(
-  pathTiles: { q: number; r: number }[],
-  preExplored: Set<string>,
-): Set<string> {
-  const defer = new Set<string>();
-  for (const c of pathTiles) {
-    const k = axialKey(c);
-    if (!preExplored.has(k)) defer.add(k);
-  }
-  return defer;
 }
 
 export interface EventHost {
@@ -197,6 +186,8 @@ export class EventPresenter {
 
   /** Static sprites that keep enemy units visible at their starting hex until
    * their own move animation begins (they are otherwise hidden up front). */
+  /** Cells each explorer event uncovers, per stop of its scout. */
+  private explorerReveals = new WeakMap<GameEvent, MapTile[][]>();
   private moveGhosts: { unitId: string; sprite: Sprite }[] = [];
   /** Move events of the current batch made while the mover was stealthed. */
   private stealthedMoves = new WeakSet<GameEvent>();
@@ -235,16 +226,22 @@ export class EventPresenter {
     if (tile) this.effects.spawnFogReveal(tile);
   }
 
-  /** Keep a player's own explorer path under fog until its scout reaches each
-   * cell. Returns the path keys whose local exploration was deferred; callers
-   * must restore them (see `restoreDeferredFog`). */
+  /** Keep the cells the local player's explorer uncovers under fog until its scout gets there.
+   * Returns their keys; callers must restore them (see `restoreDeferredFog`). */
   private deferExplorerFog(events: GameEvent[], local: number, preExplored: Set<string>): Set<string> {
-    const pathTiles: { q: number; r: number }[] = [];
+    const defer = new Set<string>();
+    const sim = this.host.sim();
+    if (!sim) return defer;
+    const hidden = new Set(sim.map.tiles.filter((t) => isExploredFor(t, local)).map(axialKey).filter((k) => !preExplored.has(k)));
     for (const e of events) {
       if (e.type !== GameEventType.EXPLORER || e.playerIndex !== local) continue;
-      pathTiles.push({ q: e.q, r: e.r }, ...e.path);
+      const reveals = explorerReveals(sim.map, [e, ...e.path], local, hidden);
+      this.explorerReveals.set(e, reveals);
+      for (const t of reveals.flat()) {
+        defer.add(axialKey(t));
+        hidden.delete(axialKey(t));
+      }
     }
-    const defer = deferredExplorerKeys(pathTiles, preExplored);
     this.setLocalExplored(defer, false);
     return defer;
   }
@@ -299,15 +296,23 @@ export class EventPresenter {
         this.host.hiddenUnitIds().add(e.unitId);
       }
     }
+    // A new pirate ship stays unseen until it falls onto the map.
+    const spawnedPirates = new Set<string>();
+    for (const e of events) {
+      if (e.type !== GameEventType.PIRATE_SPAWNED) continue;
+      spawnedPirates.add(e.unitId);
+      this.host.hiddenUnitIds().add(e.unitId);
+    }
     // Keep each enemy unit that is about to move visible on its starting hex
     // until its own animation starts (the hide-above would otherwise blank it
     // for the whole opening of the turn).
     this.moveGhosts = [];
-    this.stealthedMoves = stealthedMoveEvents(events, (id) => this.findUnitById(id)?.isStealthed === true);
+    // A spectator sees every stalker move.
+    this.stealthedMoves = useGameStore.getState().watching ? new WeakSet() : stealthedMoveEvents(events, (id) => this.findUnitById(id)?.isStealthed === true);
     for (const e of events) {
       if (e.type !== GameEventType.UNIT_MOVED) continue;
       const unit = this.findUnitById(e.unitId);
-      if (!unit || unit.owner === local) continue;
+      if (!unit || unit.owner === local || spawnedPirates.has(unit.id)) continue;
       // A stealthed enemy stalker must not leave a ghost on its start hex.
       if (this.stealthedMoves.has(e)) continue;
       const fromTile = tileAt(sim.map, e.from.q, e.from.r);
@@ -670,6 +675,7 @@ export class EventPresenter {
             break;
           case GameEventType.PIRATE_SPAWNED:
             useGameStore.getState().pushBanner(t('msg.pirates'));
+            await this.presentPirateSpawned(e, movedIds.has(e.unitId));
             break;
           case GameEventType.PIRATE_CAPTURE: {
             if (e.playerIndex === useGameStore.getState().localPlayerIndex) {
@@ -701,6 +707,9 @@ export class EventPresenter {
             }
             break;
           }
+          case GameEventType.DOMINATION:
+            this.presentDomination(e.playerIndex, e.roundsLeft);
+            break;
           case GameEventType.GAME_OVER:
             this.presentGameOver(e.winnerIndex, e.bonus);
             break;
@@ -715,7 +724,7 @@ export class EventPresenter {
       this.restoreDeferredFog(deferredFog);
       this.clearMoveGhosts();
       this.host.syncKnownTribes(true);
-      for (const id of movedIds) this.host.hiddenUnitIds().delete(id);
+      for (const id of [...movedIds, ...spawnedPirates]) this.host.hiddenUnitIds().delete(id);
       if (hadAttack) this.host.mapView()?.clearHpOverrides();
       if (this.towerStage.size > 0) this.host.mapView()?.setBuildingOverrides(null);
       this.towerStage = new Map();
@@ -806,13 +815,12 @@ export class EventPresenter {
       targetTile !== undefined &&
       targetTile.unit?.id === e.attackerId;
 
-    // Face the attacker toward its target: flip left when the target is on the
-    // left, otherwise keep the default right-facing sprite.
-    let facing: UnitFacing = UnitFacing.RIGHT;
+    // Face the attacker toward its target.
+    let facing = mapView?.unitFacing(e.attackerId) ?? UnitFacing.RIGHT;
     if (attackerTile && targetTile) {
       const ax = hexToPixel(e.attackerTile, HEX_SIZE).x;
       const tx = hexToPixel(e.targetTile, HEX_SIZE).x;
-      facing = tx < ax ? UnitFacing.LEFT : UnitFacing.RIGHT;
+      facing = facingToward(ax, tx, facing);
       mapView?.setUnitFacing(e.attackerId, facing);
     }
 
@@ -1030,7 +1038,7 @@ export class EventPresenter {
     // defenders (archers, ships, catapults) fire their own projectile back
     // once the initial attack animation has finished.
     if (e.targetDamage > 0) {
-      const counterFacing: UnitFacing = facing === UnitFacing.LEFT ? UnitFacing.RIGHT : UnitFacing.LEFT;
+      const counterFacing = facingToward(hexToPixel(targetTile, HEX_SIZE).x, hexToPixel(attackerTile, HEX_SIZE).x, mapView.unitFacing(e.targetId));
       mapView.faceUnitAtKey(targetKey, counterFacing);
       // Persist it: the defender keeps looking at its attacker afterwards.
       mapView.setUnitFacing(e.targetId, counterFacing);
@@ -1154,6 +1162,32 @@ export class EventPresenter {
     await this.animateMoveEvent(unit, e);
   }
 
+  /** A new pirate ship falls from above onto its cell and bounces there. With `movesNext` the fallen
+   *  sprite stays in place of the ship until its walk starts: the sim already has it further on. */
+  private async presentPirateSpawned(e: Extract<GameEvent, { type: 'pirateSpawned' }>, movesNext: boolean): Promise<void> {
+    const sim = this.host.sim();
+    const unit = this.findUnitById(e.unitId);
+    const tile = sim && tileAt(sim.map, e.q, e.r);
+    if (unit && tile && isExploredFor(tile, useGameStore.getState().localPlayerIndex)) {
+      await this.host.bringCellIntoView(e.q, e.r);
+      const sprite = this.makeMoveGhostSprite(unit, undefined, tile);
+      if (sprite) {
+        // Tracked as a ghost from the start, so it is cleaned up whatever happens.
+        this.moveGhosts.push({ unitId: unit.id, sprite });
+        // A redraw since the sim ran may already have drawn the ship itself: hide it.
+        this.host.render();
+        await this.effects.dropSprite(sprite, () => {
+          sfx.play('waterSplash');
+          this.host.mapView()?.bounceHex(e.q, e.r);
+        });
+      }
+    }
+    if (movesNext) return;
+    this.host.hiddenUnitIds().delete(e.unitId);
+    this.host.render();
+    this.removeMoveGhost(e.unitId);
+  }
+
     private makeMoveGhostSprite(unit: Unit, shipLevel: 1 | 2 | 3 | undefined, tile: MapTile): Sprite | null {
     const mapView = this.host.mapView();
     const textures = this.host.textures();
@@ -1172,6 +1206,7 @@ export class EventPresenter {
     const sprite = new Sprite(unitTex.texture);
     sprite.anchor.set(0.5, unitTex.anchorY);
     sprite.scale.set(this.host.camera().spriteScale);
+    if (mapView.unitFacing(unit.id) === UnitFacing.LEFT) sprite.scale.x = -sprite.scale.x;
     sprite.zIndex = 9;
     const p = hexToPixel(tile, HEX_SIZE);
     sprite.position.set(p.x, p.y - tileElevation(tile, HEX_SIZE));
@@ -1247,18 +1282,19 @@ export class EventPresenter {
     this.host.render();
     const sprite = new Sprite(texture);
     sprite.anchor.set(0.5, unitTex.anchorY);
+    let facing = mapView.unitFacing(unit.id);
     sprite.scale.set(this.host.camera().spriteScale);
+    if (facing === UnitFacing.LEFT) sprite.scale.x = -sprite.scale.x;
     sprite.zIndex = 10;
     const startPos = hexToPixel(e.from, HEX_SIZE);
     const fromTile = tileAt(map, e.from.q, e.from.r);
     sprite.position.set(startPos.x, startPos.y - (fromTile ? tileElevation(fromTile, HEX_SIZE) : 0));
     mapView.container.addChild(sprite);
     const seaUnit = e.shipLevel !== undefined || unit.type === UnitType.PIRATE;
-    let facing: UnitFacing = UnitFacing.RIGHT;
     let prev = e.from;
     for (const step of steps) {
       const to = hexToPixel(step, HEX_SIZE);
-      const stepFacing: UnitFacing = to.x < hexToPixel(prev, HEX_SIZE).x ? UnitFacing.LEFT : UnitFacing.RIGHT;
+      const stepFacing = facingToward(hexToPixel(prev, HEX_SIZE).x, to.x, facing);
       if (stepFacing !== facing) {
         facing = stepFacing;
         sprite.scale.x = -sprite.scale.x;
@@ -1361,24 +1397,26 @@ export class EventPresenter {
     const startPos = hexToPixel(e, HEX_SIZE);
     sprite.position.set(startPos.x, startPos.y - tileElevation(startTile, HEX_SIZE));
     mapView.container.addChild(sprite);
-    this.revealExplorerTile(startTile);
-    for (const step of e.path) {
+    const reveals = this.explorerReveals.get(e) ?? [];
+    this.revealExplorerTiles(reveals[0]);
+    for (const [i, step] of e.path.entries()) {
       const to = hexToPixel(step, HEX_SIZE);
       const targetTile = tileAt(sim.map, step.q, step.r);
       const y = targetTile ? to.y - tileElevation(targetTile, HEX_SIZE) : to.y;
       await this.effects.tweenSpriteTo(sprite, { x: to.x, y }, 100);
+      this.revealExplorerTiles(reveals[i + 1]);
       await sleep(100);
-      if (targetTile) this.revealExplorerTile(targetTile);
     }
     mapView.container.removeChild(sprite);
     sprite.destroy();
     this.host.render();
   }
 
-  /** Lift the fog from a single explorer cell once the scout arrives there. */
-  private revealExplorerTile(tile: MapTile): void {
+  /** Lift the fog from the cells the scout uncovers at its current stop. */
+  private revealExplorerTiles(tiles: MapTile[] = []): void {
     const local = useGameStore.getState().localPlayerIndex;
-    if (!isExploredFor(tile, local)) {
+    for (const tile of tiles) {
+      if (isExploredFor(tile, local)) continue;
       (tile.exploredBy ??= []).push(local);
       this.effects.spawnFogReveal(tile);
     }
@@ -1424,6 +1462,17 @@ export class EventPresenter {
     if (village?.settlement?.owner !== store.localPlayerIndex) return;
     await this.host.centerOnCell(stalker?.q ?? e.villageQ, stalker?.r ?? e.villageR);
     store.setCenterMessage(t('msg.stalkerInYourVillage'));
+  }
+
+  /** Announces a new domination streak and its last round. */
+  private presentDomination(playerIndex: number, roundsLeft: number): void {
+    if (roundsLeft !== DOMINATION_ROUNDS - 1 && roundsLeft !== 1) return;
+    const store = useGameStore.getState();
+    if (playerIndex === store.localPlayerIndex) {
+      store.setCenterMessage(t('msg.dominationYou', { turns: roundsLeft }));
+      return;
+    }
+    store.setCenterMessage(t('msg.domination', { tribe: knownTribeName(store.players, store.localPlayerIndex, playerIndex), turns: roundsLeft }));
   }
 
   private showCaptureMessage(village: MapTile, capturer: Player): void {

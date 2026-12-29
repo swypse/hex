@@ -67,7 +67,7 @@ function tile(q: number, r: number): MapTile {
   };
 }
 
-describe('stalker spotted notification', () => {
+describe('center message notifications', () => {
   let gc: Record<string, unknown>;
   let mapView: MapView;
   let realRaf: typeof requestAnimationFrame | undefined;
@@ -129,5 +129,16 @@ describe('stalker spotted notification', () => {
     villageTile.settlement = { owner: 0, level: 1, captureReady: false, name: 'Willow Creek' };
     await present(gc, { type: GameEventType.STALKER_SPOTTED, unitId: 's1', villageQ: 1, villageR: 0 });
     expect(useGameStore.getState().centerMessage).toBeNull();
+  });
+
+  it('announces a new domination streak and its last round only', async () => {
+    const centerMessage = (): string | null => useGameStore.getState().centerMessage;
+    await present(gc, { type: GameEventType.DOMINATION, playerIndex: 1, roundsLeft: 4 });
+    expect(centerMessage()).toBe('You dominate the map! Turns to victory: 4.');
+    useGameStore.setState({ centerMessage: null });
+    await present(gc, { type: GameEventType.DOMINATION, playerIndex: 1, roundsLeft: 3 });
+    expect(centerMessage()).toBeNull();
+    await present(gc, { type: GameEventType.DOMINATION, playerIndex: 0, roundsLeft: 1 });
+    expect(centerMessage()).toBe('Unknown tribe: map domination! Turns to victory: 1. Take a village back.');
   });
 });

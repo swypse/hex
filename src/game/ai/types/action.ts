@@ -6,7 +6,8 @@ export type AiAction =
   | { type: AiActionType.MOVE; unitId: string; q: number; r: number }
   | { type: AiActionType.ATTACK; unitId: string; q: number; r: number }
   | { type: AiActionType.STUN; unitId: string; q: number; r: number }
-  | { type: AiActionType.SPAWN; q: number; r: number; unitType: UnitType }
+  /** `guard`: a defender for the village itself, skipped while a unit still stands there. */
+  | { type: AiActionType.SPAWN; q: number; r: number; unitType: UnitType; guard?: boolean }
   | { type: AiActionType.CAPTURE; q: number; r: number; unitId: string }
   | { type: AiActionType.HEAL; unitId: string; q: number; r: number }
   | { type: AiActionType.BUILD; q: number; r: number; kind: BuildingKind }

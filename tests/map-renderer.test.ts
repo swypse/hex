@@ -1621,6 +1621,32 @@ describe('MapView hp bar anchoring', () => {
     v.destroy();
   });
 
+  it('shows foreign traps and stealthed stalkers only while hidden things are revealed', () => {
+    const tile: MapTile = {
+      q: 0, r: 0, terrain: TileType.GrasslandLand, height: 0.1, settlement: null,
+      building: null, roadOwner: null, ownedBy: null, claimedByVillage: null, exploredBy: [0],
+      trap: { owner: 1, placedTurn: 0 },
+      unit: {
+        id: 's1', owner: 1, type: UnitType.WARRIOR, q: 0, r: 0, isStealthed: true,
+        hasMoved: false, hasAttacked: false, hasHealed: false,
+        hp: 5, attack: 2, attackDistance: 1, spawnVillage: null,
+      },
+    };
+    const app = { screen: { width: 800, height: 600 }, ticker: { add: (): void => {}, remove: (): void => {} } } as unknown as Application;
+    const v = new MapView(app, textures, HEX, SPRITE_SCALE);
+    const two: Player[] = [Tribe.Cats, Tribe.Cats].map((tribe, index) => ({ index, tribe, isHuman: index === 0, name: '', resources: { ...START_RESOURCES }, score: 0, kills: 0, skills: [], isActive: true }));
+    const m: GameMap = { radius: 1, spawns: [], tiles: [tile] };
+    const shown = (reveal: boolean): [trap: boolean, unit: boolean] => {
+      v.update(m, two, null, new Set(), new Set(), 0, new Set(), { x: 400, y: 300, scale: 1, width: 800, height: 600 }, new Set(), true, undefined, undefined, reveal);
+      const tv = (v as unknown as { tileViews: Map<string, { unitSprite: Sprite | null; trapSprite: Sprite | null }> }).tileViews.get('0,0')!;
+      return [!!tv.trapSprite?.visible, !!tv.unitSprite?.visible];
+    };
+    expect(shown(false)).toEqual([false, false]);
+    expect(shown(true)).toEqual([true, true]);
+    expect(shown(false)).toEqual([false, false]);
+    v.destroy();
+  });
+
   it('flips a unit to face left and shows the default right facing after a flip back', () => {
     const t00: MapTile = {
       q: 0, r: 0, terrain: TileType.GrasslandLand, height: 0.1, settlement: null,

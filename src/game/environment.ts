@@ -53,10 +53,10 @@ export class Environment {
     }
   }
 
-  /** A lightning bolt called by a stormcaller: strikes `tile` at once with the
-   *  usual lightning effects (fire, unit damage) and is announced like a
-   *  random strike. */
-  strikeLightning(tile: { q: number; r: number }): void {
+  /** A lightning bolt on a chosen `tile` (`called` when a stormcaller brought it):
+   *  strikes at once with the usual lightning effects (fire, unit damage) and is
+   *  announced like a random strike. */
+  strikeLightning(tile: { q: number; r: number }, called = false): void {
     const strike: WeatherEvent = {
       id: `${WeatherType.LIGHTNING}@${this.turn}:${tile.q},${tile.r}`,
       type: WeatherType.LIGHTNING,
@@ -66,6 +66,7 @@ export class Environment {
       startTurn: this.turn,
       age: 1,
       lifetime: WEATHER_RULES.lightning.lifetime,
+      ...(called ? { called: true as const } : {}),
     };
     (this.map.weather ??= []).push(strike);
     this.announceWeather(strike);

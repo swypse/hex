@@ -80,5 +80,7 @@ export * from './veteran-bonus.enum';
 export * from './village-block-variant.enum';
 export * from './village-build-side.enum';
 export * from './village-upgrade-bonus.enum';
+export * from './weather-icon.enum';
 export * from './weather-type.enum';
 export * from './word-kind.enum';
+export * from './domination-stake.enum';

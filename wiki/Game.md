@@ -14,8 +14,9 @@ Contents: [Modes](#game-modes) · [Multiplayer](#multiplayer) · [Tribes](#tribe
 
 Chosen on the setup screen.
 
-1. **Capture the map** — a player wins by owning all non-free villages; the game ends once that player's turn ends (the
-   round completes, not at the final capture). Capturing the map within `20 + 10 × players` turns (quick capture)
+1. **Capture the map** — a player wins by owning all non-free villages, or by **domination**: at 5 round ends in a row
+   owning more than half of all owned villages and at least 2 more than any other player. The HUD and a message count the
+   rounds down; losing the majority resets the count. The game ends with the round, not at the final capture. Winning the map within `20 + 10 × players` turns (quick capture)
    gives a `players × 20` point bonus.
 2. **30 Turns** — the game ends after turn 30 is played; the highest score wins.
 
@@ -37,7 +38,7 @@ only it can spawn (no skill needed — the tribe is the gate). Details on each t
 |------------------------------------|--------|------------------|--------------|
 | [Cats](tribes/Cats.md)             | pink   | Shields skill    | Stalker      |
 | [Villagers](tribes/Villagers.md)   | brown  | +8 money         | Builder      |
-| [Warriors](tribes/Warriors.md)     | red    | Swordsman skill  | Banner       |
+| [Warriors](tribes/Warriors.md)     | red    | Climbing skill   | Banner       |
 | [Barbarians](tribes/Barbarians.md) | gray   | Climbing skill   | Berserker    |
 | [Forest people](tribes/Forest.md)  | green  | Forestry skill   | Trapper      |
 | [Aqua people](tribes/Aqua.md)      | aqua   | Navigation skill | Stormcaller  |
@@ -154,7 +155,7 @@ veterans.
   `attackForce = attack × hp / maxHp`; `defenseForce = defense × hp / maxHp × defenseBonus`; damage =
   `round(attackForce / (attackForce + defenseForce) × attack × 1.5)`. For a ship, `attackForce` uses the ship's attack
   and the final multiplier the crew's attack; defense and HP are the crew's.
-    - `defenseBonus = 1 + reduction / 10`: own village +8 (×1.8), a wall adds +3 (×2.1); with 3+ own water temples ships
+    - `defenseBonus = 1 + reduction / 10`: own village +4 (×1.4), a wall adds +3 (×1.7); with 3+ own water temples ships
       get +10 (×2.0), with 3+ forest temples units on forest tiles get +10, on or next to an own tower +10. Reductions add
       up.
     - Each attack has a 10% miss chance (5% with *Science*); a miss still uses the attack.
@@ -177,8 +178,10 @@ veterans.
 
 ## Villages
 
-- **Spawning** — pay the unit's cost in an owned village; blocked if the village tile is occupied or the village's unit
-  capacity (`2 + floor(level / 2)`: 2 at level 1, +1 every second level) is full.
+- **Spawning** — pay the unit's cost in an owned village, one unit per village per turn (none on the turn it is
+  captured). While your own unit stands in the village, the new one appears on a free land cell of yours next to it (not
+  on a tower or fire; mountains need Climbing; cells without a building first). Blocked if there is no such cell, an
+  enemy stands in the village, or the village's unit capacity (`2 + floor(level / 2)`: 2 at level 1, +1 every second level) is full.
 - **Upgrade** — `2×k` wood + `k` stone + `2×k` money with `k = level × (1 + (level/9)³)`, rounded: near-linear at first,
   then steeply rising (level 1: 2 wood + 1 stone + 2 money; level 2: 4/2/4; level 5: 12/6/12; level 10: 47/24/47; level
   15: 169/84/169; level 25: ~1122/561/1122, unreachable in a normal game). Raises income and capacity; works while an
@@ -258,7 +261,7 @@ its parent first. Opening a skill scores 15. Skills marked † also need an own 
 | Knights       | 2   | Riding      | Spawn knights                                                                                |
 | Agriculture   | 1   | —           | Farms                                                                                        |
 | Granary       | 2   | Agriculture | Granaries next to farms                                                                      |
-| Agronomy †    | 2   | Agriculture | Farms in a village with a university give +1 food, and 1 food in winter                      |
+| Agronomy †    | 2   | Agriculture | Farms in a village with a university give +1 food in every season                             |
 
 ## Buildings
 
@@ -272,7 +275,7 @@ village slot (farms, granaries and towers need none). No building produces money
 | Port          | 10 wood + 30 money + 2 ore    | Water         | owned water tile next to your own land                                                             | creates and upgrades ships                                                                      |
 | Temple        | 10 stone + 30 money           | Water temples | water tile                                                                                         | grows +1 level every 2 turns (max 4); 10/15/20/25 score at game end                             |
 | Forest temple | 10 stone + 30 money           | Forest temple | forest tile                                                                                        | same as temple; protects against earthquakes                                                    |
-| Farm          | 10 money + 3 wood             | Agriculture   | own empty land tile (no forest/mountain/water; road is fine), no enemy unit                        | +3 food per round; 0 in winter (on desert land: always 2, +1 with Agronomy) (see [Food](#food)) |
+| Farm          | 10 money + 3 wood             | Agriculture   | own empty land tile (no forest/mountain/water; road is fine), no enemy unit                        | +3 food per round; 1 in winter (on desert land: 2, 3 in winter); +1 with Agronomy (see [Food](#food)) |
 | Granary       | 20 money + 10 wood + 10 stone | Granary       | own empty land tile next to one of your farms, no enemy unit                                       | stores unused food of adjacent farms, up to 15 per adjacent farm                                |
 | Tower         | 15 money + 10 stone + 5 ore   | Tower         | own empty land or mountain tile; uses no slot                                                      | see [Villages](#villages)                                                                       |
 | University    | 40 money + 10 stone + 5 ore   | Science       | own empty land tile (no forest/mountain/water) of a level 5+ village; one per village; uses a slot | unlocks Geology, Agronomy, Engineering, Medicine; 4 money upkeep                                |
@@ -294,7 +297,7 @@ road also draws on the networks it joins. Skills, disbanding, demolishing and pi
 
 **Income** is collected at the end of each round, after all players have moved:
 
-- **Money** — each village yields `max(0, 5 + 2 × level − upkeep) + 1` where the `+1` is a bonus for a village connected
+- **Money** — each village yields `max(0, 8 + 2 × level − upkeep) + 1` where the `+1` is a bonus for a village connected
   to another own village. Upkeep = money upkeep of the units it raised (see [Units](#units)) plus **1** for every road
   tile, wall, sawmill, farm, granary and mine it pays for (university 4; the claiming village pays, otherwise the
   nearest own one). An enemy unit standing on a village zeroes its income and stops its sawmills and mines (farms keep
@@ -316,9 +319,8 @@ The resource bar always shows money and its income; wood, stone, ore and food sh
 
 Each village eats `floor(level / 2)` food a round (a level 1 village eats nothing). Each unit raised by a village (its
 home village) also eats: warrior, archer, rider 1; shield 2; banner 1; swordsman, knight, catapult and the other special units 3. Farms
-yield 3 (4 with Agronomy in a village with a university; 0 in winter, 1 with Agronomy there; halved in a drought). A
-desert farm always yields 2 (+1 with Agronomy), whatever the season or weather. On the map a farm that yields nothing is
-gray, and one that yields more thanks to Agronomy has more and longer rows.
+yield 3, 1 in winter; a desert farm 2, 3 in winter. Agronomy adds 1 in a village with a university. A drought halves the
+yield outside winter, except on desert land. On the map a farm that yields 1 or nothing is gray, and one that yields more thanks to Agronomy has more and longer rows.
 
 At the end of each round (after income), for every player and food network:
 
@@ -347,7 +349,7 @@ again). The HUD shows e.g. "Spring 2/6". Seasons change terrain textures.
 - **Winter — ice.** Water tiles next to land with no building or bridge, outside port water routes, freeze into **ice**: walkable like land, but no
   roads, traps or buildings, and not a shore for ports/bridges. A ship on a freezing tile lands as a normal unit; a
   pirate ship there disappears. Ships cannot cross ice.
-- **Winter — farms** give nothing (Agronomy 1; desert farms are unaffected). Granaries keep their stock.
+- **Winter — farms** give 1 food (desert farms 3; +1 with Agronomy). Granaries keep their stock.
 - **Spring — thaw.** Ice melts; units still standing on ice are lost.
 
 ## Weather
@@ -401,7 +403,7 @@ territory (no building, unit or bonus on it).
 - Type (random): **+15 money**; **resources** (+10 wood, +5 stone, +5 ore to the nearest village); **free village
   upgrade** of the closest village (else +15 money; at a level with a choice, the first option); **free skill** (random unopened, ignoring the parent, never a
   university skill without one; else +15 money); **explorer** — a semi-transparent warrior makes up to 25 exploring
-  moves, then disappears.
+  moves, then disappears; the fog lifts where it arrives, one stop at a time.
 - The AI claims bonuses automatically and sends free units toward unexplored bonus hexes.
 
 **Bottles** float onto a random free (not owned) water hex: every 2nd turn, 20% chance; several can exist, each lasts 5

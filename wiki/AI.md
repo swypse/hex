@@ -32,7 +32,7 @@ The AI opens a new game with a fixed build order in its first village: upgrade t
 
 Danger is judged over a *garrison horizon* of enemy turns (`guardWindow`). An empty own village an enemy can reach is a
 priority to garrison. A visible naval enemy within `navalThreatRadius` triggers a naval response (ports, ships,
-catapults).
+catapults); pirates alone do not make it learn water skills or start a naval goal, except in the water style (`pirateCalm`).
 
 ## Strategy and goals
 
@@ -48,6 +48,9 @@ defense and naval weights are unused).
 | **naval** | naval skill chain (Water, Navigation, ports), ships |
 | **score** | grabs free villages and score sources (30 Turns mode) |
 
+**Domination** (Capture mode, `domination` flag): when a rival dominates, the AI drops its plan at once and marches on that
+rival's villages; one capture short of dominating itself, it always picks the army goal.
+
 An army goal moves through *muster* (gather near the target until `musterMinUnits × musterFactor` units are there or the
 force is strong enough) and *assault*. Idle units form *squad operations*: gather at a rally hex 3-5 hexes from the
 target, then strike together; called off when the squad is clearly weaker than the defenders.
@@ -61,7 +64,7 @@ Tried from highest priority down. Groups:
 
 - **Offense** (500-110) — kills, focus fire, group attacks, captures, solo hunts, entering emptied villages.
 - **Defense** (106-90) — emergency upgrade for a swordsman, securing free villages, garrisoning, healing, defender
-  spawns, towers.
+  spawns, towers. A village that already has a garrison raises field units beside it (see [Spawning](Game.md#villages)).
 - **Units** (88-78) — role behaviour of special units (banner, trapper, stalker, builder, stormcaller, ...).
 - **Raids** — go for enemy buildings (granary > university > farm > mine > sawmill): catapults siege, others burn
   farms/granaries.
@@ -107,15 +110,17 @@ Each AI draws one tech style at game start (stable per name), weighted by tribe 
 water, barbarians swordsman; aggressive/raider lean melee, builder defense/ranged). The generic skill order then opens the
 first two economy skills, the style's own skills, and the rest of the economy skills; skills of other styles are never
 opened by it (no archers when water-focused). Emergency responses (towers under pressure, anti-catapult, the water skills
-against ships) still apply. A water-style AI also keeps boarding land units onto up to 3 ships.
+against ships) still apply. With `styleArmy` the style leads the game: its first skill comes right after Forestry, its other
+skills after Smithery (water and defense learn Swordsman first), at most a third of the army is shields, and offensive
+spawns fill the army mix below, saving money for it instead of raising warriors once 3 units stand. A water-style AI also keeps boarding land units onto up to 3 ships.
 
-| Style | Skills |
-|---|---|
-| water | water, navigation, water temples |
-| defense | shields, defense, tower, medicine |
-| swordsman | swordsman |
-| knight | riding, knights |
-| ranged | archer, catapult |
+| Style | Skills | Army mix |
+|---|---|---|
+| water | water, navigation, water temples (+ swordsman) | 2 swordsmen : 1 warrior |
+| defense | shields, defense, tower, medicine (+ swordsman) | 1 shield : 2 swordsmen |
+| swordsman | swordsman | swordsmen |
+| knight | riding, knights | 1 knight : 1 rider |
+| ranged | archer, catapult | 1 catapult : 1 archer |
 
 ## Flags
 
@@ -123,7 +128,7 @@ Independently switchable behaviours (`config/flags.ts`); the benchmark flips the
 On by default: military skills early, berserker hold, stunner hunt, squad operations, stone focus (save for a missing
 mine), march (idle units walk toward the frontier), finishers, building raids, lookahead, attack plans, trade, towers,
 army-first upgrades, kill chains, network links, army floor, local opening, muster phase, early food farm, focused
-assault, food links, skill styles.
+assault, food links, skill styles, domination, pirate calm, style army.
 Off by default: early farm (the opening builds sawmill and mine first, then farms), multiple special units,
 unit-composition counters, group siege, garrison reserve, food headroom, recover wounded, opening skill first, empty
 raid, small squads, assault type.

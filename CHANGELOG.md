@@ -4,23 +4,43 @@ Add a line under *Unreleased* with every player-visible change. `npm version pat
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-12-29
+
 ### Added
+- Capture the map: win by domination, owning more than half of all owned villages and 2 more than anyone else for 5 rounds; the turn bar counts it down
 - Farms that yield more thanks to Agronomy have more and longer rows
+- Season icon beside the season name: it shows a storm's cloud and rain, a drought's heat bars and natural lightning
 - New action, skill, tribe, resource and achievement icons that match the new buildings and units
 
 ### Changed
+- A village with your unit in it can still spawn: the new unit appears on your free land next to it; each village spawns one unit per turn
+- Villages earn 3 more money per round (base income 5 → 8)
+- Units in their own village get +4 defense instead of +8, so villages fall more easily
+- Farms give 1 food in winter instead of nothing; desert farms give 3 in winter instead of 2
+- Warriors start with Climbing instead of Swordsman
+- A hidden stalker can ambush units in villages: it stays hidden beside an enemy village until the end of its next turn
+- Computer players build the army of their own strategy, attack whoever is about to win by domination, and no longer learn sailing because of pirates
+- The shaded bars at the top and bottom of the game screen have the color of the background instead of black
 - Selected hex panel: larger text, shorter lines, unit HP, owner and terrain; two columns on low screens
 - Buildings, ships, units and icons share one palette of wood, gray and accent colors
 - Selected, error, success and hint colors are the same on every screen
 - Spawn menu is a list: each unit as it looks on the map, its stats, price and what it still needs
 - Icons in the context menu and the builder's menu fit inside their circles
 - A ship hops when it is upgraded
+- A new pirate ship falls onto the map from above and bounces
 - Low rises of the ground instead of small rocks on land and forest hexes
 - Market: every deal shows what you get and what you pay; offers start from a fair price; villages are picked with one tap, only when you own several
 - Achievements: points are marked as pts, the ring around an opened achievement is smooth
 - Triple Sink Job achievement shows a regular ship, not a pirate one
 
 ### Fixed
+- The map can be dragged from the empty space beside the bottom buttons
+- Watch mode shows every trap and hidden stalker
+- Units keep facing the way they last moved or attacked, also between turns and after resuming a game
+- Water kept open by a port route or a bridge built on the last autumn turn no longer looks almost frozen
+- Watch mode no longer announces the tribes it reveals
+- Explorer bonus: fog lifts only where the scout has arrived, not ahead of it
+- Drought heat bars and cracks are no longer drawn on ice
 - Market: goods can only be offered from a village that has enough of them
 - The rings around action buttons are smooth at small sizes
 - Multiplayer: leaving a room or game disconnects at once; the others are told when a player or the host is gone

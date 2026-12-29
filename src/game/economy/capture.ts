@@ -13,7 +13,7 @@ export function setCaptureReady(villageTile: MapTile, ready: boolean): void {
 }
 
 /** Money a village yields by itself, whatever its level. */
-export const VILLAGE_BASE_INCOME = 5;
+export const VILLAGE_BASE_INCOME = 8;
 
 /** Extra money income per turn for a village connected to another own village. */
 export const VILLAGE_CONNECTION_BONUS = 1;
@@ -133,6 +133,7 @@ export function captureVillage(
 
   settlement.owner = capturer.owner;
   settlement.captureReady = false;
+  settlement.raisedUnit = true;
   villageTile.ownedBy = capturer.owner;
   villageTile.claimedByVillage = { q: villageTile.q, r: villageTile.r };
   capturer.spawnVillage = { q: villageTile.q, r: villageTile.r };

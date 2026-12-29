@@ -127,9 +127,9 @@ export class HudSelected implements Widget {
     const el = this.el!;
     const { width: screenW, height: screenH } = this.host!.app.screen;
     const maxW = Math.max(120, Math.min(MAX_COLUMN_W, Math.floor(screenW * MAX_SCREEN_SHARE) - 2 * PAD_X));
-    const { players, turn } = useGameStore.getState();
+    const { players, turn, watching } = useGameStore.getState();
     const blocks = [
-      ...selectedInfoSections({ map, tile, players, human, turn }).map((section) => makeSectionBlock(section, maxW)),
+      ...selectedInfoSections({ map, tile, players, human, turn, watching }).map((section) => makeSectionBlock(section, maxW)),
       ...this.actionBlocks(map, tile, human),
     ];
 

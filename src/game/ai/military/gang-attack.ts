@@ -71,7 +71,7 @@ export function gangAttackActions(
     actions.push({ type: AiActionType.ATTACK, unitId: a.unit.id, q: target.q, r: target.r });
     if (garrisonGuard?.guardType) {
       const home = map.tiles.find((x) => x.unit === a.unit);
-      if (home) actions.push({ type: AiActionType.SPAWN, q: home.q, r: home.r, unitType: garrisonGuard.guardType });
+      if (home) actions.push({ type: AiActionType.SPAWN, q: home.q, r: home.r, unitType: garrisonGuard.guardType, guard: true });
     }
   }
   return actions;

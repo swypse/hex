@@ -148,23 +148,56 @@ describe('stalker village stealth', () => {
     const st = placeIn(s, 0, UnitType.STALKER, 0, 0);
     expect(s.applyCommand({ type: CommandType.MOVE, unitId: st.id, q: 2, r: 0 })).toBe(false);
     expect(tileAt(s.map, 2, 0)!.unit).toBeNull();
-    // beside the village is fine: auto-stealth is applied, then the village spots it
+    // beside the village is fine: auto-stealth is applied and holds
     expect(s.applyCommand({ type: CommandType.MOVE, unitId: st.id, q: 1, r: 0 })).toBe(true);
     const moved = tileAt(s.map, 1, 0)!.unit!;
-    expect(moved.isStealthed).toBe(false);
+    expect(moved.isStealthed).toBe(true);
   });
 
-  it('moving beside an enemy village reveals the stalker and notifies', () => {
+  const endRound = (s: Simulator): void => {
+    s.players.forEach((p) => { p.isHuman = true; });
+    do s.applyCommand({ type: CommandType.END_TURN }); while (s.currentPlayerIndex !== 0);
+  };
+  const spotted = (s: Simulator): boolean => s.drainEvents().some((e) => e.type === GameEventType.STALKER_SPOTTED);
+
+  it('stays hidden beside an enemy village until the end of its next turn, then is spotted', () => {
     const s = freshTwoPlayerSim();
     villageAt(s, 2, 0, 1);
     const st = placeIn(s, 0, UnitType.STALKER, 0, 0, { isStealthed: true, firstMoveStealthDone: true });
     expect(s.applyCommand({ type: CommandType.MOVE, unitId: st.id, q: 1, r: 0 })).toBe(true);
-    const moved = tileAt(s.map, 1, 0)!.unit!;
-    expect(moved.isStealthed).toBe(false);
-    const events = s.drainEvents();
-    const spotted = events.find((e) => e.type === GameEventType.STALKER_SPOTTED);
-    expect(spotted).toBeDefined();
-    expect(spotted).toMatchObject({ villageQ: 2, villageR: 0 });
+    endRound(s);
+    expect(st.isStealthed).toBe(true);
+    expect(spotted(s)).toBe(false);
+    s.applyCommand({ type: CommandType.END_TURN });
+    expect(st.isStealthed).toBe(false);
+    expect(s.drainEvents().find((e) => e.type === GameEventType.STALKER_SPOTTED)).toMatchObject({ villageQ: 2, villageR: 0 });
+  });
+
+  it('walking away in time keeps it hidden and restarts the count', () => {
+    const s = freshTwoPlayerSim();
+    villageAt(s, 2, 0, 1);
+    const st = placeIn(s, 0, UnitType.STALKER, 1, 0, { isStealthed: true, firstMoveStealthDone: true });
+    endRound(s);
+    expect(s.applyCommand({ type: CommandType.MOVE, unitId: st.id, q: 0, r: 0 })).toBe(true);
+    endRound(s);
+    expect(st.isStealthed).toBe(true);
+    expect(st.ambushTurn).toBeUndefined();
+  });
+
+  it('ambushes a unit inside a village with double damage after walking up', () => {
+    const damageOf = (hidden: boolean): number => {
+      const s = freshTwoPlayerSim();
+      villageAt(s, 2, 0, 1);
+      const target = placeIn(s, 1, UnitType.WARRIOR, 2, 0);
+      const st = placeIn(s, 0, UnitType.STALKER, 0, 0, { isStealthed: hidden, firstMoveStealthDone: true });
+      expect(s.applyCommand({ type: CommandType.MOVE, unitId: st.id, q: 1, r: 0 })).toBe(true);
+      const hp = target.hp;
+      expect(s.applyCommand({ type: CommandType.ATTACK, unitId: st.id, q: 2, r: 0 })).toBe(true);
+      expect(st.isStealthed ?? false).toBe(false);
+      return hp - target.hp;
+    };
+    expect(damageOf(true)).toBe(44);
+    expect(damageOf(false)).toBe(18);
   });
 
   it('free and own villages never reveal a stealthed stalker', () => {
@@ -183,24 +216,11 @@ describe('stalker village stealth', () => {
     expect(s2.drainEvents().some((e) => e.type === GameEventType.STALKER_SPOTTED)).toBe(false);
   });
 
-  it('enable stealth is refused beside an enemy village', () => {
+  it('enable stealth works beside an enemy village', () => {
     const s = freshTwoPlayerSim();
     villageAt(s, 2, 0, 1);
     const st = placeIn(s, 0, UnitType.STALKER, 1, 0);
-    expect(s.applyCommand({ type: CommandType.ENABLE_STEALTH, unitId: st.id })).toBe(false);
-    expect(st.isStealthed).toBeUndefined();
-  });
-
-  it('capturing a free village beside a stealthed stalker reveals it instantly', () => {
-    const s = freshTwoPlayerSim();
-    villageAt(s, 2, 0, null);
-    const st = placeIn(s, 0, UnitType.STALKER, 1, 0, { isStealthed: true, firstMoveStealthDone: true });
-    const enemy = placeIn(s, 1, UnitType.WARRIOR, 2, 0);
-    const village = tileAt(s.map, 2, 0)!;
-    village.settlement!.captureReady = true;
-    s.currentPlayerIndex = 1;
-    expect(s.applyCommand({ type: CommandType.CAPTURE, q: 2, r: 0, unitId: enemy.id })).toBe(true);
-    expect(st.isStealthed).toBe(false);
-    expect(s.drainEvents().some((e) => e.type === GameEventType.STALKER_SPOTTED)).toBe(true);
+    expect(s.applyCommand({ type: CommandType.ENABLE_STEALTH, unitId: st.id })).toBe(true);
+    expect(st.isStealthed).toBe(true);
   });
 });

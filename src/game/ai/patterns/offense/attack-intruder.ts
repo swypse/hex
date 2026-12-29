@@ -38,7 +38,7 @@ export function attackIntruder(map: GameMap, player: Player, state: AiPlannerSta
       if (garrisonGuard.kind === GarrisonGuardKind.HOLD) continue;
       actions.push({ type: AiActionType.ATTACK, unitId: unit.id, q: enemyInVillage.q, r: enemyInVillage.r });
       if (garrisonGuard.guardType) {
-        actions.push({ type: AiActionType.SPAWN, q: t.q, r: t.r, unitType: garrisonGuard.guardType });
+        actions.push({ type: AiActionType.SPAWN, q: t.q, r: t.r, unitType: garrisonGuard.guardType, guard: true });
       }
       continue;
     }

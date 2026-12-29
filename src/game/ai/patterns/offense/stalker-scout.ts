@@ -2,8 +2,9 @@ import { AiActionType, UnitType } from '@enums';
 import { isExploredFor } from '../../../map/explore';
 import { hexDistance } from '../../../map/hex';
 import type { MapTile } from '../../../map/map-gen';
-import { attackableTargets, attackDamage } from '../../../units/combat';
+import { attackableTargets } from '../../../units/combat';
 import type { Unit } from '../../../units/units';
+import { stalkerStrikeWorth } from '../../military/stalker-strike-worth';
 import { enemyCanReach } from '../../situation/enemy-reach';
 import { coastExposedTile } from '../../situation/naval-threats';
 import { reachableCells } from '../../situation/reachable-cells';
@@ -16,8 +17,8 @@ export const STALKER_SCOUT_PATTERN: AiPattern = {
     priority: 131,
     evaluate({ map, player, state, situation }): AiAction[] | null {
       // The stalker is the Cats' scout: it explores to find villages, claims
-      // empty ones and free villages, and only ever fights to kill a defender
-      // standing inside a village so the tile can be claimed afterwards.
+      // empty ones and free villages, and only fights defenders standing inside a
+      // village: to kill them, or to ambush them from stealth.
       for (const t of map.tiles) {
         const unit = t.unit;
         if (!unit || unit.owner !== player.index) continue;
@@ -26,7 +27,7 @@ export const STALKER_SCOUT_PATTERN: AiPattern = {
         if (state.acted.has(unit.id) || state.moved.has(unit.id)) continue;
         if (t.settlement && t.settlement.owner === player.index && enemyCanReach(map, t, player.index)) continue;
 
-        // 1. Kill an enemy standing inside a village (its only combat) so the
+        // 1. Strike an enemy standing inside a village (its only combat) so the
         //    village tile can be taken next turn.
         let killTile: MapTile | null = null;
         let killStep: MapTile | null = null;
@@ -34,7 +35,7 @@ export const STALKER_SCOUT_PATTERN: AiPattern = {
           if (!e.settlement || !e.unit || e.unit.owner === player.index) continue;
           if (!isExploredFor(e, player.index)) continue;
           if (attackableTargets(map, unit, player.index).some((a) => a.q === e.q && a.r === e.r)) {
-            if (attackDamage(unit) >= e.unit.hp) {
+            if (stalkerStrikeWorth(map, unit, e)) {
               killTile = e;
               killStep = null;
               break;
@@ -47,7 +48,7 @@ export const STALKER_SCOUT_PATTERN: AiPattern = {
             const ghost: Unit = { ...unit, q: c.q, r: c.r };
             if (
               attackableTargets(map, ghost, player.index).some((a) => a.q === e.q && a.r === e.r) &&
-              attackDamage(unit) >= e.unit.hp
+              stalkerStrikeWorth(map, ghost, e)
             ) {
               killTile = e;
               killStep = c;

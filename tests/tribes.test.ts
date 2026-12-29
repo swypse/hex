@@ -36,7 +36,7 @@ describe('TRIBES', () => {
     expect(byCode.get('villagers')!.startMoneyBonus).toBe(8);
     expect(byCode.get('barbarians')!.startSkill).toBe(SkillId.CLIMBING);
     expect(byCode.get('cats')!.startSkill).toBe(SkillId.SHIELDS);
-    expect(byCode.get('warriors')!.startSkill).toBe(SkillId.SWORDSMAN);
+    expect(byCode.get('warriors')!.startSkill).toBe(SkillId.CLIMBING);
     expect(byCode.get('forest')!.startSkill).toBe(SkillId.FORESTRY);
     expect(byCode.get('aqua')!.startSkill).toBe(SkillId.NAVIGATION);
     expect(byCode.get('sand')!.startSkill).toBe(SkillId.RIDING);

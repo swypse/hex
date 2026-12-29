@@ -1,13 +1,15 @@
-import { AiActionType, AiStance, SpawnPreference } from '@enums';
+import { AiActionType, AiStance, SpawnPreference, UnitType } from '@enums';
 import { canSustainUnit } from '../../../economy/food';
 import { canAffordAt } from '../../../economy/stock';
 import { isExploredFor } from '../../../map/explore';
 import { hexDistance } from '../../../map/hex';
 import type { MapTile } from '../../../map/map-gen';
+import { spawnTileFor } from '../../../units/spawn-tile';
 import { UNIT_TYPES, unitSpawnCost } from '../../../units/units';
 import type { AiDifficultyProfile } from '../../config/difficulty';
 import { reinforcementVillages } from '../../military/reinforcement-villages';
 import { flagsFor } from '../../config/flags';
+import { styleOffenseTypes } from '../../config/style-army';
 import { landEnemyCanReach } from '../../situation/enemy-reach';
 import { bestSpawnableUnitType } from '../../spawn/best-spawnable-unit-type';
 import { spawnWouldBeKilled } from '../../spawn/spawn-would-be-killed';
@@ -26,15 +28,31 @@ function directivesReserve(directives: AiDirectives | undefined, difficulty: AiD
   return difficulty?.spawnReserve ?? UNIT_TYPES.warrior.price;
 }
 
-/** Offers to raise a unit in an empty own village (urgent when an enemy can reach it). */
+/** Units an army has before warriors are skipped to save for the style's own type. */
+const STYLE_SAVING_MIN_UNITS = 3;
+/** Money the style's unit may cost above the current amount (about two turns of income) and still be saved for. */
+const STYLE_SAVING_GAP = 24;
+
+/** Whether a warrior should wait: the style's own unit is unlocked, feedable and nearly affordable. */
+function savesForStyleUnit(ctx: CandidateContext, v: MapTile): boolean {
+  const { map, player } = ctx;
+  if (!flagsFor(player).styleArmy) return false;
+  if (map.tiles.filter((t) => t.unit?.owner === player.index).length < STYLE_SAVING_MIN_UNITS) return false;
+  const want = styleOffenseTypes(map, player)[0];
+  return want !== undefined && want !== UnitType.WARRIOR && player.resources.money + STYLE_SAVING_GAP >= UNIT_TYPES[want].price && canSustainUnit(map, player, want, 6, v);
+}
+
+/** Offers to raise a unit in an own village, or beside its garrison (urgent when the village is empty and an enemy can reach it). */
 export function spawnCandidate(ctx: CandidateContext, v: MapTile, candidates: Candidate[]): void {
   const { map, player, state, situation, difficulty, directives, jitter } = ctx;
   const k = key(v.q, v.r);
-  if (!state.spawned.has(k) && !v.unit) {
+  const spot = v.settlement?.raisedUnit ? null : spawnTileFor(map, v, player);
+  if (!state.spawned.has(k) && spot) {
     const threatened = landEnemyCanReach(map, v, player.index);
     const threatenedByNaval =
       situation?.navalEnemies.some((e) => hexDistance(v, e.tile) <= NAVAL_VILLAGE_GUARD_RADIUS) ?? false;
-    const urgent = threatened || threatenedByNaval;
+    // A garrisoned village is held: what it raises beside itself is field army.
+    const urgent = spot === v && (threatened || threatenedByNaval);
     const freeVillageToGrab = map.tiles.some(
       (t) =>
         t.settlement &&
@@ -51,7 +69,7 @@ export function spawnCandidate(ctx: CandidateContext, v: MapTile, candidates: Ca
         ? SpawnPreference.OFFENSE
         : planFor
         ? planFor.prefer
-        : urgent || situation?.stance === AiStance.DEFEND
+        : urgent || (spot === v && situation?.stance === AiStance.DEFEND)
           ? SpawnPreference.DEFENSE
           : situation?.navalThreat
             ? SpawnPreference.NAVAL
@@ -59,7 +77,8 @@ export function spawnCandidate(ctx: CandidateContext, v: MapTile, candidates: Ca
               ? SpawnPreference.SCOUT
               : SpawnPreference.OFFENSE;
     // Never raise a unit the enemies in reach would kill before it acts.
-    const type = bestSpawnableUnitType(player, prefer, map, v, (ty) => !spawnWouldBeKilled(map, v, player.index, ty));
+    const type = bestSpawnableUnitType(player, prefer, map, v, (ty) => !spawnWouldBeKilled(map, spot, player.index, ty));
+    if (type === UnitType.WARRIOR && !urgent && !freeVillageToGrab && savesForStyleUnit(ctx, v)) return;
     if (type) {
       const cost = unitSpawnCost(type);
       if (canAffordAt(map, player, v, cost)) {

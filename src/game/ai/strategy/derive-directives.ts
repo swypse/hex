@@ -4,14 +4,24 @@ import type { GameMap } from '../../map/map-gen';
 import type { Player } from '../../players';
 import { hasSkill } from '../../skills';
 import type { AiDifficultyProfile } from '../config/difficulty';
-import { styleAllowsSkill } from '../config/skill-style';
+import { SKILL_STYLE_SKILLS, skillStyleFor, STYLE_SUPPORT_SKILLS, styleAllowsSkill } from '../config/skill-style';
 import { flagsFor } from '../config/flags';
 import { AI_PERSONALITIES } from '../config/personality';
 import type { AiSituation } from '../situation/situation';
 import type { AiDirectives } from '../types/directives';
 import type { AiStrategyState } from '../types/strategy-state';
 
+/** Economy chain led by the tech style: its assault troops first when it borrows them, then its own skills. */
+function styleSkillChain(player: Player): SkillId[] | null {
+  const style = skillStyleFor(player);
+  const [first, ...rest] = [...(STYLE_SUPPORT_SKILLS[style] ?? []), ...SKILL_STYLE_SKILLS[style]];
+  const chain = [SkillId.FORESTRY, first!, SkillId.AGRICULTURE, SkillId.CLIMBING, SkillId.SMITHERY, ...rest, SkillId.SCIENCE, SkillId.GEOLOGY];
+  const next = chain.findIndex((s) => !hasSkill(player, s));
+  return next < 0 ? null : chain.slice(next);
+}
+
 function economySkillChain(player: Player): SkillId[] | null {
+  if (flagsFor(player).styleArmy) return styleSkillChain(player);
   const chain: SkillId[] = flagsFor(player).militarySkills
     ? [SkillId.FORESTRY, SkillId.AGRICULTURE, SkillId.CLIMBING, SkillId.SMITHERY, SkillId.SWORDSMAN, SkillId.SCIENCE, SkillId.GEOLOGY, SkillId.RIDING, SkillId.KNIGHTS]
     : [SkillId.FORESTRY, SkillId.AGRICULTURE, SkillId.CLIMBING, SkillId.SMITHERY, SkillId.GEOLOGY, SkillId.SCIENCE];
@@ -124,6 +134,7 @@ export function deriveDirectives(
       }
     }
   }
+  if (flagsFor(player).styleArmy) d.skillChain ??= economySkillChain(player);
   // The play style shifts how much is kept back while a plan runs.
   if (strategy.goals.length > 0) d.moneyReserve = Math.max(0, d.moneyReserve + personality.reserveDelta);
   if (situation.endangered) d.moneyReserve = 0;

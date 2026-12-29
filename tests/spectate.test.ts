@@ -34,6 +34,27 @@ describe('spectate reveal', () => {
   });
 });
 
+describe('met tribes', () => {
+  const meet = (watching: boolean): string | null => {
+    const players = buildPlayers(Tribe.Villagers, 2, new SeededRandom(1));
+    const gc = gameController as unknown as { sim: unknown; knownTribeIds: Set<number>; syncKnownTribes(notify: boolean): void };
+    gc.sim = new Simulator(makeTestMap(3), players, GameMode.CAPTURE, { rng: () => 0.5 });
+    gc.knownTribeIds = new Set([players[0]!.tribe]);
+    players[0]!.knownTribes = players.map((p) => p.tribe);
+    useGameStore.setState({ localPlayerIndex: 0, tutorial: false, watching, centerMessage: null, centerMessageQueue: [] });
+    gc.syncKnownTribes(true);
+    const message = useGameStore.getState().centerMessage;
+    useGameStore.setState({ centerMessage: null, centerMessageQueue: [] });
+    gc.knownTribeIds = new Set();
+    return message;
+  };
+
+  it('are announced in play but not in watch mode', () => {
+    expect(meet(false)).toContain('You meet');
+    expect(meet(true)).toBeNull();
+  });
+});
+
 describe('WatchPromptDialog', () => {
   it('shows Watch and Finish buttons', () => {
     const map = makeTestMap(3);
