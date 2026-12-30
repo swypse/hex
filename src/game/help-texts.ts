@@ -7,6 +7,7 @@ import { villageUpgradeCost } from './economy/resources';
 import { buildingsInVillage, settlementRadius, villageBuildingLimit, unitsInVillage, villageCapacity } from './economy/village';
 import { SHIP_UPGRADE_COST } from './units/ship';
 import { BRIDGE_COST } from './economy/bridges';
+import type { Player } from './players';
 import { BRIDGE_SCORE } from './score';
 import { t } from '../i18n';
 import { BuildingKind, SkillId } from '@enums';
@@ -100,7 +101,7 @@ export function universityBuildLines(): string[] {
   ];
 }
 
-export function buildingHelpLines(map: GameMap, tile: MapTile): string[] {
+export function buildingHelpLines(map: GameMap, tile: MapTile, owner: Player | null = null): string[] {
   const b = tile.building;
   if (!b) return [];
   switch (b.kind) {
@@ -114,7 +115,7 @@ export function buildingHelpLines(map: GameMap, tile: MapTile): string[] {
       ];
     }
     case BuildingKind.MINE: {
-      const y = buildingYield(map, tile, null);
+      const y = buildingYield(map, tile, owner);
       const note = y.ore > b.level ? t('help.building.mine.note') : '';
       return [
         t('help.building.mine.produce', { stone: y.stone, ore: y.ore, level: b.level, note }),

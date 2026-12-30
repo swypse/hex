@@ -22,7 +22,7 @@ import { markDirty } from '../../gfx/render-gate';
 import { isTouchDevice } from '../kit/touch';
 import { ScreenScroll } from '../kit/vertical-scroll';
 import { DOMINATION_LEAD, DOMINATION_ROUNDS } from '../../game/domination';
-import { quickCaptureTurnsCount, TURNS30_LIMIT } from '../../game/game-mode';
+import { quickCaptureTurnsCount, threeStarCaptureScore, TURNS30_LIMIT } from '../../game/game-mode';
 import { clamp } from '../../util/math';
 
 const ENEMY_OPTIONS = [1, 2, 3, 4, 5, 6];
@@ -349,7 +349,8 @@ export class SetupScreen implements ScreenController {
     // Capture mode: the 3-star turn budget grows with the player count (enemies + you).
     const capture = useGameStore.getState().mode === GameMode.CAPTURE;
     this.quickHint!.visible = capture;
-    this.quickHint!.text = t('setup.quickCapture', { turns: quickCaptureTurnsCount(this.enemies + 1) });
+    const seats = this.enemies + 1;
+    this.quickHint!.text = t('setup.quickCapture', { turns: quickCaptureTurnsCount(seats), score: threeStarCaptureScore(seats) });
     this.refreshTribeStats();
     this.layout();
   }

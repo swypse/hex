@@ -9,7 +9,7 @@ import { useGameStore } from '../src/store/game-store';
 import { toolbarSpecs } from '../src/ui/hud/toolbar-specs';
 import { isLandType, isWaterType, TileType } from '../src/game/map/tile-types';
 import { hexNeighbors } from '../src/game/map/hex';
-import { UNIT_TYPES } from '../src/game/units/units';
+import { HEAL_AMOUNT, UNIT_TYPES } from '../src/game/units/units';
 import { Tribe } from '../src/game/tribes';
 import { addStock } from '../src/game/economy/stock';
 import { sfx } from '../src/sound/sfx';
@@ -146,7 +146,7 @@ describe('toolbarSpecs', () => {
       hp: 10, attack: 2, attackDistance: 1, spawnVillage: null,
     };
     select(tile);
-    expect(toolbarSpecs().some((a) => a.key === 'heal')).toBe(true);
+    expect(toolbarSpecs().find((a) => a.key === 'heal')?.label).toBe(`Heal +${HEAL_AMOUNT} HP`);
     const spy = vi
       .spyOn(gameController as unknown as { runCommand: (c: unknown) => Promise<void> }, 'runCommand')
       .mockResolvedValue(undefined);

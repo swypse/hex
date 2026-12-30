@@ -286,7 +286,7 @@ village slot (farms, granaries and towers need none). No building produces money
 | Sawmill       | 10 money                      | Forestry      | land tile adjacent to a forest                                                                     | +1 wood per adjacent forest; holds up to 20 wood                                                |
 | Mine          | 15 money                      | Smithery      | mountain tile                                                                                      | +1 stone and +1 ore (+1 each with Geology); holds up to 20 of each                              |
 | Port          | 10 wood + 30 money + 2 ore    | Water         | owned water tile next to your own land                                                             | creates and upgrades ships                                                                      |
-| Temple        | 10 stone + 30 money           | Water temples | water tile                                                                                         | grows +1 level every 2 turns (max 4); 10/15/20/25 score at game end                             |
+| Temple        | 10 stone + 30 money           | Water temples | water tile                                                                                         | grows +1 level every 2 turns (max 4); 30/60/90/120 score at game end                             |
 | Forest temple | 10 stone + 30 money           | Forest temple | forest tile                                                                                        | same as temple; protects against earthquakes                                                    |
 | Farm          | 10 money + 3 wood             | Agriculture   | own empty land tile (no forest/mountain/water; road is fine), no enemy unit                        | +3 food per round; 1 in winter (on desert land: 2, 3 in winter); +1 with Agronomy (see [Food](#food)) |
 | Granary       | 20 money + 10 wood + 10 stone | Granary       | own empty land tile next to one of your farms, no enemy unit                                       | stores unused food of adjacent farms, up to 15 per adjacent farm                                |
@@ -331,7 +331,7 @@ The resource bar always shows money and its income; wood, stone, ore and food sh
 ## Food
 
 Each village eats `floor(level / 2)` food a round (a level 1 village eats nothing). Each unit raised by a village (its
-home village) also eats: warrior, archer, rider 1; shield 2; banner 1; swordsman, knight, catapult and the other special units 3. Farms
+home village) also eats: warrior, archer, rider, builder, banner 1; shield 2; swordsman, knight, catapult and the other special units 3. Farms
 yield 3, 1 in winter; a desert farm 2, 3 in winter. Agronomy adds 1 in a village with a university. A drought halves the
 yield outside winter, except on desert land. On the map a farm that yields 1 or nothing is gray, and one that yields more thanks to Agronomy has more and longer rows.
 

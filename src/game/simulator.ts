@@ -59,7 +59,8 @@ import { spawnTileFor } from './units/spawn-tile';
 import { adjacentEnemyVillages } from './units/stalker';
 import { STORM_COOLDOWN_TURNS,stormDamage,stormEligible,stormReady,stormTargetShips } from './units/storm';
 import { canPlaceTrapOn,TRAP_COST,trapAlive,trapDamage } from './units/traps';
-import { aiVeteranBonus,applyVeteranBonus,canAttack,canDealWithPirate,canDisband,canHeal,canMove,disbandCost,hasPirateDeal,HEAL_AMOUNT,healUnit,MEDICINE_HEAL_BONUS,movePoints,needsVeteranBonus,PIRATE_DEAL_COST,PIRATE_OWNER,recordKill,type Unit } from './units/units';
+import { healAmountAt } from './units/heal-amount';
+import { aiVeteranBonus,applyVeteranBonus,canAttack,canDealWithPirate,canDisband,canHeal,canMove,disbandCost,hasPirateDeal,healUnit,movePoints,needsVeteranBonus,PIRATE_DEAL_COST,PIRATE_OWNER,recordKill,type Unit } from './units/units';
 import { extinguishCells,ignite } from './weather/fire';
 
 export type Command =
@@ -499,7 +500,7 @@ export class Simulator {
     for (const t of this.map.tiles) {
       const u = t.unit;
       if (u && u.owner === playerIndex && canHeal(u)) {
-        const amount = this.healAmountAt(u, t);
+        const amount = healAmountAt(this.map, this.players[u.owner], t);
         healUnit(u, amount);
         this.emit({ type: GameEventType.HEALED, unitId: u.id, playerIndex, amount });
       }
@@ -1247,17 +1248,10 @@ export class Simulator {
   private doHeal(unitId: string): boolean {
     const unit = this.findUnit(unitId);
     if (!unit || unit.owner !== this.currentPlayerIndex || !canHeal(unit)) return false;
-    const amount = this.healAmountAt(unit, tileAt(this.map, unit.q, unit.r));
+    const amount = healAmountAt(this.map, this.players[unit.owner], tileAt(this.map, unit.q, unit.r));
     healUnit(unit, amount);
     this.emit({ type: GameEventType.HEALED, unitId, playerIndex: unit.owner, amount });
     return true;
-  }
-
-  /** Hp a heal gives `unit` standing on `tile`: Medicine adds 10 on the tiles of a village with a university. */
-  private healAmountAt(unit: Unit, tile: MapTile | undefined | null): number {
-    const owner = this.players[unit.owner];
-    if (!owner || !tile || !hasSkill(owner, SkillId.MEDICINE) || !tileHasUniversity(this.map, tile)) return HEAL_AMOUNT;
-    return HEAL_AMOUNT + MEDICINE_HEAL_BONUS;
   }
 
   private doDisband(unitId: string): boolean {

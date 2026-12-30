@@ -59,7 +59,7 @@ export class UnitHelpDialog extends PopupDialog {
           return;
         }
         title = buildingHelpTitle(tile);
-        lines = buildingHelpLines(map, tile);
+        lines = buildingHelpLines(map, tile, s.players[tile.ownedBy ?? -1]);
         break;
       case OverlayKind.BUILDING_LIMIT_HELP:
         if (!tile.settlement) {

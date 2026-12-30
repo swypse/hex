@@ -24,13 +24,18 @@ export function quickCaptureScore(playerCount: number): number {
   return playerCount * 20;
 }
 
+/** Points a capture game takes for 3 stars, on top of ending within the quick-capture turns. */
+export function threeStarCaptureScore(playerCount: number): number {
+  return 500 + 200 * playerCount;
+}
+
 export type StarRating = 1 | 2 | 3;
 
 /** Winner's star rating (1–3) for a finished game. Capture mode awards the top
  *  tier only when the game also ends within the quick-capture turns budget. */
 export function starRating(score: number, playerCount: number, mode: GameMode, turn: number): StarRating {
   if (mode === GameMode.CAPTURE) {
-    if (score >= 500 + 200 * playerCount && turn <= quickCaptureTurnsCount(playerCount)) return 3;
+    if (score >= threeStarCaptureScore(playerCount) && turn <= quickCaptureTurnsCount(playerCount)) return 3;
     if (score >= 400 + 150 * playerCount) return 2;
     return 1;
   }

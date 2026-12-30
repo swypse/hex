@@ -1,3 +1,4 @@
+import { healAmountAt } from '../../game/units/heal-amount';
 import { spawnTileFor } from '../../game/units/spawn-tile';
 import { t } from '../../i18n';
 import { gameController } from '../../controller/game-controller';
@@ -143,7 +144,7 @@ export function toolbarSpecs(): ToolbarSpec[] {
 
   if (unit && unit.owner === store.localPlayerIndex) {
     if (canHeal(unit)) {
-      out.push({ key: 'heal', label: t('ui.heal2hp'), disabled: false, onClick: () => gameController.actions.healSelectedUnit() });
+      out.push({ key: 'heal', label: t('ui.heal', { hp: healAmountAt(map, player, tile) }), disabled: false, onClick: () => gameController.actions.healSelectedUnit() });
     }
     if (unit.shipLevel !== undefined && unit.shipLevel < 3) {
       const cost = SHIP_UPGRADE_COST[(unit.shipLevel + 1) as 2 | 3];

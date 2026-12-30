@@ -4,53 +4,33 @@ Add a line under *Unreleased* with every player-visible change. `npm version pat
 
 ## [Unreleased]
 
+## [0.1.3] - 2026-12-31
+
 ### Added
+- Stone roads: move three times cheaper, safe from earthquakes; build new ones or pave regular roads
+- Stone bridges: cross two water tiles, safe from earthquakes and fire
 - Achievement "Message in a Bottle": collect 3 bottles for 300 points
-- Stone roads: a new skill after Roads. Units move three times cheaper on them, and earthquakes cannot destroy them; build one from scratch or pave a regular road, from the toolbar or the right-click menu
-- Stone bridges: a new skill after Bridges. A stone bridge crosses two water tiles, works like two tiles of stone road, and earthquakes and fire cannot destroy it
 
 ### Changed
-- The stalker's help says clearly what reveals it, above all staying beside an enemy village
-- Domination is counted down in a clear line below the points, on every player's turn
-- Quick capture is 15 turns shorter (45 turns with 4 players), because domination ends games sooner
-- Results window: a new title, white tribe names, no place labels, points closer to their names, and the quick capture line only when the bonus was received
-- The tribe description on the setup screen is as wide as the row of tribe icons
-- The setup screen shows stars and games played only to logged-in players
-- The setup screen has no stars in the background
-- The setup screen explains how to win in the selected mode
-- Bridges and stone bridges need at least one land end on your territory
-- Tribe icons have smooth round edges and selection rings
-- Cats start with the Archer skill instead of Shields
-- Aqua people start with the Water skill instead of Navigation, so they can build ports at once
-- Villagers start with 4 extra money instead of 8
-- The Villagers' builder is cheaper: 10 money instead of 15, upkeep 1 money and 1 food instead of 2 and 3
-- Computer Villagers open with a builder for their first sawmills and mines instead of learning Forestry and Smithery; it also builds universities
-- Computer players raise a stalker or trapper only behind an army of 6 other units, and lay traps only near enemies
-- Terrain defense: units on a forest get +2 defense and on a mountain +4, except riders and knights. The panel of an empty hex shows it
-- Score rebalance: an explored tile gives 1 point instead of 3, temples give 30/60/90/120 by level instead of 10/15/20/25, swordsmen, shields, catapults and knights now give points, and only a player's first 5 trades do
-- 30 Turns star ratings fit the scores players really reach
-- The end screen lists points from trades
-- Shields stop cavalry: a shield gets +10 defense when a rider or knight attacks it. Computer players send riders and knights at a shield mostly to finish it off
-- Computer players build walls for villages they hold under attack
-- Village walls protect much better: units inside get +11 defense instead of +3. Village, wall, tower and terrain together give at most +15
-- The skill tree springs into place when it opens
-- The tribe icon in the centre of the skill tree is slightly larger
-- Earthquakes can now destroy regular roads
-- The floating bottle is green and sits in the water; the Get bottle button matches it
-- The bottle bounces together with its water hex
-- Farm help shows resource icons, the skills that improve farms and how to build a university
-- Hits show small red lines above the unit instead of a circle of red triangles
+- Village walls give +11 defense instead of +3
+- Units on foot get +2 defense in forests and +4 on mountains
+- Shields get +10 defense against riders and knights
+- Earthquakes can destroy regular roads
+- Bridges need at least one land end on your territory
+- Cats start with Archer, Aqua people with Water, Villagers with 4 extra money
+- The Villagers' builder is cheaper to spawn and keep
+- Score rebalance: temples and strong units give more points, explored tiles fewer; only the first 5 trades count
+- Quick capture bonus: 15 fewer turns to earn it (45 turns with 4 players)
+- Computer players build walls, and use builders, stalkers and trappers better
+- The domination countdown is shown below the points
+- Clearer results window; the setup screen explains how to win in each mode
 - New sword, capture, archer, shield and sawmill art
-- An earthquake shakes the ground before units lose HP
-- Map labels stay visible until hexes are smaller than 60 px
 
 ### Fixed
-- A win in exactly the last quick capture round gets the bonus
-- The buttons of the results window and the watch prompt fit narrow phones
-- The game over screen says "Victory by domination" when a game ends that way, and its points and the saved result include the final bonuses
-- Skill texts show the real prices of swordsmen, shields, catapults and knights, and say what Navigation and Forestry do
-- Tribe texts: Villagers start with +8 money, and Aqua people need the Water skill to build ports
-- Water and Forest Protection are described as +10 defense
+- The results window says "Victory by domination" and counts the final bonuses
+- A win in the last quick capture round gets the bonus
+- Help, skill and tutorial texts match the rules, and the Heal button shows the real amount
+- The buttons of the results window fit narrow phones
 
 ## [0.1.2] - 2026-12-29
 
