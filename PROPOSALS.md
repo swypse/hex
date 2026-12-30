@@ -86,14 +86,17 @@ Change one at a time. B1, B2 and B3 all strengthen defense; together they could 
 
 | Tribe | Problem | Outcome |
 |---|---|---|
-| Villagers | Strongest in AI games | Done: +8 → +4 money. The builder discount stays: the AI never raises a builder, so it cannot be measured |
+| Villagers | Strongest in AI games | Done: +8 → +4 money. The builder discount stays |
 | Cats | Weakest; the AI played a slow defensive style | Done: start with *Archer*, AI leans ranged. Stalker keeping stealth after a kill: not needed |
 | Forest | The AI paid for trappers and traps too early | Done in the AI. Cheaper traps made no difference (12% against 15% of 130 games); double forest defense not needed |
 | Aqua | Start skill did nothing alone | Done: start with *Water*. *Navigation* keeps its price |
 | Warriors | Same start as Barbarians | Open: wins are fair, only the variety is missing |
 
 - **AI:** a stalker or trapper is raised only behind 6 other units, a trap only within 3 hexes of an enemy.
-- **Open:** the AI never raises a builder. The free start skill makes every later skill 2 money dearer, so an unwanted one is a loss.
+- **Builder:** the AI never raised one, because it always knew Smithery by turn 3. Now it does behind 6 other units, with no effect on wins
+  (24% against 26% of 130 games). In the opening, instead of Forestry and Smithery, it cost Villagers wins (18%); with upkeep 1/1 and price 10
+  that version broke even (25%). At 15 money and 2/3 upkeep the unit is overpriced for saving 5 money on a mine.
+- **Open:** the free start skill makes every later skill 2 money dearer, so an unwanted one is a loss.
 - **Similar:** every [Polytopia](https://en.wikipedia.org/wiki/The_Battle_of_Polytopia) tribe starts with a distinct ability; its developers protect that so a tribe's tech stays ["unique for longer"](https://devtrackers.gg/polytopia/p/33c86c0c-ui-improvements-balance-pass-2).
 - **Caution:** these are AI games. Have a person play 5-10 games with Cats, Forest and Villagers. Warriors had *Swordsman* until 0.1.2, so do
   not bring it back without a price.

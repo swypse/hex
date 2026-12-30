@@ -17,7 +17,7 @@ export const BUILDER_WORK_PATTERN: AiPattern = {
     evaluate({ map, player, state }): AiAction[] | null {
       // The Villagers builder raises buildings without any skill: send it to a
       // mine when mining is locked (smithery), a sawmill when forestry is
-      // locked, and otherwise to the best mine/sawmill site. It never fights.
+      // locked, and otherwise to the best mine/sawmill site. A university comes first. It never fights.
       for (const t of map.tiles) {
         const unit = t.unit;
         if (!unit || unit.owner !== player.index) continue;
@@ -25,10 +25,11 @@ export const BUILDER_WORK_PATTERN: AiPattern = {
         if (unit.shipLevel !== undefined) continue;
         if (state.acted.has(unit.id) || state.moved.has(unit.id)) continue;
         if (t.settlement && t.settlement.owner === player.index && enemyCanReach(map, t, player.index)) continue;
-        const kinds: Exclude<BuilderBuildableKind, BuilderExtraKind>[] = [];
+        // A university first: it saves the most and needs no Science.
+        const kinds: Exclude<BuilderBuildableKind, BuilderExtraKind>[] = [BuildingKind.UNIVERSITY];
         if (!hasSkill(player, SkillId.SMITHERY)) kinds.push(BuildingKind.MINE);
         if (!hasSkill(player, SkillId.FORESTRY)) kinds.push(BuildingKind.SAWMILL);
-        if (!kinds.includes(BuildingKind.MINE)) kinds.unshift(BuildingKind.MINE);
+        if (!kinds.includes(BuildingKind.MINE)) kinds.splice(1, 0, BuildingKind.MINE);
         if (!kinds.includes(BuildingKind.SAWMILL)) kinds.push(BuildingKind.SAWMILL);
         kinds.push(BuildingKind.PORT);
         for (const kind of kinds) {

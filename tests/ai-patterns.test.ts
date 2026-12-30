@@ -1,6 +1,7 @@
 import { AiActionType, AiStance, BonusKind, BuildingKind, GameMode, GarrisonGuardKind, SkillId, SpawnPreference, UnitType } from '@enums';
 import { describe, expect, it } from 'vitest';
 import { AI_DIFFICULTY_PROFILES } from '../src/game/ai/config/difficulty';
+import { MIN_ARMY_FOR_SPECIAL } from '../src/game/ai/config/tuning';
 import { guardGarrisonAttack } from '../src/game/ai/military/garrison-guard';
 import { AI_PATTERNS } from '../src/game/ai/patterns/all-patterns';
 import type { AiPatternContext } from '../src/game/ai/patterns/pattern-types';
@@ -813,7 +814,7 @@ describe('AI special unit patterns', () => {
     expect(actions).toEqual([{ type: 'trap', unitId: 'tp', q: 0, r: 0 }]);
   });
 
-  it('spawn-special-unit spawns a Villagers builder when a mine needs building without smithery', () => {
+  it('spawn-special-unit spawns a Villagers builder behind an army when a mine can be built', () => {
     const map: GameMap = { radius: 4, tiles: [], spawns: [] };
     const village = tile(0, 0, { owner: 1, level: 1, captureReady: false }, null, 1);
     village.claimedByVillage = { q: 0, r: 0 };
@@ -821,6 +822,7 @@ describe('AI special unit patterns', () => {
     mountain.terrain = TileType.GrasslandMountain;
     mountain.claimedByVillage = { q: 0, r: 0 };
     map.tiles.push(village, mountain);
+    for (let i = 0; i < MIN_ARMY_FOR_SPECIAL; i++) map.tiles.push(tile(-3, i, null, warrior(`w${i}`, 1, -3, i)));
     const actions = findPattern('spawn-special-unit').evaluate(ctx(map, player(100), new SeededRandom(1)));
     expect(actions).toEqual([{ type: 'spawn', q: 0, r: 0, unitType: 'builder' }]);
   });

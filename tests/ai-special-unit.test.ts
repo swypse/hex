@@ -1,10 +1,12 @@
-import { AiActionType, UnitType } from '@enums';
+import { AiActionType, BuildingKind, SkillId, UnitType } from '@enums';
 import { describe, expect, it } from 'vitest';
 import { MIN_ARMY_FOR_SPECIAL, TRAP_ENEMY_RADIUS } from '../src/game/ai/config/tuning';
+import { BUILDER_WORK_PATTERN } from '../src/game/ai/patterns/unit-role/builder-work';
 import { TRAPPER_LAY_PATTERN } from '../src/game/ai/patterns/unit-role/trapper-lay';
 import type { AiPlannerState } from '../src/game/ai/types/planner-state';
 import { specialUnitWanted } from '../src/game/ai/unit-roles/special-unit-wanted';
 import type { GameMap } from '../src/game/map/map-gen';
+import { TileType } from '../src/game/map/tile-types';
 import type { Player } from '../src/game/players';
 import { Tribe } from '../src/game/tribes';
 import { SeededRandom } from '../src/util/random';
@@ -33,6 +35,41 @@ describe('ai special units', () => {
     expect(specialUnitWanted(world(MIN_ARMY_FOR_SPECIAL), player(tribe), undefined)).toBe(true);
     // The special unit itself does not count.
     expect(specialUnitWanted(world(MIN_ARMY_FOR_SPECIAL - 1, special), player(tribe), undefined)).toBe(false);
+  });
+
+  describe('builder', () => {
+    /** The world with an own village of `level` at the centre, a mountain in its land, and Smithery already open. */
+    const builderWorld = (warriors: number, level: number, mountain = true): { map: GameMap; p: Player } => {
+      const map = world(warriors);
+      for (const t of map.tiles) if (t.ownedBy === 0) t.claimedByVillage = { q: 0, r: 0 };
+      tileAt(map, 0, 0)!.settlement = { owner: 0, level, captureReady: false, capital: true };
+      if (mountain) tileAt(map, 0, 1)!.terrain = TileType.GrasslandMountain;
+      return { map, p: { ...player(Tribe.Villagers), skills: [SkillId.CLIMBING, SkillId.SMITHERY] } };
+    };
+
+    it('is raised behind a real army while there is something to build', () => {
+      const few = builderWorld(MIN_ARMY_FOR_SPECIAL - 1, 2);
+      expect(specialUnitWanted(few.map, few.p, undefined)).toBe(false);
+      const enough = builderWorld(MIN_ARMY_FOR_SPECIAL, 2);
+      expect(specialUnitWanted(enough.map, enough.p, undefined)).toBe(true);
+      const noSite = builderWorld(MIN_ARMY_FOR_SPECIAL, 2, false);
+      expect(specialUnitWanted(noSite.map, noSite.p, undefined)).toBe(false);
+    });
+
+    it('is not raised when every building slot is taken', () => {
+      const { map, p } = builderWorld(MIN_ARMY_FOR_SPECIAL, 1);
+      tileAt(map, 1, 0)!.building = { kind: BuildingKind.PORT, level: 1 };
+      expect(specialUnitWanted(map, p, undefined)).toBe(false);
+    });
+
+    it('builds a university without Science', () => {
+      const { map, p } = builderWorld(0, 5, false);
+      p.resources.money = 60;
+      giveResources(map, p, { stone: 20, ore: 10 });
+      tileAt(map, 1, 0)!.unit = makeUnit('b', 0, UnitType.BUILDER, 1, 0);
+      const action = BUILDER_WORK_PATTERN.evaluate({ map, player: p, rng: new SeededRandom(1), state: state() })?.[0];
+      expect(action).toMatchObject({ type: AiActionType.BUILDER_BUILD, kind: BuildingKind.UNIVERSITY });
+    });
   });
 
   it('lays traps only where an enemy is near', () => {

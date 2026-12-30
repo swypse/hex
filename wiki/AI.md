@@ -67,7 +67,8 @@ Tried from highest priority down. Groups:
 - **Defense** (106-90) — emergency upgrade for a swordsman, securing free villages, garrisoning, healing, defender
   spawns, walls, towers. A village that already has a garrison raises field units beside it (see [Spawning](Game.md#villages)).
 - **Units** (88-78) — role behaviour of special units (banner, trapper, stalker, builder, stormcaller, ...).
-  Stalkers and trappers are raised only once 6 other units stand; a trap needs an enemy within 3 hexes.
+  Stalkers, trappers and builders are raised only once 6 other units stand (a builder also needs a free building place); a trap
+  needs an enemy within 3 hexes.
 - **Raids** — go for enemy buildings (granary > university > farm > mine > sawmill): catapults siege, others burn
   farms/granaries.
 - **Naval**, **anti-catapult**, **growth** (explore frontier, special-unit spawns, lightning, repairs, mines/sawmills).
