@@ -275,7 +275,7 @@ export class LobbyScreen implements ScreenController {
       const opt = makeTribeOption(tr.name, `${tr.code}-icon.png`, () => {
         this.tribe = tr.id;
         this.render();
-      }, tr.id === this.tribe, tr.color, useResultsStore.getState().starsFor(tr.id));
+      }, tr.id === this.tribe, tr.color, useResultsStore.getState().starsFor(tr.id), { app: this.host!.app });
       tribeOpts.push(opt.el);
       if (opt.labelHeight > tribeLabelH) tribeLabelH = opt.labelHeight;
       this.viewContent.addChild(opt.el);
@@ -548,7 +548,7 @@ export class LobbyScreen implements ScreenController {
         if (!pickable) return;
         if (isHost) gameController.pickHostTribe(t.id);
         else gameController.pickClientTribe(t.id);
-      }, t.id === ownTribeId, t.color, useResultsStore.getState().starsFor(t.id));
+      }, t.id === ownTribeId, t.color, useResultsStore.getState().starsFor(t.id), { app: this.host!.app });
       if (!pickable) {
         opt.el.eventMode = 'none';
         opt.el.alpha = 0.45;

@@ -448,9 +448,10 @@ describe('LobbyScreen client room tribe selection', () => {
 
   const hasSelectedStroke = (opt: Container): boolean =>
     (opt.children.filter((c) => c instanceof Graphics) as Graphics[]).some(
-      (g) => (g as unknown as {
-        context?: { instructions?: { action: string }[] }
-      }).context?.instructions?.some((i) => i.action === 'stroke') ?? false,
+      // The selection ring is the visible 4px stroke; plain circles have a thin white one.
+      (g) => g.visible && ((g as unknown as {
+        context?: { instructions?: { action: string; data?: { style?: { width?: number } } }[] }
+      }).context?.instructions?.some((i) => i.action === 'stroke' && i.data?.style?.width === 4) ?? false),
     );
 
   it('highlights the client\'s own tribe and not the host\'s', () => {

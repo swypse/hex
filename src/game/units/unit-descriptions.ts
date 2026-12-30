@@ -13,7 +13,7 @@ const LAND_KEYS: Record<UnitType, string[]> = {
   catapult: ['help.catapult.base', 'help.catapult.damage', 'help.catapult.siege', 'help.shield.moveLock', 'help.catapult.noAdvance', 'help.catapult.noCounter', 'help.catapult.skill'],
   knight: ['help.knight.base', 'help.knight.rekill', 'help.knight.combo', 'help.cavalry.shield', 'help.cavalry.terrain', 'help.warrior.advance', 'help.knight.skill'],
   pirate: ['help.pirate.base', 'help.pirate.spawn', 'help.pirate.act', 'help.pirate.capture', 'help.pirate.steal', 'help.pirate.reward'],
-  stalker: ['help.stalker.base', 'help.stalker.stealth', 'help.stalker.button', 'help.stalker.bump', 'help.stalker.attack', 'help.stalker.village'],
+  stalker: ['help.stalker.base', 'help.stalker.stealth', 'help.stalker.attack', 'help.stalker.village', 'help.stalker.leave', 'help.stalker.enter', 'help.stalker.bump', 'help.stalker.button'],
   builder: ['help.builder.base', 'help.builder.abuild'],
   banner: ['help.banner.base', 'help.banner.aura', 'help.banner.nostack'],
   berserker: ['help.berserker.base', 'help.berserker.rage'],

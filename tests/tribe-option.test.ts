@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BitmapText, Container, Graphics } from 'pixi.js';
+import { type Application, BitmapText, Container, Graphics, Sprite, Texture } from 'pixi.js';
 import { makeTribeOption } from '../src/ui/kit/tribe-option';
 import { TRIBE_COLORS } from '../src/config';
 import { TRIBE_STARS_HEIGHT } from '../src/ui/kit/tribe-layout';
@@ -27,7 +27,7 @@ function fillRadius(circle: Graphics): number {
 describe('makeTribeOption selection', () => {
   it('strokes the circle with the tribe color, 4px outer, without moving the circle', () => {
     const opt = makeTribeOption('Cats', 'cats-icon.png', () => {}, true, TRIBE_COLORS.Cats);
-    const circle = (opt.el as Container).children.find((c) => c instanceof Graphics) as Graphics;
+    const circle = (opt.el as Container).children.find((c) => c instanceof Graphics && c.visible) as Graphics;
 
     const [stroke] = strokesOf(circle);
     expect(stroke?.style?.color).toBe(TRIBE_COLORS.Cats);
@@ -41,10 +41,23 @@ describe('makeTribeOption selection', () => {
   it('keeps the same circle geometry whether selected or not', () => {
     const a = makeTribeOption('Cats', 'cats-icon.png', () => {}, false, TRIBE_COLORS.Cats);
     const b = makeTribeOption('Cats', 'cats-icon.png', () => {}, true, TRIBE_COLORS.Cats);
-    const circleA = (a.el as Container).children.find((c) => c instanceof Graphics) as Graphics;
-    const circleB = (b.el as Container).children.find((c) => c instanceof Graphics) as Graphics;
+    const circleA = (a.el as Container).children.find((c) => c instanceof Graphics && c.visible) as Graphics;
+    const circleB = (b.el as Container).children.find((c) => c instanceof Graphics && c.visible) as Graphics;
     expect(fillRadius(circleA)).toBe(28);
     expect(fillRadius(circleB)).toBe(28);
+  });
+
+  it('bakes smooth circles when it gets the app, and shows the ring only when selected', () => {
+    let baked = 0;
+    const app = { renderer: { generateTexture: () => { baked += 1; return new Texture({ source: Texture.WHITE.source }); } } } as unknown as Application;
+    const opt = makeTribeOption('Cats', 'cats-icon.png', () => {}, false, TRIBE_COLORS.Cats, null, { app });
+    expect(baked).toBeGreaterThan(0);
+    // No live vector circle is left: their edges are jagged.
+    expect(opt.el.children.some((c) => c instanceof Graphics)).toBe(false);
+    const [plain, ring] = opt.el.children.filter((c) => c instanceof Sprite);
+    expect([plain!.visible, ring!.visible]).toEqual([true, false]);
+    opt.setSelected(true);
+    expect([plain!.visible, ring!.visible]).toEqual([false, true]);
   });
 
   it('wraps a two-word tribe name onto two stacked label lines', () => {

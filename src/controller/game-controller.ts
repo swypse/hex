@@ -364,7 +364,8 @@ class GameController {
     return this.sim;
   }
 
-  private syncStore(): void {
+  /** Copies the players, the domination streak and the quick capture bonus to the store. */
+  private syncStandings(): void {
     const store = useGameStore.getState();
     if (!this.sim) return;
     store.setPlayers(
@@ -377,14 +378,20 @@ class GameController {
         achievements: p.achievements ? [...p.achievements] : undefined,
       })),
     );
+    store.setDomination(this.sim.domination);
+    store.setBonusAwarded(this.sim.bonusAwarded);
+  }
+
+  private syncStore(): void {
+    const store = useGameStore.getState();
+    if (!this.sim) return;
+    this.syncStandings();
     store.setTurn(this.sim.turn);
     store.setWeather(weatherCopies(this.sim.map));
     store.setCurrentPlayerIndex(this.sim.currentPlayerIndex);
     store.setGameOver(this.sim.gameOver);
     store.setWinnerIndex(this.sim.winnerIndex);
     store.setExpectedTurns(this.sim.expectedTurns);
-    store.setBonusAwarded(this.sim.bonusAwarded);
-    store.setDomination(this.sim.domination);
     this.promptVeteranBonus();
     this.trade.promptNextProposal();
   }
@@ -887,6 +894,7 @@ class GameController {
         centerOnCell: (q, r) => this.centerOnTile(q, r),
         exploredKeysFor: (playerIndex) => this.exploredKeysFor(playerIndex),
         saveGame: () => this.saveGame(),
+        syncStandings: () => this.syncStandings(),
         promptTrade: () => this.trade.promptNextProposal(),
       });
     }

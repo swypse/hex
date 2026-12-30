@@ -401,7 +401,7 @@ export function builderBuildable(map: GameMap, tile: MapTile, kind: BuilderBuild
   const consider = (t: MapTile | undefined): void => {
     if (!t) return;
     const ok = kind === BuilderExtraKind.BRIDGE
-      ? t.ownedBy === player.index && canBuildBridgeHere(map, t)
+      ? t.ownedBy === player.index && canBuildBridgeHere(map, t, player)
       : kind === BuilderExtraKind.ROAD
         ? t.ownedBy === player.index && canBuildRoadHere(map, t, player)
         : canBuildKindIgnoringSkill(kind as BuildingKind, map, t, player);

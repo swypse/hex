@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CommandType, GameEventType, GameMode, Tribe } from '@enums';
 import { DOMINATION_ROUNDS, dominatingPlayerIndex, nextDomination } from '@/game/domination';
+import { quickCaptureTurnsCount } from '@/game/game-mode';
 import type { GameMap, MapTile } from '@/game/map/map-gen';
 import { TileType } from '@/game/map/tile-types';
 import { buildPlayers } from '@/game/players';
@@ -53,6 +54,20 @@ describe('domination', () => {
     playRounds(sim, 1);
     expect(sim.gameOver).toBe(true);
     expect(sim.winnerIndex).toBe(1);
+  });
+
+  it('counts the last round played: a win in the last quick capture round gets the bonus, one later does not', () => {
+    const endsInRound = (round: number): Simulator => {
+      const sim = simOf(mapOf(1, 1, 1, 0));
+      sim.turn = round - DOMINATION_ROUNDS + 1;
+      playRounds(sim, DOMINATION_ROUNDS);
+      expect(sim.gameOver).toBe(true);
+      expect(sim.turn).toBe(round);
+      return sim;
+    };
+    const limit = quickCaptureTurnsCount(2);
+    expect(endsInRound(limit).bonusAwarded).toBe(true);
+    expect(endsInRound(limit + 1).bonusAwarded).toBe(false);
   });
 
   it('survives a save and load, and accepts saves without the field', () => {

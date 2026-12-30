@@ -142,19 +142,6 @@ export function playerNameWords(): { adjectives: string[]; animals: string[] } {
   return { adjectives: PLAYER_ADJECTIVES[lang] ?? PLAYER_ADJECTIVES.en, animals: PLAYER_ANIMALS[lang] ?? PLAYER_ANIMALS.en };
 }
 
-/** Ordinal-rank label ("3rd", "2-е место") following each language's grammar. */
-export function placeWord(rank: number): string {
-  if (currentLanguage() === Language.RU) return `${rank}-е место`;
-  const mod10 = rank % 10;
-  const mod100 = rank % 100;
-  const suffix =
-    mod100 >= 11 && mod100 <= 13 ? 'th' :
-    mod10 === 1 ? 'st' :
-    mod10 === 2 ? 'nd' :
-    mod10 === 3 ? 'rd' : 'th';
-  return `${rank}${suffix}`;
-}
-
 /** Locate a word token in any language's vocabulary, recognizing inflected
  *  (feminine/plural) adjective forms as well as base forms. */
 function findToken(token: string): FoundWord | null {

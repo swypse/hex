@@ -10,6 +10,16 @@ Add a line under *Unreleased* with every player-visible change. `npm version pat
 - Stone bridges: a new skill after Bridges. A stone bridge crosses two water tiles, works like two tiles of stone road, and earthquakes and fire cannot destroy it
 
 ### Changed
+- The stalker's help says clearly what reveals it, above all staying beside an enemy village
+- Domination is counted down in a clear line below the points, on every player's turn
+- Quick capture is 15 turns shorter (45 turns with 4 players), because domination ends games sooner
+- Results window: a new title, white tribe names, no place labels, points closer to their names, and the quick capture line only when the bonus was received
+- The tribe description on the setup screen is as wide as the row of tribe icons
+- The setup screen shows stars and games played only to logged-in players
+- The setup screen has no stars in the background
+- The setup screen explains how to win in the selected mode
+- Bridges and stone bridges need at least one land end on your territory
+- Tribe icons have smooth round edges and selection rings
 - Cats start with the Archer skill instead of Shields
 - Aqua people start with the Water skill instead of Navigation, so they can build ports at once
 - Villagers start with 4 extra money instead of 8
@@ -35,6 +45,9 @@ Add a line under *Unreleased* with every player-visible change. `npm version pat
 - Map labels stay visible until hexes are smaller than 60 px
 
 ### Fixed
+- A win in exactly the last quick capture round gets the bonus
+- The buttons of the results window and the watch prompt fit narrow phones
+- The game over screen says "Victory by domination" when a game ends that way, and its points and the saved result include the final bonuses
 - Skill texts show the real prices of swordsmen, shields, catapults and knights, and say what Navigation and Forestry do
 - Tribe texts: Villagers start with +8 money, and Aqua people need the Water skill to build ports
 - Water and Forest Protection are described as +10 defense

@@ -56,7 +56,7 @@ export class GameStats {
     const known = new Set<number>(local ? [local.tribe, ...(local.knownTribes ?? [])] : []);
     let y = 0;
     ranked.forEach((p, rank) => {
-      y = drawPlayerStatsBlock(popup.content, cw, y, rank === 0, { player: p, place: rank + 1, map, known, dimmed: !p.isActive });
+      y = drawPlayerStatsBlock(popup.content, cw, y, rank === 0, { player: p, map, known, dimmed: !p.isActive });
     });
     popup.reflow();
   }

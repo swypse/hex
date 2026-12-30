@@ -241,6 +241,7 @@ describe('toolbarSpecs', () => {
     tile.settlement = null;
     tile.unit = null;
     tile.ownedBy = null;
+    by(0, 0).ownedBy = 0;
     const store = useGameStore.getState();
     store.setPlayers(store.players.map((p, i) => (i === 0 ? { ...p, skills: [SkillId.BRIDGES] } : p)));
     useGameStore.getState().setSelection({ kind: SelectionKind.TILE, q: 1, r: 0 });

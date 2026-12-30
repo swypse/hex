@@ -8,16 +8,18 @@ import { addPopupHint, PopupDialog } from './popup-dialog';
 
 export class WatchPromptDialog extends PopupDialog {
   mount(host: UIHost, root: Container): void {
-    const watch = new Button({ label: t('watch.watch'), width: 180, onClick: () => gameController.watchGame() });
-    const finish = new Button({ label: t('watch.finish'), width: 180, onClick: () => gameController.finishGameNow() });
     const popup = new Popup({
       app: host.app,
       title: t('watch.title'),
-      buttons: [watch, finish],
       closeOnBackdrop: false,
       closeOnEscape: false,
     });
 
+    const width = popup.buttonWidth(2, 180);
+    popup.setButtons([
+      new Button({ label: t('watch.watch'), width, onClick: () => gameController.watchGame() }),
+      new Button({ label: t('watch.finish'), width, onClick: () => gameController.finishGameNow() }),
+    ]);
     addPopupHint(popup, t('watch.body'));
 
     this.present(root, popup);

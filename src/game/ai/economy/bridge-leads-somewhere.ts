@@ -8,7 +8,7 @@ import type { Player } from '../../players';
  *  crossing for: unexplored ground, a foreign/free settlement, or foreign
  *  territory. */
 export function bridgeLeadsSomewhere(map: GameMap, tile: MapTile, player: Player): boolean {
-  const dir = bridgeDirFor(map, tile);
+  const dir = bridgeDirFor(map, tile, player.index);
   if (!dir) return false;
   for (const o of bridgeCoastOffsets(dir)) {
     const shore = tileAt(map, tile.q + o.q, tile.r + o.r);

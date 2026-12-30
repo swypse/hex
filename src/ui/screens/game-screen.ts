@@ -11,6 +11,7 @@ import { HudPlayers } from '../hud/hud-players';
 import { HudLoading } from '../hud/hud-loading';
 import { HudSeason } from '../hud/hud-season';
 import { HudWeather } from '../hud/hud-weather';
+import { HudDomination } from '../hud/hud-domination';
 import { HudTurn } from '../hud/hud-turn';
 import { HudResourcePanel } from '../hud/hud-resource-panel';
 import { HudSelected } from '../hud/hud-selected';
@@ -164,6 +165,7 @@ export class GameScreen implements ScreenController {
       scoreHud(),
       new HudPlayers(),
       new HudTurn(),
+      new HudDomination(),
       new HudSeason(),
       new HudWeather(),
       new HudWatchExit(),

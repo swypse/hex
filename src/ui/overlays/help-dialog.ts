@@ -1,4 +1,4 @@
-import { BitmapText, Container, Graphics, Sprite } from 'pixi.js';
+import { type Application, BitmapText, Container, Graphics, Sprite } from 'pixi.js';
 import { t } from '../../i18n';
 import { HELP_BUILDINGS, HELP_SHORTCUTS, HELP_WEATHER } from '../../game/help-catalog';
 import { resourceTokens } from '../../game/economy/resources';
@@ -73,6 +73,7 @@ export class HelpDialog extends PopupDialog {
   private tabs: ButtonGroup | null = null;
   private tabIds: HelpTab[] = [];
   private contentWidth = 0;
+  private app: Application | undefined;
   private destroyed = false;
   /** Where each unit type's row starts in the Units tab. */
   private unitRowY = new Map<UnitType, number>();
@@ -80,6 +81,7 @@ export class HelpDialog extends PopupDialog {
   mount(host: UIHost, root: Container): void {
     const s = useGameStore.getState();
     const close = (): void => useGameStore.getState().setOverlay(null);
+    this.app = host.app;
     const popup = new Popup({
       app: host.app,
       title: t('guide.title'),
@@ -277,7 +279,7 @@ export class HelpDialog extends PopupDialog {
       const opt = makeTribeOption(tr.name, `${tr.code}-icon.png`, () => {
         this.tribe = tr.id;
         this.renderBody();
-      }, tr.id === this.tribe, tr.color);
+      }, tr.id === this.tribe, tr.color, null, { app: this.app });
       // Only the circle: the names don't fit in a row of seven.
       opt.el.children.forEach((c) => {
         if (c instanceof BitmapText) c.visible = false;

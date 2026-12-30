@@ -23,8 +23,8 @@ Scout that vanishes after its first move and strikes unseen. Fragile (30 HP, 0 d
 | 20 | 20 | 0 | 1 | 30 | 9 money + 2 ore | 3 / 3 | 9 |
 
 - **Stealth on the first move.** The stalker spawns visible. Its first move after spawning enables stealth: it becomes invisible to every other player before the walk starts (the owner still sees it, slightly dimmed).
-- **Enable stealth.** A visible stalker can hide in place with the "Enable stealth" action, which uses its whole turn.
-- **Sneak attack.** Attacking from stealth **doubles** the stalker's attack (a 20-attack stalker strikes with 40) and reveals it.
-- **Bumping.** An enemy whose move would step onto a hidden stalker stops one cell short and reveals it; if the stalker was the first cell of the path, the enemy keeps its move.
+- **Enable stealth.** A visible stalker can hide in place with the "Enable stealth" action, which uses its whole turn. Moving hides it only once, on that first move.
+- **Sneak attack.** Attacking from stealth **doubles** the stalker's attack (a 20-attack stalker strikes with 40). Any attack, on a unit or a building, reveals it.
+- **Bumping.** An enemy whose move would step onto a hidden stalker stops one cell short and reveals it; if the stalker was the first cell of the path, the enemy keeps its move. A trapper that tries to trap its cell reveals it too.
 - **Hidden from enemies.** A hidden stalker is never shown as attackable, never blocks enemy pathing and is invisible to the AI.
-- **Ambush.** A hidden stalker may walk up to an enemy village (or hide beside it) and strike the unit inside from stealth. If it is still hidden beside an enemy village at the end of its owner's next turn, it is revealed and the village owner sees "Stalker in your village!". Walking away in time restarts the count. A stealthed stalker can never move onto an enemy village cell, even an empty one.
+- **Ambush.** A hidden stalker may walk up to an enemy village (or hide beside it) and strike the unit inside from stealth. If it is still hidden beside an enemy village at the end of its owner's next turn, it is revealed and the village owner sees "Stalker in your village!". Walking away in time restarts the count; moving to another cell beside an enemy village does not. A stealthed stalker can never move onto an enemy village cell, even an empty one.

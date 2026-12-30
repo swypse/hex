@@ -18,18 +18,14 @@ const AXES: { dir: BridgeDir; offsets: { q: number; r: number }[] }[] = [
   { dir: BridgeDir.NW, offsets: [{ q: 0, r: -1 }, { q: 0, r: 1 }] },
 ];
 
-function isLandShore(map: GameMap, tile: MapTile, offset: { q: number; r: number }): boolean {
-  const t = tileAt(map, tile.q + offset.q, tile.r + offset.r);
-  return t !== undefined && isSolidGround(t.terrain);
+/** Whether a bridge of player `owner` may rest on these two ends: both are land and at least one is the player's. */
+export function areBridgeEnds(ends: (MapTile | undefined)[], owner: number): boolean {
+  return ends.every((t) => t !== undefined && isSolidGround(t.terrain)) && ends.some((t) => t!.ownedBy === owner);
 }
 
-export function bridgeDirFor(map: GameMap, tile: MapTile): BridgeDir | null {
-  for (const axis of AXES) {
-    if (isLandShore(map, tile, axis.offsets[0]!) && isLandShore(map, tile, axis.offsets[1]!)) {
-      return axis.dir;
-    }
-  }
-  return null;
+/** The direction in which player `owner` can bridge `tile`, if any. */
+export function bridgeDirFor(map: GameMap, tile: MapTile, owner: number): BridgeDir | null {
+  return AXES.find((axis) => areBridgeEnds(axis.offsets.map((o) => tileAt(map, tile.q + o.q, tile.r + o.r)), owner))?.dir ?? null;
 }
 
 /** The two opposite-coast neighbour offsets for a bridge direction. */
@@ -43,13 +39,13 @@ export function hasBridge(tile: MapTile): boolean {
 
 export function canBuildBridge(map: GameMap, tile: MapTile, player: Player): boolean {
   if (!hasSkill(player, SkillId.BRIDGES)) return false;
-  return canBuildBridgeHere(map, tile);
+  return canBuildBridgeHere(map, tile, player);
 }
 
 /** Water-stretch preconditions for a bridge, without requiring the Bridges
  *  skill or the money to pay for it (used by the open-Bridges hint). */
-export function canBuildBridgeHere(map: GameMap, tile: MapTile): boolean {
-  return canHoldBridge(tile) && bridgeDirFor(map, tile) !== null;
+export function canBuildBridgeHere(map: GameMap, tile: MapTile, player: Player): boolean {
+  return canHoldBridge(tile) && bridgeDirFor(map, tile, player.index) !== null;
 }
 
 /** An empty water tile: no building, bridge or unit. */
@@ -66,11 +62,11 @@ export function buildBridge(map: GameMap, tile: MapTile, player: Player): boolea
  *  by the Villagers builder, whose eligibility was already checked by
  *  `canBuildBridgeHere` in `builderBuildable`. */
 export function buildBridgeIgnoringSkill(map: GameMap, tile: MapTile, player: Player): boolean {
-  return canBuildBridgeHere(map, tile) && payAndPlaceBridge(map, tile, player, builderPrice(BRIDGE_COST));
+  return canBuildBridgeHere(map, tile, player) && payAndPlaceBridge(map, tile, player, builderPrice(BRIDGE_COST));
 }
 
 function payAndPlaceBridge(map: GameMap, tile: MapTile, player: Player, cost: Resources = BRIDGE_COST): boolean {
-  const dir = bridgeDirFor(map, tile)!;
+  const dir = bridgeDirFor(map, tile, player.index)!;
   // A bridge is a road node: it may be paid by the networks it connects.
   if (!payAt(map, player, tile, cost, villagesJoinedBy(map, player.index, tile))) return false;
   tile.bridge = { owner: player.index, dir };

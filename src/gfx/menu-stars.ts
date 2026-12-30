@@ -6,17 +6,15 @@ const DRIFT = 10;
 const POINTER_SHARE = 0.3;
 const POINTER_EASE = 0.06;
 
-/** The menu screens' star background: a `StarField` that drifts slowly and
+/** The start screen's star background: a `StarField` that drifts slowly and
  *  shifts a little away from the pointer. */
 export class MenuStars {
   private readonly field: StarField;
   private readonly pointer = { x: 0, y: 0, easedX: 0, easedY: 0 };
 
-  /** `parent` receives the field at child `index` (default: on top). */
-  constructor(private readonly app: Application, parent: Container, index?: number) {
+  constructor(private readonly app: Application, parent: Container) {
     this.field = new StarField(app, this.pan);
-    if (index === undefined) parent.addChild(this.field.el);
-    else parent.addChildAt(this.field.el, index);
+    parent.addChild(this.field.el);
     window.addEventListener('pointermove', this.onPointerMove);
   }
 

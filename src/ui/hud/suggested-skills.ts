@@ -52,7 +52,7 @@ export function suggestedSkillActions(tile: MapTile, human: Player): SuggestedSk
     if (isMountainType(tile.terrain) && hasSkill(human, SkillId.SCIENCE) && !hasSkill(human, SkillId.GEOLOGY)) {
       push(SkillId.GEOLOGY, t('ui.opengeology'));
     }
-    if (isWaterType(tile.terrain) && hasSkill(human, SkillId.RIDING) && !hasSkill(human, SkillId.BRIDGES) && canBuildBridgeHere(map, tile)) {
+    if (isWaterType(tile.terrain) && hasSkill(human, SkillId.RIDING) && !hasSkill(human, SkillId.BRIDGES) && canBuildBridgeHere(map, tile, human)) {
       push(SkillId.BRIDGES, t('ui.openbridges'));
     }
     if (hasSkill(human, SkillId.BRIDGES) && !hasSkill(human, SkillId.STONE_BRIDGES) && stoneBridgeSite(map, tile, human)) {

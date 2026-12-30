@@ -19,7 +19,7 @@ function player(skills: SkillId[] = [SkillId.STONE_BRIDGES]): Player {
   };
 }
 
-/** Land everywhere but two water tiles: (0,0) and its neighbour along `dir`. */
+/** Land everywhere but two water tiles: (0,0) and its neighbour along `dir`; the end next to (0,0) is owned. */
 function gap(dir: BridgeDir): { map: GameMap; a: MapTile; b: MapTile } {
   const map = makeTestMap();
   for (const t of map.tiles) {
@@ -30,6 +30,7 @@ function gap(dir: BridgeDir): { map: GameMap; a: MapTile; b: MapTile } {
   const a = tileAt(map, 0, 0)!;
   const b = tileAt(map, step.q, step.r)!;
   a.terrain = b.terrain = TileType.Water;
+  tileAt(map, -step.q, -step.r)!.ownedBy = 0;
   return { map, a, b };
 }
 
@@ -70,6 +71,18 @@ describe('stone bridges', () => {
     b.exploredBy = [0];
     b.terrain = TileType.GrasslandLand;
     expect(canBuildStoneBridge(map, a, player())).toBe(false);
+  });
+
+  it('needs one owned land end, from either tile', () => {
+    const { map, a, b } = gap(BridgeDir.WE);
+    const [near, far] = [tileAt(map, a.q * 2 - b.q, a.r * 2 - b.r)!, tileAt(map, b.q * 2 - a.q, b.r * 2 - a.r)!];
+    const can = (): boolean[] => [a, b].map((t) => canBuildStoneBridge(map, t, player()));
+    expect(can()).toEqual([true, true]);
+    near.ownedBy = 1;
+    a.ownedBy = b.ownedBy = 0;
+    expect(can()).toEqual([false, false]);
+    far.ownedBy = 0;
+    expect(can()).toEqual([true, true]);
   });
 
   it('falls with both halves, does not burn and scores once', () => {

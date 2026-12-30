@@ -141,4 +141,22 @@ describe('center message notifications', () => {
     await present(gc, { type: GameEventType.DOMINATION, playerIndex: 0, roundsLeft: 1 });
     expect(centerMessage()).toBe('Unknown tribe: map domination! Turns to victory: 1. Take a village back.');
   });
+
+  it('has the final scores and the finished domination streak when the game over screen opens', async () => {
+    const sim = (gc as { sim: Simulator }).sim;
+    sim.domination = { playerIndex: 1, rounds: 5 };
+    sim.players[1]!.score = 280;
+    sim.bonusAwarded = true;
+    useGameStore.setState({
+      players: sim.players.map((p) => ({ ...p, score: 0 })), domination: { playerIndex: 1, rounds: 4 }, bonusAwarded: false, winnerIndex: null, gameOver: false,
+    });
+    const seen: unknown[] = [];
+    const unsub = useGameStore.subscribe((s, prev) => {
+      if (s.gameOver && !prev.gameOver) seen.push([s.winnerIndex, s.players[1]!.score, s.domination?.rounds, s.bonusAwarded]);
+    });
+    await present(gc, { type: GameEventType.GAME_OVER, winnerIndex: 1, bonus: 0 });
+    unsub();
+    useGameStore.setState({ gameOver: false, winnerIndex: null, domination: null, bonusAwarded: false });
+    expect(seen).toEqual([[1, 280, 5, true]]);
+  });
 });

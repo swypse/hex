@@ -1,5 +1,6 @@
-import { BitmapText, Container, Graphics, Sprite, Texture } from 'pixi.js';
+import { type Application, BitmapText, Container, Sprite, Texture } from 'pixi.js';
 import { makeIcon } from './icon';
+import { makeSmoothCircle } from './smooth-circle';
 import { makeActionButtonIcon } from '../../gfx/action-button-icons';
 import { makeLabel } from '../../gfx/label';
 import { TRIBE_STARS_HEIGHT } from './tribe-layout';
@@ -26,6 +27,8 @@ export interface TribeOption {
 }
 
 const RADIUS = 28;
+/** Width of the ring around the selected tribe. */
+const SELECTION_RING = 4;
 const LINE_GAP = 2;
 const STAR_SIZE = 14;
 const GAMES_GAP = 4;
@@ -34,6 +37,8 @@ const GAMES_HEIGHT = 16;
 const DIM_NAME_ALPHA = 0.5;
 
 export interface TribeOptionExtras {
+  /** When given, the circle, its ring and the clipping are baked smooth instead of drawn live. */
+  app?: Application;
   /** Star size in px (default 14). */
   starSize?: number;
   /** Tribe-name text size (default `FontSize.SMALL`). */
@@ -127,38 +132,6 @@ const NAME_LINE = 14;
 /** Peak lift (px) of the icon hop. */
 const BOUNCE_LIFT = 22;
 
-/** Supersampling of the baked mask circle. */
-const MASK_SCALE = 4;
-let circleMask: Texture | null = null;
-
-/** Anti-aliased circle alpha mask. A Graphics mask is stencil-clipped (hard,
- *  jagged edge, esp. with antialias off on phones); a sprite mask is smooth. */
-function circleMaskSprite(): Sprite | Graphics {
-  try {
-    circleMask ??= bakeCircleMask();
-  } catch {
-    // No canvas 2D (headless): fall back to a hard-edged stencil mask.
-    return new Graphics().circle(0, 0, RADIUS).fill(THEME.white);
-  }
-  const sprite = new Sprite(circleMask);
-  sprite.anchor.set(0.5);
-  sprite.width = sprite.height = RADIUS * 2;
-  return sprite;
-}
-
-function bakeCircleMask(): Texture {
-  const size = RADIUS * 2 * MASK_SCALE;
-  const canvas = document.createElement('canvas');
-  canvas.width = size;
-  canvas.height = size;
-  const ctx = canvas.getContext('2d')!;
-  ctx.fillStyle = '#fff';
-  ctx.beginPath();
-  ctx.arc(size / 2, size / 2, size / 2, 0, Math.PI * 2);
-  ctx.fill();
-  return Texture.from(canvas);
-}
-
 /** Two-worded tribe names ("Sand people", "Aqua people", ...) wrap onto two
  *  stacked lines under the circle; single-word names stay on one line. */
 function nameLines(name: string): string[] {
@@ -181,8 +154,12 @@ export function makeTribeOption(
   const nameSize = extras.nameSize ?? FontSize.SMALL;
   const nameLine = Math.max(NAME_LINE, nameSize);
   const el = new Container();
-  const circle = new Graphics();
-  const clip = circleMaskSprite();
+  const disc = { radius: RADIUS, fill: THEME.white, stroke: THEME.white, strokeWidth: 1, alignment: 1 };
+  const circle = makeSmoothCircle(extras.app, disc);
+  // Outer stroke (alignment 0 = outside the path): the selection ring never covers the icon.
+  const selectedCircle = makeSmoothCircle(extras.app, { radius: RADIUS, fill: THEME.white, stroke: color, strokeWidth: SELECTION_RING, alignment: 0 });
+  // A shape mask clips with a hard, jagged edge; a baked circle fades it out smoothly.
+  const clip = makeSmoothCircle(extras.app, disc);
   const icon = makeIcon(iconFile, 60);
   icon.position.set(0, 0);
   icon.mask = clip;
@@ -194,17 +171,15 @@ export function makeTribeOption(
     el.addChild(label);
     return label;
   });
-  el.addChild(circle, clip, icon);
+  el.addChild(circle, selectedCircle, clip, icon);
   // These hop and squash about the circle's bottom edge; the name and stars stay put.
-  const body = [circle, clip, icon];
+  const body = [circle, selectedCircle, clip, icon];
   el.eventMode = 'static';
   el.cursor = 'pointer';
   el.on('pointertap', onClick);
-  // Outer stroke (alignment 0 = outside the path): applying or removing the
-  // selection stroke never shifts the circle or covers its icon.
   const setSelected = (s: boolean): void => {
-    circle.clear().circle(0, 0, RADIUS).fill(THEME.white);
-    if (s) circle.stroke({ width: 4, color, alignment: 0 });
+    circle.visible = !s;
+    selectedCircle.visible = s;
     if (extras.plainSelection) for (const label of labels) label.alpha = s ? 1 : DIM_NAME_ALPHA;
   };
   setSelected(selected);

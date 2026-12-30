@@ -15,8 +15,8 @@ Contents: [Modes](#game-modes) · [Multiplayer](#multiplayer) · [Tribes](#tribe
 Chosen on the setup screen.
 
 1. **Capture the map** — a player wins by owning all non-free villages, or by **domination**: at 5 round ends in a row
-   owning more than half of all owned villages and at least 2 more than any other player. The HUD and a message count the
-   rounds down; losing the majority resets the count. The game ends with the round, not at the final capture. Winning the map within `20 + 10 × players` turns (quick capture)
+   owning more than half of all owned villages and at least 2 more than any other player. A line below the points and a message count the
+   rounds down; losing the majority resets the count. The game ends with the round, not at the final capture. Winning the map within `5 + 10 × players` turns (quick capture)
    gives a `players × 20` point bonus.
 2. **30 Turns** — the game ends after turn 30 is played; the highest score wins.
 
@@ -213,10 +213,10 @@ veterans.
   cut to a third; earthquakes do not destroy it, but tornadoes, siege and enemy units do. Drawn wider, in dark grey. The
   AI does not build stone roads.
 - **Bridge** — 10 wood + 15 money + 5 stone, needs *Bridges*. On a water tile between two land hexes: walkable by land
-  units, ships still sail under it, connects roads. Needs no ownership or connection. Not on a port or temple; ports and
+  units, ships still sail under it, connects roads. At least one of the two land hexes must be yours; the water and the other end may be anyone's. Not on a port or temple; ports and
   temples not on a bridge.
 - **Stone bridge** — 10 wood + 15 stone + 20 money, needs *Stone bridges*. Like a bridge, but over two water tiles in a
-  line with land at both ends (all explored); either water tile can be selected to build it. Both tiles act as stone road (move cost cut to
+  line with land at both ends, at least one of them yours (all explored); either water tile can be selected to build it. Both tiles act as stone road (move cost cut to
   a third, 1 money upkeep each). Earthquakes and fire do not harm it; tornadoes, siege and units standing on it destroy
   both halves at once. A unit on the other half stays there and can still walk ashore. Counts as one bridge for score. The AI and builders do not build stone bridges.
 - **Port connections** — own ports of one stretch of own or free (unowned) water connect automatically (water owned by

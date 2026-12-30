@@ -1,6 +1,5 @@
 import { t } from '../../i18n';
 import { Container, Graphics } from 'pixi.js';
-import { placeWord } from '../../i18n/lists';
 import { tribeById } from '../../game/tribes';
 import { UNKNOWN_TRIBE_COLOR } from '../../game/discovery';
 import { gameOverRows, totalScore } from '../../game/score';
@@ -11,13 +10,6 @@ import { makeIconChip } from '../kit/tribe-chip';
 import { makeLabel } from '../../gfx/label';
 import { FontSize, GameFont } from '@enums';
 import { THEME } from '../../gfx/theme';
-
-export function placeColor(place: number): number {
-  if (place === 1) return THEME.medals[0];
-  if (place === 2) return THEME.medals[1];
-  if (place === 3) return THEME.medals[2];
-  return THEME.textDim;
-}
 
 const CHIP_SIZE = 32;
 const HEADER_LINE = 40;
@@ -31,10 +23,6 @@ const BLOCK_GAP = 14;
 
 export interface PlayerBlockOptions {
   player: Player;
-  /** 1-based place in the ranking. */
-  place: number;
-  /** The game-over look: the place ("1st") beside the score and the name in the tribe colour. */
-  gameOver?: boolean;
   map: GameMap;
   /** Tribes the local player knows; others show as "Unknown tribe". */
   known: Set<number>;
@@ -44,14 +32,13 @@ export interface PlayerBlockOptions {
   dimmed?: boolean;
 }
 
-/** Draws one player's stats block (header with tribe chip, name, score and
- *  optional place; score breakdown rows; achievements) into `content` starting at `y`,
+/** Draws one player's stats block (header with tribe chip, name and
+ *  score; score breakdown rows; achievements) into `content` starting at `y`,
  *  with a divider above it unless it is the first block. Returns the y below. */
 export function drawPlayerStatsBlock(content: Container, cw: number, y: number, first: boolean, o: PlayerBlockOptions): number {
-  const { player: p, place, map } = o;
+  const { player: p, map } = o;
   const pTribe = tribeById(p.tribe);
   const knownTribe = pTribe !== undefined && o.known.has(p.tribe);
-  const tribeColor = knownTribe ? pTribe!.color : UNKNOWN_TRIBE_COLOR;
   const tribeName = knownTribe ? pTribe!.name : t('ui.unknownTribe');
 
   if (!first) {
@@ -77,7 +64,7 @@ export function drawPlayerStatsBlock(content: Container, cw: number, y: number, 
     content.addChild(unknown);
   }
 
-  const name = makeLabel(tribeName, { font: GameFont.SEMIBOLD, fontSize: FontSize.SMALL, fill: o.dimmed ? THEME.textDim : o.gameOver ? tribeColor : THEME.white });
+  const name = makeLabel(tribeName, { font: GameFont.SEMIBOLD, fontSize: FontSize.SMALL, fill: o.dimmed ? THEME.textDim : THEME.white });
   name.anchor.set(0, 0.5);
   name.position.set(CHIP_SIZE + 8, headerCentre);
   content.addChild(name);
@@ -87,12 +74,6 @@ export function drawPlayerStatsBlock(content: Container, cw: number, y: number, 
   scoreLabel.anchor.set(1, 0.5);
   scoreLabel.position.set(cw, headerCentre);
   content.addChild(scoreLabel);
-  if (o.gameOver) {
-    const placeLabel = makeLabel(placeWord(place), { fontSize: FontSize.VERY_SMALL, fill: placeColor(place) });
-    placeLabel.anchor.set(1, 0.5);
-    placeLabel.position.set(cw - scoreLabel.width - 8, headerCentre);
-    content.addChild(placeLabel);
-  }
 
   y += HEADER_LINE + HEADER_GAP;
 
@@ -116,7 +97,7 @@ export function drawPlayerStatsBlock(content: Container, cw: number, y: number, 
 
   const achievementIds = unlockedAchievements(p);
   if (achievementIds.length > 0) {
-    const achTitle = makeLabel(t('stats.detailAchievements'), { font: GameFont.SEMIBOLD, fontSize: FontSize.VERY_SMALL, fill: THEME.white });
+    const achTitle = makeLabel(t('stats.detailAchievements'), { fontSize: FontSize.VERY_SMALL, fill: THEME.white });
     achTitle.anchor.set(0, 0);
     achTitle.position.set(0, y);
     content.addChild(achTitle);

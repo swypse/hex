@@ -38,54 +38,57 @@ function isolateWater(map: GameMap, q: number, r: number): void {
   }
 }
 
-/** Water at (1,0) with land shores (0,0)/(2,0); every other neighbour water. */
+/** Water at (1,0) with land shores (0,0)/(2,0); the first shore is owned, every other neighbour water. */
 function weGap(): GameMap {
   const map = makeTestMap();
   isolateWater(map, 1, 0);
   tileAt(map, 1, 0)!.terrain = TileType.Water;
   tileAt(map, 0, 0)!.terrain = TileType.GrasslandLand;
+  tileAt(map, 0, 0)!.ownedBy = 0;
   tileAt(map, 2, 0)!.terrain = TileType.GrasslandLand;
   return map;
 }
 
-/** Water at (1,0) with land shores (2,-1)/(0,1); every other neighbour water. */
+/** Water at (1,0) with land shores (2,-1)/(0,1); the first shore is owned, every other neighbour water. */
 function neGap(): GameMap {
   const map = makeTestMap();
   isolateWater(map, 1, 0);
   tileAt(map, 1, 0)!.terrain = TileType.Water;
   tileAt(map, 2, -1)!.terrain = TileType.GrasslandLand;
+  tileAt(map, 2, -1)!.ownedBy = 0;
   tileAt(map, 0, 1)!.terrain = TileType.GrasslandLand;
   return map;
 }
 
-/** Water at (1,0) with land shores (1,-1)/(1,1); every other neighbour water. */
+/** Water at (1,0) with land shores (1,-1)/(1,1); the first shore is owned, every other neighbour water. */
 function nwGap(): GameMap {
   const map = makeTestMap();
   isolateWater(map, 1, 0);
   tileAt(map, 1, 0)!.terrain = TileType.Water;
   tileAt(map, 1, -1)!.terrain = TileType.GrasslandLand;
+  tileAt(map, 1, -1)!.ownedBy = 0;
   tileAt(map, 1, 1)!.terrain = TileType.GrasslandLand;
   return map;
 }
 
 describe('bridgeDirFor', () => {
   it('detects the horizontal we axis', () => {
-    expect(bridgeDirFor(weGap(), tileAt(weGap(), 1, 0)!)).toBe(BridgeDir.WE);
+    expect(bridgeDirFor(weGap(), tileAt(weGap(), 1, 0)!, 0)).toBe(BridgeDir.WE);
   });
 
   it('detects the ne diagonal axis', () => {
-    expect(bridgeDirFor(neGap(), tileAt(neGap(), 1, 0)!)).toBe(BridgeDir.NE);
+    expect(bridgeDirFor(neGap(), tileAt(neGap(), 1, 0)!, 0)).toBe(BridgeDir.NE);
   });
 
   it('detects the nw diagonal axis', () => {
-    expect(bridgeDirFor(nwGap(), tileAt(nwGap(), 1, 0)!)).toBe(BridgeDir.NW);
+    expect(bridgeDirFor(nwGap(), tileAt(nwGap(), 1, 0)!, 0)).toBe(BridgeDir.NW);
   });
 
   it('returns null when every neighbour is water', () => {
     const map = weGap();
     tileAt(map, 0, 0)!.terrain = TileType.Water;
     tileAt(map, 2, 0)!.terrain = TileType.Water;
-    expect(bridgeDirFor(map, tileAt(map, 1, 0)!)).toBeNull();
+    expect(bridgeDirFor(map, tileAt(map, 1, 0)!, 0)).toBeNull();
   });
 });
 
@@ -107,6 +110,31 @@ describe('canBuildBridge', () => {
     water.bridge = { owner: 0, dir: BridgeDir.WE };
     expect(canBuildBridge(map, water, player([SkillId.BRIDGES]))).toBe(false);
     water.bridge = null;
+  });
+});
+
+describe('bridge ownership', () => {
+  const bridges = player([SkillId.BRIDGES]);
+
+  it('needs one owned land end, whoever owns the water and the other end', () => {
+    const map = weGap();
+    const [near, water, far] = [tileAt(map, 0, 0)!, tileAt(map, 1, 0)!, tileAt(map, 2, 0)!];
+    far.ownedBy = 1;
+    expect(canBuildBridge(map, water, bridges)).toBe(true);
+    near.ownedBy = null;
+    expect(canBuildBridge(map, water, bridges)).toBe(false);
+    water.ownedBy = 0;
+    expect(canBuildBridge(map, water, bridges)).toBe(false);
+    far.ownedBy = 0;
+    expect(canBuildBridge(map, water, bridges)).toBe(true);
+  });
+
+  it('lies along the axis with the owned end when several would fit', () => {
+    const map = weGap();
+    tileAt(map, 0, 0)!.ownedBy = null;
+    for (const [q, r] of [[1, -1], [1, 1]] as const) tileAt(map, q, r)!.terrain = TileType.GrasslandLand;
+    tileAt(map, 1, 1)!.ownedBy = 0;
+    expect(bridgeDirFor(map, tileAt(map, 1, 0)!, 0)).toBe(BridgeDir.NW);
   });
 });
 

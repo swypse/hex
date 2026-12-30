@@ -13,9 +13,9 @@ export const GAME_MODE_NAMES: Record<GameMode, string> = {
 export const TURNS30_LIMIT = 30;
 
 /** Capture-mode turns a game may last before the quick-capture bonus is lost:
- *  `20 + 10 × players`. */
+ *  `5 + 10 × players`. Hard AI games that end by domination keep it in about 4 of 10 games with 4 players. */
 export function quickCaptureTurnsCount(playerCount: number): number {
-  return 20 + 10 * playerCount;
+  return 5 + 10 * playerCount;
 }
 
 /** Bonus points awarded to the winner when capture mode ends within

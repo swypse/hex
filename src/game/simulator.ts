@@ -1408,7 +1408,7 @@ export class Simulator {
         this.resetUnitFlags();
         this.evaluateAchievementsForAll();
         if (sliced) yield;
-        if (this.checkEndConditions()) return;
+        if (this.checkEndConditions(true)) return;
         const hasActiveHuman = this.players.some((p) => p.isActive && p.isHuman);
         if (!hasActiveHuman) return;
       }
@@ -1630,7 +1630,9 @@ export class Simulator {
     }
   }
 
-  private checkEndConditions(): boolean {
+  /** Ends the game when its mode's conditions are met. At a round's end the turn counter is already on the next
+   *  round (`roundEnded`): the game is over on the last round played. */
+  private checkEndConditions(roundEnded = false): boolean {
     if (this.mode === GameMode.TURNS30 && this.turn > TURNS30_LIMIT) {
       this.turn = TURNS30_LIMIT;
       awardTempleScores(this.map, this.players);
@@ -1641,6 +1643,7 @@ export class Simulator {
     if (this.mode === GameMode.CAPTURE) {
       const w = captureWinnerIndex(this.map) ?? this.dominationWinnerIndex();
       if (w !== null) {
+        if (roundEnded) this.turn -= 1;
         awardTempleScores(this.map, this.players);
         awardAchievementScores(this.players);
         this.endGame(w);

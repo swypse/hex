@@ -2,10 +2,9 @@ import { BridgeDir, BridgeHalf, RoadKind, SkillId } from '@enums';
 import { isExploredFor } from '../map/explore';
 import type { GameMap, MapTile } from '../map/map-gen';
 import { tileAt } from '../map/tile-index';
-import { isSolidGround } from '../map/tile-types';
 import type { Player } from '../players';
 import { hasSkill } from '../skills';
-import { bridgeCoastOffsets, canHoldBridge } from './bridges';
+import { areBridgeEnds, bridgeCoastOffsets, canHoldBridge } from './bridges';
 import type { Resources } from './resources';
 import { placeRoad } from './road-kind';
 import { canAffordAt, payAt, villagesJoinedBy } from './stock';
@@ -19,7 +18,7 @@ interface StoneBridgeSite {
   other: MapTile;
 }
 
-/** How a stone bridge with one half on `tile` would lie: two free water tiles in a line between two shores. */
+/** How a stone bridge with one half on `tile` would lie: two free water tiles in a line between two shores, one of them the player's. */
 export function stoneBridgeSite(map: GameMap, tile: MapTile, player: Player): StoneBridgeSite | null {
   if (!canHoldBridge(tile)) return null;
   for (const dir of Object.values(BridgeDir)) {
@@ -27,7 +26,7 @@ export function stoneBridgeSite(map: GameMap, tile: MapTile, player: Player): St
       const at = (n: number): MapTile | undefined => tileAt(map, tile.q + step.q * n, tile.r + step.r * n);
       const [near, other, far] = [at(-1), at(1), at(2)];
       if (!near || !other || !far || !canHoldBridge(other)) continue;
-      if (!isSolidGround(near.terrain) || !isSolidGround(far.terrain)) continue;
+      if (!areBridgeEnds([near, far], player.index)) continue;
       if (![near, other, far].every((t) => isExploredFor(t, player.index))) continue;
       return { dir, half: i === 0 ? BridgeHalf.FIRST : BridgeHalf.SECOND, other };
     }

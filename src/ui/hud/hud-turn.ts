@@ -1,6 +1,5 @@
 import { Container, BitmapText } from 'pixi.js';
 
-import { dominationRoundsLeft } from '../../game/domination';
 import { knownTribeName } from '../../game/known-tribe-name';
 import { useGameStore } from '../../store/game-store';
 import { type UIHost, type Widget } from '../host';
@@ -61,12 +60,6 @@ export class HudTurn implements Widget {
             mode: t(s.mode === GameMode.CAPTURE ? 'mode.capture' : 'mode.turns30'),
             turn: s.turn,
           });
-      if (s.domination && !s.gameOver) {
-        this.text.text += t('hud.turn.domination', {
-          tribe: knownTribeName(s.players, s.localPlayerIndex, s.domination.playerIndex),
-          turns: dominationRoundsLeft(s.domination),
-        });
-      }
     }
     const barW = this.host.app.screen.width;
     this.text.position.set(barW / 2, TURN_BAR_HEIGHT / 2 - 4);

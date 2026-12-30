@@ -112,6 +112,7 @@ describe('HudSelected skill unlock hints', () => {
     const water = tileAt(map, 0, 0)!;
     water.terrain = TileType.Water;
     water.height = 0;
+    tileAt(map, 1, 0)!.ownedBy = 0;
     setup(map, water, [SkillId.RIDING]);
     hud = new HudSelected();
     hud.mount(makeHost(), new Container());

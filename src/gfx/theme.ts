@@ -23,8 +23,6 @@ export const THEME = {
   chipBg: 0x373748,
   /** Anything selected, focused or pulsing. */
   highlight: 0xffd700,
-  /** Places 1, 2 and 3. */
-  medals: [0xffd700, 0xc0c0c0, 0xcd7f32],
   status: {
     good: 0x49cc5d,
     goodText: 0x7be08a,

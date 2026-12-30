@@ -141,6 +141,8 @@ export interface EventHost {
   centerOnCell(q: number, r: number): Promise<void>;
   exploredKeysFor(playerIndex: number): Set<string>;
   saveGame(): void;
+  /** Copies the players, the domination streak and the quick capture bonus to the store. */
+  syncStandings(): void;
   /** Opens the popup for a waiting trade proposal, if any. */
   promptTrade(): void;
 }
@@ -1516,6 +1518,8 @@ export class EventPresenter {
 
   private presentGameOver(winnerIndex: number, bonus: number): void {
     const store = useGameStore.getState();
+    // The game over screen and the saved result read the store as soon as the game is over.
+    this.host.syncStandings();
     store.setWinnerIndex(winnerIndex);
     store.setGameOver(true);
     store.setAiActive(false);

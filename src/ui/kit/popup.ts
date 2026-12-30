@@ -87,6 +87,10 @@ export class Popup {
   get contentWidth(): number {
     return this._contentWidth;
   }
+  /** Width for each of `count` equal footer buttons: `max`, or less when they would not fit the card. */
+  buttonWidth(count: number, max: number): number {
+    return Math.min(max, Math.floor((this._contentWidth - BUTTON_GAP * (count - 1)) / count));
+  }
   /** Inner content area height in px. Fixed-height popups know it immediately. */
   get contentAreaHeight(): number {
     return this.contentHeight;

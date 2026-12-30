@@ -173,6 +173,16 @@ describe('stalker village stealth', () => {
     expect(s.drainEvents().find((e) => e.type === GameEventType.STALKER_SPOTTED)).toMatchObject({ villageQ: 2, villageR: 0 });
   });
 
+  it('moving to another cell beside the village does not restart the count', () => {
+    const s = freshTwoPlayerSim();
+    villageAt(s, 2, 0, 1);
+    const st = placeIn(s, 0, UnitType.STALKER, 1, 0, { isStealthed: true, firstMoveStealthDone: true });
+    endRound(s);
+    expect(s.applyCommand({ type: CommandType.MOVE, unitId: st.id, q: 1, r: 1 })).toBe(true);
+    s.applyCommand({ type: CommandType.END_TURN });
+    expect(st.isStealthed).toBe(false);
+  });
+
   it('walking away in time keeps it hidden and restarts the count', () => {
     const s = freshTwoPlayerSim();
     villageAt(s, 2, 0, 1);

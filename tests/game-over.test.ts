@@ -1,7 +1,7 @@
 import { GameMode, Screen } from '@enums';
 import { afterEach, describe, expect, it } from 'vitest';
 import { Container, Sprite, BitmapText } from 'pixi.js';
-import { GameOver, placeColor } from '../src/ui/overlays/game-over';
+import { GameOver } from '../src/ui/overlays/game-over';
 import { useGameStore } from '../src/store/game-store';
 import { gameController } from '../src/controller/game-controller';
 import { type UIHost } from '../src/ui/host';
@@ -10,7 +10,8 @@ import { buildPlayers } from '../src/game/players';
 import { Tribe, tribeById } from '../src/game/tribes';
 import { SeededRandom } from '../src/util/random';
 import { Simulator } from '../src/game/simulator';
-import { placeWord } from '../src/i18n/lists';
+import { THEME } from '../src/gfx/theme';
+import type { DominationState } from '../src/game/domination';
 
 function makeHost(): UIHost {
   return {
@@ -26,21 +27,12 @@ function fakeCanvasContext() {
   };
 }
 
-describe('GameOver placeColor', () => {
-  it('uses gold, silver, bronze, gray for places 1-4', () => {
-    expect(placeColor(1)).toBe(0xffd700);
-    expect(placeColor(2)).toBe(0xc0c0c0);
-    expect(placeColor(3)).toBe(0xcd7f32);
-    expect(placeColor(4)).toBe(0x888888);
-  });
-});
-
 describe('GameOver screen', () => {
   let screen: GameOver;
   let root: Container;
   const originalSim = (gameController as unknown as { sim: unknown }).sim;
 
-  const mount = (opts?: { score?: number; turn?: number }, hostOverride?: UIHost): Container => {
+  const mount = (opts?: { score?: number; turn?: number; bonusAwarded?: boolean; domination?: DominationState }, hostOverride?: UIHost): Container => {
     const map = makeTestMap(3);
     const players = buildPlayers(Tribe.Villagers, 2, new SeededRandom(42));
     players[0]!.score = opts?.score ?? 100;
@@ -57,7 +49,7 @@ describe('GameOver screen', () => {
       createElement: () => ({ getContext: () => fakeCanvasContext(), width: 0, height: 0 }),
     };
     useGameStore.setState({
-      screen: Screen.GAME, players, localPlayerIndex: 0, winnerIndex: 0, mode: GameMode.CAPTURE, bonusAwarded: false, turn: opts?.turn ?? 27,
+      screen: Screen.GAME, players, localPlayerIndex: 0, winnerIndex: 0, mode: GameMode.CAPTURE, bonusAwarded: opts?.bonusAwarded ?? false, domination: opts?.domination ?? null, turn: opts?.turn ?? 27, expectedTurns: sim.expectedTurns,
     });
     root = new Container();
     screen = new GameOver();
@@ -149,12 +141,69 @@ describe('GameOver screen', () => {
     }
   });
 
-  it('shows place words for each rank', () => {
+  const labels = (r: Container): BitmapText[] => {
+    const out: BitmapText[] = [];
+    const walk = (c: Container): void => {
+      for (const ch of c.children) {
+        if (ch instanceof BitmapText) out.push(ch);
+        walk(ch as Container);
+      }
+    };
+    walk(r);
+    return out;
+  };
+
+  it('is titled Results and shows no place labels', () => {
+    const texts = allTexts(mount());
+    expect(texts).toContain('Results');
+    expect(texts.some((t) => /^\d+(st|nd|rd|th)$/.test(t))).toBe(false);
+  });
+
+  it('writes tribe names in white', () => {
     const r = mount();
-    const texts = allTexts(r);
-    expect(texts.includes(placeWord(1))).toBe(true);
-    expect(texts.includes(placeWord(2))).toBe(true);
-    expect(texts.includes(placeWord(3))).toBe(true);
+    const { players } = useGameStore.getState();
+    const names = labels(r).filter((l) => players.some((p) => l.text === tribeById(p.tribe)!.name || l.text.includes(`(${tribeById(p.tribe)!.name})`)));
+    expect(names.length).toBe(players.length + 1);
+    expect(names.every((l) => l.style.fill === THEME.white)).toBe(true);
+  });
+
+  it('keeps the points close to their labels, in a centred column narrower than the popup', () => {
+    const r = mount();
+    const all = labels(r);
+    const mode = all.find((l) => l.text.startsWith('Mode:'))!;
+    const kills = all.find((l) => l.text === 'Kills')!;
+    const column = kills.parent!;
+    const right = Math.max(...column.children.filter((c) => c instanceof BitmapText).map((c) => c.x));
+    expect(right).toBeLessThanOrEqual(280);
+    expect(column.x + right / 2).toBe(mode.x);
+  });
+
+  it('keeps the buttons inside the popup on a narrow phone', () => {
+    const host = makeHost();
+    (host.app.screen as { width: number }).width = 360;
+    mount(undefined, host);
+    const { popup } = screen as unknown as { popup: { width: number; buttons: { x: number; boxWidth: number }[] } };
+    expect(popup.buttons.length).toBe(2);
+    for (const b of popup.buttons) {
+      expect(b.x).toBeGreaterThanOrEqual(0);
+      expect(b.x + b.boxWidth).toBeLessThanOrEqual(popup.width);
+    }
+  });
+
+  it('names the quick capture bonus only when it was received', () => {
+    expect(allTexts(mount({ turn: 10 })).some((t) => t.startsWith('Quick capture'))).toBe(false);
+    expect(allTexts(mount({ turn: 10, bonusAwarded: true }))).toContain('Quick capture bonus within 35 turns');
+  });
+
+  it('puts the domination line centred, as far below the mode as the quick capture line', () => {
+    const domination = { playerIndex: 0, rounds: 5 };
+    const line = (r: Container, start: string): BitmapText => labels(r).find((l) => l.text.startsWith(start))!;
+    const quick = line(mount({ bonusAwarded: true }), 'Quick capture bonus');
+    const won = line(mount({ domination }), 'Victory by domination');
+    expect([won.x, won.y, won.anchor.x]).toEqual([quick.x, quick.y, 0.5]);
+    const both = mount({ domination, bonusAwarded: true });
+    const step = won.y - line(both, 'Mode:').y;
+    expect(line(both, 'Quick capture bonus').y - line(both, 'Victory by domination').y).toBe(step);
   });
 
   it('shows the game turn count', () => {
@@ -177,8 +226,8 @@ describe('GameOver screen', () => {
     expect(texts.some((t) => t === 'Achievements')).toBe(false);
   });
 
-  it('shows the quick-capture bonus row for the winner when within budget', () => {
-    const r = mount({ turn: 10 });
+  it('shows the quick-capture bonus row for the winner when it was received', () => {
+    const r = mount({ turn: 10, bonusAwarded: true });
     const texts = allTexts(r);
     expect(texts.includes('Quick capture')).toBe(true);
     // 3 players × 20 = 60 points.
@@ -186,7 +235,7 @@ describe('GameOver screen', () => {
   });
 
   it('hides the quick-capture row when the win is too slow', () => {
-    const r = mount({ turn: 51 });
+    const r = mount({ turn: 36 });
     expect(allTexts(r).some((t) => t === 'Quick capture')).toBe(false);
   });
 
@@ -197,12 +246,12 @@ describe('GameOver screen', () => {
   });
 
   it('fills stars for higher ratings', () => {
-    // 3 players, 3★ needs >= 1100 total and turn <= 50; 2★ needs >= 850.
+    // 3 players, 3★ needs >= 1100 total and turn <= 35; 2★ needs >= 850.
     expect(collectStarLabels(mount({ score: 3000, turn: 10 }))).toEqual([
       'action-star', 'action-star', 'action-star',
     ]);
     // High score but past the quick-capture budget keeps the 3rd star empty.
-    expect(collectStarLabels(mount({ score: 3000, turn: 51 }))).toEqual([
+    expect(collectStarLabels(mount({ score: 3000, turn: 36 }))).toEqual([
       'action-star', 'action-star', 'action-star-empty',
     ]);
   });
