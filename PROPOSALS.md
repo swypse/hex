@@ -110,7 +110,10 @@ Change one at a time. B1, B2 and B3 all strengthen defense; together they could 
 - **Why:** more villages now bring more money, slots and units with no cost in return. This lets a small tribe with better skills compete
   with a large one, without punishing anyone for winning a fight.
 
-### E2. Compensate late seats (S)
+### E2. Compensate late seats (S, tested, not added)
+- **Result:** not needed after T2 and the cheaper builder. Seat 4 wins 23.3% of 1000 games of 30 Turns without a bonus and 24.9% with it,
+  a difference within chance (1.6 points, ±1.9); its share of the points hardly moves (24.1% and 24.3%), and seat 3 did not gain (26.4% and 24.3%).
+  +4/+8 was no better in 400 games.
 - **What:** seats 3 and 4 (and later) start with +2 and +4 money.
 - **Similar:** [AWBW](https://thegamerasd.github.io/AWBW-Mapmaking-Guide/beginner/introduction_to_fta.html) gives player 2 an infantry; [Wargroove](https://wargroovewiki.com/First_Turn_Advantage) advises about half a turn's value.
 - **Why:** in 30 Turns seat 4 won 19% against 29% for seat 1.
