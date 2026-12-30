@@ -6,6 +6,7 @@ import { hasSkill } from '../../skills';
 import { isClaimedBy } from '../situation/is-claimed-by';
 import type { AiPlannerState } from '../types/planner-state';
 import { key } from '../util/tile-key';
+import { builderDoesStage, builderStagePlace } from './builder-opening';
 import { reserveLastSlotForMine } from './mine-slot';
 import { CAN_BUILD, STAGE_BUILDING, STAGE_SKILLS, stageFeasible } from './opening-stage';
 
@@ -29,6 +30,7 @@ export function settleStage(map: GameMap, player: Player, village: MapTile, plan
   for (const stage of SETTLE_ORDER) {
     if (tiles.some((t) => t.building?.kind === STAGE_BUILDING[stage])) continue;
     if (!stageFeasible(map, village, stage)) continue;
+    if (builderDoesStage(player, stage) && !builderStagePlace(map, player, stage, tiles)) continue;
     // Skills learned and still no place to build it (slots full): skip rather than wait forever.
     if (STAGE_SKILLS[stage].every((sk) => hasSkill(player, sk)) && settleSites(map, player, village, stage, planned).length === 0) continue;
     return stage;

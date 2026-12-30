@@ -1,15 +1,18 @@
-import { AiActionType, BuildingKind, FoodPressure, SkillId } from '@enums';
+import { AiActionType, BuildingKind, FoodPressure, SkillId, UnitType } from '@enums';
 import { BUILDING_COSTS, networkBuildingIncome } from '../../../economy/buildings';
 import { foodPressure } from '../../../economy/food';
 import { ROAD_COST } from '../../../economy/roads';
 import { networkStock, totalStock } from '../../../economy/stock';
 import { axialKey } from '../../../map/hex';
 import { canOpenSkill, hasSkill, skillCost } from '../../../skills';
+import { unitSpawnCost } from '../../../units/units';
 import { flagsFor } from '../../config/flags';
 import { personalityFor } from '../../config/personality';
 import { skillStyleFor, styledSkillOrder } from '../../config/skill-style';
 import { towerSkillWanted } from '../../defense/tower-skill-wanted';
 import { wallSkillWanted } from '../../defense/wall-wanted';
+import { builderDoesStage, builderReplacesSkill, hasBuilder } from '../../economy/builder-opening';
+import { openingStage } from '../../economy/opening-stage';
 import { openingSkillPending } from '../../economy/opening-skill-pending';
 import { AI_SKILL_ORDER, MILITARY_SKILL_ORDER } from '../../economy/skill-orders';
 import type { Candidate } from './candidate';
@@ -73,7 +76,7 @@ export function skillCandidates(ctx: CandidateContext, candidates: Candidate[]):
       if (have.stone < stoneNeeded && income.stone === 0 && !wanted.includes(SkillId.CLIMBING)) wanted.push(SkillId.CLIMBING, SkillId.SMITHERY);
     }
     for (const id of wanted) {
-      if (hasSkill(player, id) || state.opened.has(id)) continue;
+      if (hasSkill(player, id) || state.opened.has(id) || builderReplacesSkill(map, player, id)) continue;
       foodSkillReserve = skillCost(id, player.skills.length);
       if (canOpenSkill(player, id, map)) candidates.push({ score: 540 + jitter(), action: { type: AiActionType.OPEN_SKILL, skill: id } });
       break;
@@ -96,6 +99,10 @@ export function skillCandidates(ctx: CandidateContext, candidates: Candidate[]):
     candidates.push({ score: 330 + jitter(), action: { type: AiActionType.OPEN_SKILL, skill: fortSkill } });
   }
 
+  // The capital's opening is waiting for its builder: no skill eats the money for it.
+  const stage = situation?.endangered ? null : openingStage(map, player, state);
+  if (stage && builderDoesStage(player, stage) && !hasBuilder(map, player)) return Math.max(foodSkillReserve, unitSpawnCost(UnitType.BUILDER).money);
+
   // The capital's opening is waiting for a skill: only that skill is bought, so cheaper skills of other plans do not eat its money.
   const openingSkill = situation?.endangered ? null : openingSkillPending(map, player, state);
   if (openingSkill) return Math.max(foodSkillReserve, skillCost(openingSkill, player.skills.length));
@@ -104,7 +111,7 @@ export function skillCandidates(ctx: CandidateContext, candidates: Candidate[]):
   // generic economy skill order so the AI commits to its plan's tech path.
   if (directives?.skillChain) {
     for (const id of directives.skillChain) {
-      if (state.opened.has(id)) continue;
+      if (state.opened.has(id) || builderReplacesSkill(map, player, id)) continue;
       if (canOpenSkill(player, id, map)) {
         candidates.push({ score: 300 + jitter(), action: { type: AiActionType.OPEN_SKILL, skill: id } });
         break;
@@ -114,7 +121,7 @@ export function skillCandidates(ctx: CandidateContext, candidates: Candidate[]):
     const baseOrder = personalityFor(player).skillOrder ?? (flagsFor(player).militarySkills ? MILITARY_SKILL_ORDER : AI_SKILL_ORDER);
     const order = flagsFor(player).skillStyles ? styledSkillOrder(baseOrder, skillStyleFor(player)) : baseOrder;
     for (const id of order) {
-      if (state.opened.has(id)) continue;
+      if (state.opened.has(id) || builderReplacesSkill(map, player, id)) continue;
       if (canOpenSkill(player, id, map)) {
         const rank = order.indexOf(id);
         candidates.push({ score: 240 - rank * 8 + jitter(), action: { type: AiActionType.OPEN_SKILL, skill: id } });

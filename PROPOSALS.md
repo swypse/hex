@@ -93,9 +93,10 @@ Change one at a time. B1, B2 and B3 all strengthen defense; together they could 
 | Warriors | Same start as Barbarians | Open: wins are fair, only the variety is missing |
 
 - **AI:** a stalker or trapper is raised only behind 6 other units, a trap only within 3 hexes of an enemy.
-- **Builder:** the AI never raised one, because it always knew Smithery by turn 3. Now it does behind 6 other units, with no effect on wins
-  (24% against 26% of 130 games). In the opening, instead of Forestry and Smithery, it cost Villagers wins (18%); with upkeep 1/1 and price 10
-  that version broke even (25%). At 15 money and 2/3 upkeep the unit is overpriced for saving 5 money on a mine.
+- **Builder:** the AI never raised one, because it always knew Smithery by turn 3. Now 10 money with upkeep 1/1 (was 15 and 2/3), and
+  the AI opens with it instead of learning Forestry and Smithery: a builder in 25 of 25 Villagers games, about 3 buildings each, 29% wins
+  against 27% without that opening (200 games each). At the old price the opening cost wins (18% against 26%).
+  All tribes with it, same seeds as the result above: 22-31% in 30 Turns (Villagers highest), 19-31% in Capture (Villagers 21%, Forest lowest).
 - **Open:** the free start skill makes every later skill 2 money dearer, so an unwanted one is a loss.
 - **Similar:** every [Polytopia](https://en.wikipedia.org/wiki/The_Battle_of_Polytopia) tribe starts with a distinct ability; its developers protect that so a tribe's tech stays ["unique for longer"](https://devtrackers.gg/polytopia/p/33c86c0c-ui-improvements-balance-pass-2).
 - **Caution:** these are AI games. Have a person play 5-10 games with Cats, Forest and Villagers. Warriors had *Swordsman* until 0.1.2, so do

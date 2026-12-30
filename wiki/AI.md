@@ -67,8 +67,8 @@ Tried from highest priority down. Groups:
 - **Defense** (106-90) — emergency upgrade for a swordsman, securing free villages, garrisoning, healing, defender
   spawns, walls, towers. A village that already has a garrison raises field units beside it (see [Spawning](Game.md#villages)).
 - **Units** (88-78) — role behaviour of special units (banner, trapper, stalker, builder, stormcaller, ...).
-  Stalkers, trappers and builders are raised only once 6 other units stand (a builder also needs a free building place); a trap
-  needs an enemy within 3 hexes.
+  Stalkers and trappers are raised only once 6 other units stand; a trap needs an enemy within 3 hexes. Villagers open with a
+  builder (see `builderOpening` below) and later raise one behind 6 other units when there is a free building place.
 - **Raids** — go for enemy buildings (granary > university > farm > mine > sawmill): catapults siege, others burn
   farms/granaries.
 - **Naval**, **anti-catapult**, **growth** (explore frontier, special-unit spawns, lightning, repairs, mines/sawmills).
@@ -130,6 +130,7 @@ spawns fill the army mix below, saving money for it instead of raising warriors 
 Independently switchable behaviours (`config/flags.ts`); the benchmark flips them on alternate seats to measure each.
 On by default: military skills early, berserker hold, stunner hunt, squad operations, stone focus (save for a missing
 mine), march (idle units walk toward the frontier), finishers, building raids, lookahead, attack plans, trade, towers, walls, cover (stop on forests and mountains),
+builder opening (Villagers raise a builder for the first sawmills and mines instead of learning Forestry and Smithery),
 army-first upgrades, kill chains, network links, army floor, local opening, muster phase, early food farm, focused
 assault, food links, skill styles, domination, pirate calm, style army.
 Off by default: early farm (the opening builds sawmill and mine first, then farms), multiple special units,

@@ -92,8 +92,8 @@ describe('food resource', () => {
   });
 
   it('defines the unit food upkeep table', () => {
-    for (const t of [UnitType.WARRIOR, UnitType.ARCHER, UnitType.RIDER] as const) expect(unitFoodUpkeep(t)).toBe(1);
-    for (const t of [UnitType.SWORDSMAN, UnitType.KNIGHT, UnitType.CATAPULT, UnitType.STALKER, UnitType.BUILDER, UnitType.BERSERKER, UnitType.TRAPPER, UnitType.STORMCALLER, UnitType.STUNNER] as const) {
+    for (const t of [UnitType.WARRIOR, UnitType.ARCHER, UnitType.RIDER, UnitType.BUILDER] as const) expect(unitFoodUpkeep(t)).toBe(1);
+    for (const t of [UnitType.SWORDSMAN, UnitType.KNIGHT, UnitType.CATAPULT, UnitType.STALKER, UnitType.BERSERKER, UnitType.TRAPPER, UnitType.STORMCALLER, UnitType.STUNNER] as const) {
       expect(unitFoodUpkeep(t)).toBe(3);
     }
     expect(unitFoodUpkeep(UnitType.BANNER)).toBe(1);

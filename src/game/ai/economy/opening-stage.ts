@@ -9,6 +9,7 @@ import { hasSkill } from '../../skills';
 import { flagsFor } from '../config/flags';
 import { isClaimedBy } from '../situation/is-claimed-by';
 import type { AiPlannerState } from '../types/planner-state';
+import { builderDoesStage, builderStagePlace } from './builder-opening';
 
 /** Level the first village is raised to before anything is built (two slots:
  *  a sawmill and a mine). */
@@ -64,6 +65,7 @@ export function openingStage(map: GameMap, player: Player, planned?: AiPlannerSt
   for (const stage of order) {
     if (tiles.some((t) => t.building?.kind === STAGE_BUILDING[stage]) || planned?.plannedKinds?.has(STAGE_BUILDING[stage]!)) continue;
     if (!stageFeasible(map, v, stage)) continue;
+    if (builderDoesStage(player, stage) && !builderStagePlace(map, player, stage, tiles)) continue;
     // Skills learned and still no place to build it (slots full): skip rather than wait forever.
     if (STAGE_SKILLS[stage].every((sk) => hasSkill(player, sk)) && !tiles.some((t) => CAN_BUILD[STAGE_BUILDING[stage]!]!(map, t, player))) continue;
     return stage;

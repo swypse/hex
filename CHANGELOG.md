@@ -13,7 +13,9 @@ Add a line under *Unreleased* with every player-visible change. `npm version pat
 - Cats start with the Archer skill instead of Shields
 - Aqua people start with the Water skill instead of Navigation, so they can build ports at once
 - Villagers start with 4 extra money instead of 8
-- Computer players raise a stalker, trapper or builder only behind an army of 6 other units, and lay traps only near enemies. Villagers never raised a builder before; theirs also builds universities
+- The Villagers' builder is cheaper: 10 money instead of 15, upkeep 1 money and 1 food instead of 2 and 3
+- Computer Villagers open with a builder for their first sawmills and mines instead of learning Forestry and Smithery; it also builds universities
+- Computer players raise a stalker or trapper only behind an army of 6 other units, and lay traps only near enemies
 - Terrain defense: units on a forest get +2 defense and on a mountain +4, except riders and knights. The panel of an empty hex shows it
 - Score rebalance: an explored tile gives 1 point instead of 3, temples give 30/60/90/120 by level instead of 10/15/20/25, swordsmen, shields, catapults and knights now give points, and only a player's first 5 trades do
 - 30 Turns star ratings fit the scores players really reach

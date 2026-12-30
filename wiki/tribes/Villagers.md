@@ -20,7 +20,7 @@ Villager that raises sawmills, mines, ports, universities, bridges and roads wit
 
 | Move | Attack | Defense | Range | HP | Spawn cost | Upkeep (money / food) | Board score |
 |------|--------|---------|-------|----|------------|-----------------------|-------------|
-| 8 | 10 | 0 | 1 | 40 | 15 money | 2 / 3 | 7 |
+| 8 | 10 | 0 | 1 | 40 | 10 money | 1 / 1 | 7 |
 
 - **Building.** Consumes its turn to build a sawmill, mine, port, university, bridge or road on its own cell or an adjacent owned cell.
 - **No skill needed.** No building skill is required (Forestry, Smithery, Water, Science, Bridges, Roads); everything it builds costs 1/3 less (stacks with Engineering on buildings), and placement rules (terrain, the village's building slots, a road must join your road network or a village; a university still needs a level 5+ village) are unchanged. Stone roads and stone bridges are not included: they need their skills.

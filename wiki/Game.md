@@ -82,7 +82,7 @@ fresh unit waits until the next turn. Each tribe's special unit (last seven rows
 | Catapult                                    | 10   | 50     | 0       | 4     | 30 | 15 money + 10 wood + 3 ore | Catapult      | 5 / 3                 | 15          |
 | Knight                                      | 30   | 38     | 12      | 1     | 70 | 14 money + 5 ore           | Knights       | 4 / 3                 | 14          |
 | [Stalker](tribes/Cats.md#stalker)           | 20   | 20     | 0       | 1     | 30 | 9 money + 2 ore            | Cats          | 3 / 3                 | 9           |
-| [Builder](tribes/Villagers.md#builder)      | 8    | 10     | 0       | 1     | 40 | 15 money                   | Villagers     | 2 / 3                 | 7           |
+| [Builder](tribes/Villagers.md#builder)      | 8    | 10     | 0       | 1     | 40 | 10 money                   | Villagers     | 1 / 1                 | 7           |
 | [Banner](tribes/Warriors.md#banner)         | 8    | 10     | 0       | 1     | 30 | 7 money + 2 ore            | Warriors      | 1 / 1                 | 8           |
 | [Berserker](tribes/Barbarians.md#berserker) | 10   | 26     | 8       | 1     | 50 | 10 money + 2 ore           | Barbarians    | 3 / 3                 | 10          |
 | [Trapper](tribes/Forest.md#trapper)         | 10   | 20     | 8       | 1     | 44 | 6 money + 2 ore            | Forest people | 3 / 3                 | 8           |
