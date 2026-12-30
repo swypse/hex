@@ -7,7 +7,7 @@ The Villagers are the builders' tribe: they start with extra money and have the 
 | Property      | Value |
 |---------------|-------|
 | Colour        | brown |
-| Start bonus   | **+8 money** at the start (28 instead of 20); trade orders cost 3 instead of 5 |
+| Start bonus   | **+4 money** at the start (24 instead of 20); trade orders cost 3 instead of 5 |
 | Special unit  | [Builder](#builder) |
 
 Otherwise the tribe plays by the common rules in [Game](../Game.md): the same units, skills, buildings and economy, the

@@ -67,6 +67,7 @@ Tried from highest priority down. Groups:
 - **Defense** (106-90) — emergency upgrade for a swordsman, securing free villages, garrisoning, healing, defender
   spawns, walls, towers. A village that already has a garrison raises field units beside it (see [Spawning](Game.md#villages)).
 - **Units** (88-78) — role behaviour of special units (banner, trapper, stalker, builder, stormcaller, ...).
+  Stalkers and trappers are raised only once 6 other units stand; a trap needs an enemy within 3 hexes.
 - **Raids** — go for enemy buildings (granary > university > farm > mine > sawmill): catapults siege, others burn
   farms/granaries.
 - **Naval**, **anti-catapult**, **growth** (explore frontier, special-unit spawns, lightning, repairs, mines/sawmills).
@@ -107,7 +108,7 @@ tribe, different game: goal weights steer economy vs army, the rest tune spawns,
 
 ## Skill styles
 
-Each AI draws one tech style at game start (stable per name), weighted by tribe and personality (cats lean defense, aqua
+Each AI draws one tech style at game start (stable per name), weighted by tribe and personality (cats lean ranged, aqua
 water, barbarians swordsman; aggressive/raider lean melee, builder defense/ranged). The generic skill order then opens the
 first two economy skills, the style's own skills, and the rest of the economy skills; skills of other styles are never
 opened by it (no archers when water-focused). Emergency responses (towers under pressure, anti-catapult, the water skills

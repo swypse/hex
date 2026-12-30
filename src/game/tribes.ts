@@ -14,12 +14,12 @@ export interface TribeInfo {
 }
 
 export const TRIBES: TribeInfo[] = [
-  { id: Tribe.Cats, name: t('tribe.cats'), code: 'cats', color: TRIBE_COLORS.Cats, startSkill: SkillId.SHIELDS },
-  { id: Tribe.Villagers, name: t('tribe.villagers'), code: 'villagers', color: TRIBE_COLORS.Villagers, startMoneyBonus: 8 },
+  { id: Tribe.Cats, name: t('tribe.cats'), code: 'cats', color: TRIBE_COLORS.Cats, startSkill: SkillId.ARCHER },
+  { id: Tribe.Villagers, name: t('tribe.villagers'), code: 'villagers', color: TRIBE_COLORS.Villagers, startMoneyBonus: 4 },
   { id: Tribe.Warriors, name: t('tribe.warriors'), code: 'warriors', color: TRIBE_COLORS.Warriors, startSkill: SkillId.CLIMBING },
   { id: Tribe.Barbarians, name: t('tribe.barbarians'), code: 'barbarians', color: TRIBE_COLORS.Barbarians, startSkill: SkillId.CLIMBING },
   { id: Tribe.Forest, name: t('tribe.forest'), code: 'forest', color: TRIBE_COLORS.Forest, startSkill: SkillId.FORESTRY },
-  { id: Tribe.Aqua, name: t('tribe.aqua'), code: 'aqua', color: TRIBE_COLORS.Aqua, startSkill: SkillId.NAVIGATION },
+  { id: Tribe.Aqua, name: t('tribe.aqua'), code: 'aqua', color: TRIBE_COLORS.Aqua, startSkill: SkillId.WATER },
   { id: Tribe.Sand, name: t('tribe.sand'), code: 'sand', color: TRIBE_COLORS.Sand, startSkill: SkillId.RIDING },
 ];
 

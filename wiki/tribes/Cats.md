@@ -1,13 +1,13 @@
 # Cats
 
-The Cats are the stealthy tribe: they start with Shields open, which leads to Defense (village walls) and Medicine, and they field the Stalker, a fragile scout that vanishes after its first move and strikes unseen.
+The Cats are the stealthy tribe: they start with Archer open, which leads to Catapult, and they field the Stalker, a fragile scout that vanishes after its first move and strikes unseen.
 
 ## Overview
 
 | Property      | Value |
 |---------------|-------|
 | Colour        | pink |
-| Start bonus   | the **Shields** skill is open from the start (shields, then Defense; Medicine is its child too) |
+| Start bonus   | the **Archer** skill is open from the start (archers, then Catapult) |
 | Special unit  | [Stalker](#stalker) |
 
 Otherwise the tribe plays by the common rules in [Game](../Game.md): the same units, skills, buildings and economy, the

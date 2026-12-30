@@ -33,12 +33,12 @@ describe('TRIBES', () => {
 
   it('declares the tribe starting bonuses', () => {
     const byCode = new Map(TRIBES.map((t) => [t.code, t]));
-    expect(byCode.get('villagers')!.startMoneyBonus).toBe(8);
+    expect(byCode.get('villagers')!.startMoneyBonus).toBe(4);
     expect(byCode.get('barbarians')!.startSkill).toBe(SkillId.CLIMBING);
-    expect(byCode.get('cats')!.startSkill).toBe(SkillId.SHIELDS);
+    expect(byCode.get('cats')!.startSkill).toBe(SkillId.ARCHER);
     expect(byCode.get('warriors')!.startSkill).toBe(SkillId.CLIMBING);
     expect(byCode.get('forest')!.startSkill).toBe(SkillId.FORESTRY);
-    expect(byCode.get('aqua')!.startSkill).toBe(SkillId.NAVIGATION);
+    expect(byCode.get('aqua')!.startSkill).toBe(SkillId.WATER);
     expect(byCode.get('sand')!.startSkill).toBe(SkillId.RIDING);
   });
 });

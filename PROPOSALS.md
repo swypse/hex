@@ -19,7 +19,7 @@ Contents: [Do first](#do-first) · [Battle](#battle) · [Tribes](#tribes) · [Ec
 | 4 | **B3** Shields stop cavalry (done) | M | The knight gets a counter |
 | 5 | **V2** Rebalance 30 Turns score (done) | S | Temples and strong units count |
 | 6 | **B1** Terrain defense (done) | M | Position decides fights |
-| 7 | **T2** Tribe fixes | S-M | Closes the gap between Villagers and Cats/Forest |
+| 7 | **T2** Tribe fixes (done) | S-M | Closes the gap between Villagers and Cats/Forest |
 
 Change one at a time. B1, B2 and B3 all strengthen defense; together they could stall games.
 
@@ -79,19 +79,24 @@ Change one at a time. B1, B2 and B3 all strengthen defense; together they could 
 - **Why:** existing tools compare AI settings, not tribes. This research needed one and found the biggest imbalance with it.
 - **Target:** every tribe between 20% and 30% in 4-player games.
 
-### T2. Tribe fixes (S-M)
+### T2. Tribe fixes (S-M, done)
 
-| Tribe | Problem | Proposal |
+- **Result:** on new seeds every tribe wins 20-29% in 30 Turns (400 games) and 21-29% in Capture (200 games). Before, on the same Capture
+  seeds: Warriors 37%, Forest 14%, Cats 11%. As many Capture games finish (144 of 200, 150 before).
+
+| Tribe | Problem | Outcome |
 |---|---|---|
-| Villagers | Strongest in AI games | Bonus +8 → +4 money; if still ahead, builder discount 1/3 → 1/4 |
-| Cats | Weakest; stealth tribe with a slow defensive start | Start with *Archer* instead of *Shields*; stalker keeps stealth when it makes a kill |
-| Forest | Weak in both modes | Cheaper traps (B4); own units in forest get double B1 bonus |
-| Aqua | Start skill does nothing alone | Start with *Water*, and make *Navigation* its cheap next step |
-| Warriors | Same start as Barbarians | Start with *Swordsman* at a higher price, or *Archer* if Cats keep Shields |
+| Villagers | Strongest in AI games | Done: +8 → +4 money. The builder discount stays: the AI never raises a builder, so it cannot be measured |
+| Cats | Weakest; the AI played a slow defensive style | Done: start with *Archer*, AI leans ranged. Stalker keeping stealth after a kill: not needed |
+| Forest | The AI paid for trappers and traps too early | Done in the AI. Cheaper traps made no difference (12% against 15% of 130 games); double forest defense not needed |
+| Aqua | Start skill did nothing alone | Done: start with *Water*. *Navigation* keeps its price |
+| Warriors | Same start as Barbarians | Open: wins are fair, only the variety is missing |
 
+- **AI:** a stalker or trapper is raised only behind 6 other units, a trap only within 3 hexes of an enemy.
+- **Open:** the AI never raises a builder. The free start skill makes every later skill 2 money dearer, so an unwanted one is a loss.
 - **Similar:** every [Polytopia](https://en.wikipedia.org/wiki/The_Battle_of_Polytopia) tribe starts with a distinct ability; its developers protect that so a tribe's tech stays ["unique for longer"](https://devtrackers.gg/polytopia/p/33c86c0c-ui-improvements-balance-pass-2).
-- **Caution:** first check whether the AI simply plays Cats and Forest badly. Have a person play 5-10 games with each. Warriors had *Swordsman*
-  until 0.1.2, so do not bring it back without a price.
+- **Caution:** these are AI games. Have a person play 5-10 games with Cats, Forest and Villagers. Warriors had *Swordsman* until 0.1.2, so do
+  not bring it back without a price.
 
 ## Economy and snowball
 

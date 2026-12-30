@@ -3,6 +3,7 @@ import { canAffordAt } from '../../../economy/stock';
 import { hexDistance } from '../../../map/hex';
 import type { MapTile } from '../../../map/map-gen';
 import { TRAP_COST, trapCells } from '../../../units/traps';
+import { TRAP_ENEMY_RADIUS } from '../../config/tuning';
 import { enemyCanAttackNext, enemyCanReach } from '../../situation/enemy-reach';
 import { frontierTile } from '../../situation/frontier';
 import { coastExposedTile } from '../../situation/naval-threats';
@@ -26,15 +27,14 @@ export const TRAPPER_LAY_PATTERN: AiPattern = {
         if (state.acted.has(unit.id) || state.moved.has(unit.id)) continue;
         if (t.settlement && t.settlement.owner === player.index && enemyCanReach(map, t, player.index)) continue;
 
-        // Lay a trap now when affordable, on the best cell within reach.
-        const spots = trapCells(map, t);
+        // Lay a trap now when affordable, on the best cell with an enemy near it.
+        const spots = trapCells(map, t).filter((s) => nearestEnemyDistanceFrom(map, player.index, s) <= TRAP_ENEMY_RADIUS);
         if (spots.length > 0 && canAffordAt(map, player, t, TRAP_COST)) {
           let best: MapTile | null = null;
           let bestScore = -Infinity;
           for (const s of spots) {
             const frontier = frontierTile(map, s, player.index) ? 30 : 0;
-            const nearEnemy = nearestEnemyDistanceFrom(map, player.index, s) <= 3 ? 20 : 0;
-            const score = frontier + nearEnemy - hexDistance(t, s);
+            const score = frontier - hexDistance(t, s);
             if (score > bestScore) {
               bestScore = score;
               best = s;

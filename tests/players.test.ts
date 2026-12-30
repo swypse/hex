@@ -34,9 +34,9 @@ describe('buildMultiplayerPlayers', () => {
     }
   });
 
-  it('gives Villagers 28 starting money', () => {
+  it('gives Villagers 24 starting money', () => {
     const players = buildPlayers(Tribe.Villagers, 1, new SeededRandom(42));
-    expect(players[0]!.resources.money).toBe(28);
+    expect(players[0]!.resources.money).toBe(24);
   });
 
   it('throws for invalid totals', () => {
@@ -111,9 +111,9 @@ describe('buildPlayers', () => {
     expect(new Set(players.map((p) => p.tribe)).size).toBe(6);
   });
 
-  it('gives Villagers 28 starting money', () => {
+  it('gives Villagers 24 starting money', () => {
     const players = buildPlayers(Tribe.Villagers, 1, new SeededRandom(42));
-    expect(players[0]!.resources.money).toBe(28);
+    expect(players[0]!.resources.money).toBe(24);
   });
 
   it('seeds every player with their own known tribe', () => {

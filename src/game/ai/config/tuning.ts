@@ -5,6 +5,12 @@
  *  keep scouting instead of hiding pointlessly). */
 export const STALKER_STEALTH_RADIUS = 6;
 
+/** Other own units needed before a stalker or trapper is raised: raised earlier, it costs more than it brings. */
+export const MIN_ARMY_FOR_SPECIAL = 6;
+
+/** A trap is laid only with an enemy (unit or village) within this many hexes of it. */
+export const TRAP_ENEMY_RADIUS = 3;
+
 /** Minimum attack force of an enemy worth walking the stunner up to. */
 export const STUN_MIN_DAMAGE = 15;
 

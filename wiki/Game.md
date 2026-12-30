@@ -36,12 +36,12 @@ only it can spawn (no skill needed — the tribe is the gate). Details on each t
 
 | Tribe                              | Colour | Start bonus      | Special unit |
 |------------------------------------|--------|------------------|--------------|
-| [Cats](tribes/Cats.md)             | pink   | Shields skill    | Stalker      |
-| [Villagers](tribes/Villagers.md)   | brown  | +8 money         | Builder      |
+| [Cats](tribes/Cats.md)             | pink   | Archer skill     | Stalker      |
+| [Villagers](tribes/Villagers.md)   | brown  | +4 money         | Builder      |
 | [Warriors](tribes/Warriors.md)     | red    | Climbing skill   | Banner       |
 | [Barbarians](tribes/Barbarians.md) | gray   | Climbing skill   | Berserker    |
 | [Forest people](tribes/Forest.md)  | green  | Forestry skill   | Trapper      |
-| [Aqua people](tribes/Aqua.md)      | aqua   | Navigation skill | Stormcaller  |
+| [Aqua people](tribes/Aqua.md)      | aqua   | Water skill      | Stormcaller  |
 | [Sand people](tribes/Sand.md)      | yellow | Riding skill     | Stunner      |
 
 ## Map

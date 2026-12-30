@@ -69,7 +69,7 @@ function play(seed: number): GameResult {
     p.personality = PERSONALITY;
     p.aiEngine = AiEngine.LIVE;
   }
-  const map = generateMap(N, seed);
+  const map = generateMap(N, seed, tribes);
   for (const p of players) {
     initialExplorationFor(map, p.index);
     exploreVillageSights(map, p.index);

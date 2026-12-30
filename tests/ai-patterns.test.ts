@@ -799,7 +799,7 @@ describe('AI special unit patterns', () => {
     expect(actions).toEqual([{ type: 'builderBuild', unitId: 'bd', q: 1, r: 0, kind: 'mine' }]);
   });
 
-  it('trapper-lay plants a trap on an owned frontier cell', () => {
+  it('trapper-lay plants a trap on an owned frontier cell near an enemy', () => {
     const map: GameMap = { radius: 4, tiles: [], spawns: [] };
     map.tiles.push(
       tile(0, 0, null, { id: 'tp', owner: 1, type: UnitType.TRAPPER, q: 0, r: 0, hasMoved: false, hasAttacked: false, hasHealed: false, hp: 40, attack: 20, attackDistance: 1, spawnVillage: null }, 1),
@@ -807,6 +807,7 @@ describe('AI special unit patterns', () => {
       // A village of the AI pays the trap's ore.
       tile(3, 0, { owner: 1, level: 1, captureReady: false }, null, 1),
     );
+    map.tiles.push(tile(-3, 0, null, warrior('e', 0, -3, 0)));
     map.tiles[1]!.exploredBy = []; // (1,0) unexplored → (0,0) is a frontier cell.
     const actions = findPattern('trapper-lay').evaluate(ctx(map, player(100), new SeededRandom(1)));
     expect(actions).toEqual([{ type: 'trap', unitId: 'tp', q: 0, r: 0 }]);

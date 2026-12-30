@@ -32,7 +32,7 @@ const TRIBE_STYLE_WEIGHTS: Record<Tribe, Weights> = {
   [Tribe.Villagers]: w(1, 1, 2, 1, 1),
   [Tribe.Warriors]: w(0.5, 0.5, 2, 2, 1),
   [Tribe.Barbarians]: w(0.5, 0.3, 3, 1.5, 0.5),
-  [Tribe.Cats]: w(1, 3, 0.7, 0.7, 1.5),
+  [Tribe.Cats]: w(1, 1, 0.7, 0.7, 3),
   [Tribe.Forest]: w(0.5, 1.5, 1, 0.5, 2),
   [Tribe.Aqua]: w(4, 1, 0.5, 0.3, 1.5),
   [Tribe.Sand]: w(0.5, 0.7, 1, 2, 1.5),

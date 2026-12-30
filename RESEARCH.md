@@ -190,7 +190,8 @@ What already fits well: biomes matched to tribes, freezing water, burning forest
 
 ## Limits of this research
 
-- Tribe and seat results are AI vs AI. They show where to look; they do not prove how humans fare.
+- Tribe and seat results are AI vs AI. They show where to look; they do not prove how humans fare. The benchmark also ignored the
+  tribes' home biomes then; that is fixed since.
 - Fandom wikis refused automated reading, so Civ VI combat and loyalty details are left out. Civ V numbers come from Unciv, an
   open-source remake that states its rules equal Civ V, or from fan guides.
 - Polytopia's formula comes from a fan calculator (2019-2020); its wall value may have changed since.

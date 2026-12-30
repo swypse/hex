@@ -1,13 +1,13 @@
 # Aqua people
 
-The Aqua people are the sea tribe: Navigation is open from the start, so units on their ports become ships at once, and their Stormcaller strikes enemy ships around it.
+The Aqua people are the sea tribe: Water is open from the start, so they can build ports at once and sail after learning Navigation, and their Stormcaller strikes enemy ships around it.
 
 ## Overview
 
 | Property      | Value |
 |---------------|-------|
 | Colour        | aqua |
-| Start bonus   | the **Navigation** skill is open from the start (units on ports become ships and can land on coasts; ports themselves still need the Water skill) |
+| Start bonus   | the **Water** skill is open from the start (ports, which also link villages over water; then Navigation for ships, and Water temples) |
 | Special unit  | [Stormcaller](#stormcaller) |
 
 Otherwise the tribe plays by the common rules in [Game](../Game.md): the same units, skills, buildings and economy, the

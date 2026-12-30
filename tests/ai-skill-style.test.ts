@@ -28,10 +28,10 @@ describe('skillStyleFor', () => {
     expect(skillStyleFor(player('Mia', Tribe.Cats))).toBe(skillStyleFor(player('Mia', Tribe.Cats)));
   });
 
-  it('favours defense for cats and water for aqua', () => {
+  it('favours ranged for cats and water for aqua', () => {
     const count = (tribe: Tribe, style: AiSkillStyle): number =>
       Array.from({ length: 400 }, (_, i) => skillStyleFor(player(`p${i}`, tribe))).filter((s) => s === style).length;
-    expect(count(Tribe.Cats, AiSkillStyle.DEFENSE)).toBeGreaterThan(100);
+    expect(count(Tribe.Cats, AiSkillStyle.RANGED)).toBeGreaterThan(150);
     expect(count(Tribe.Aqua, AiSkillStyle.WATER)).toBeGreaterThan(150);
     expect(count(Tribe.Barbarians, AiSkillStyle.DEFENSE)).toBeLessThan(60);
   });

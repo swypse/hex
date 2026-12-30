@@ -84,7 +84,7 @@ describe('food resource', () => {
   it('gives every capital 25 food at the start; money alone stays with the player', () => {
     expect(START_RESOURCES.food).toBe(25);
     expect(START_STOCK.food).toBe(25);
-    expect(buildPlayers(Tribe.Villagers, 1, new SeededRandom(1))[0]!.resources).toEqual({ money: START_RESOURCES.money + 8 });
+    expect(buildPlayers(Tribe.Villagers, 1, new SeededRandom(1))[0]!.resources).toEqual({ money: START_RESOURCES.money + 4 });
     const map = generateMap(2, 1);
     const capitals = map.tiles.filter((t) => t.settlement?.capital);
     expect(capitals).toHaveLength(2);
