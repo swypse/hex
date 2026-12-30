@@ -3,7 +3,7 @@
 How computer players behave. Code: `src/game/ai/` (`planner/`, `strategy/`, `situation/`, `patterns/`, `config/`; folder map in its `README.md`). Game rules: [Game.md](Game.md).
 
 Contents: [Turn flow](#turn-flow) · [Situation and stance](#situation-and-stance) · [Strategy and goals](#strategy-and-goals) ·
-[Patterns](#patterns) · [Difficulty](#difficulty) · [Personalities](#personalities) · [Skill styles](#skill-styles) · [Flags](#flags) · [Towers](#towers)
+[Patterns](#patterns) · [Difficulty](#difficulty) · [Personalities](#personalities) · [Skill styles](#skill-styles) · [Flags](#flags) · [Walls](#walls) · [Towers](#towers)
 
 ## Turn flow
 
@@ -63,8 +63,9 @@ the defenders' power.
 Tried from highest priority down. Groups:
 
 - **Offense** (500-110) — kills, focus fire, group attacks, captures, solo hunts, entering emptied villages.
+  Riders and knights attack a shield only to kill it, alone or as a group (or to free an own village).
 - **Defense** (106-90) — emergency upgrade for a swordsman, securing free villages, garrisoning, healing, defender
-  spawns, towers. A village that already has a garrison raises field units beside it (see [Spawning](Game.md#villages)).
+  spawns, walls, towers. A village that already has a garrison raises field units beside it (see [Spawning](Game.md#villages)).
 - **Units** (88-78) — role behaviour of special units (banner, trapper, stalker, builder, stormcaller, ...).
 - **Raids** — go for enemy buildings (granary > university > farm > mine > sawmill): catapults siege, others burn
   farms/granaries.
@@ -126,12 +127,18 @@ spawns fill the army mix below, saving money for it instead of raising warriors 
 
 Independently switchable behaviours (`config/flags.ts`); the benchmark flips them on alternate seats to measure each.
 On by default: military skills early, berserker hold, stunner hunt, squad operations, stone focus (save for a missing
-mine), march (idle units walk toward the frontier), finishers, building raids, lookahead, attack plans, trade, towers,
+mine), march (idle units walk toward the frontier), finishers, building raids, lookahead, attack plans, trade, towers, walls, cover (stop on forests and mountains),
 army-first upgrades, kill chains, network links, army floor, local opening, muster phase, early food farm, focused
 assault, food links, skill styles, domination, pirate calm, style army.
 Off by default: early farm (the opening builds sawmill and mine first, then farms), multiple special units,
 unit-composition counters, group siege, garrison reserve, food headroom, recover wounded, opening skill first, empty
 raid, small squads, assault type.
+
+## Walls
+
+With the `walls` flag, a village with an own unit inside and 2+ visible enemy land units within 4 hexes gets a wall, before
+any tower, once *Defense* is open and the wall is affordable. An AI that has *Shields* learns *Defense* for such a village; one
+without *Shields* does not head for walls. It never saves money for a wall, so walls stay occasional.
 
 ## Towers
 

@@ -7,6 +7,7 @@ export enum AiActionType {
   CAPTURE = 'capture',
   HEAL = 'heal',
   BUILD = 'build',
+  BUILD_WALL = 'buildWall',
   BUILD_ROAD = 'buildRoad',
   BUILD_BRIDGE = 'buildBridge',
   DESTROY_BUILDING = 'destroyBuilding',

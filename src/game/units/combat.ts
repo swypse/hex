@@ -8,6 +8,7 @@ import type { Player } from '../players';
 import { unitMaxHp, type Unit } from './units';
 import { attackBonus, effectiveAttack, berserkerRage, isStunned } from './abilities';
 import { damageReduction } from './buffs';
+import { cavalryDefense } from './cavalry';
 import { BUILDING_MAX_HP, blockedByEnemyTower, buildingHp, isEnemyTowerTile, isTower, raidPriority, TOWER_ARCHER_RANGE_BONUS, TOWER_MAX_HP } from '../economy/buildings';
 import { SiegeTargetKind, SkillId, UnitType } from '@enums';
 import { removeRoad } from '../economy/road-kind';
@@ -49,11 +50,16 @@ export function attackDamage(attacker: Unit): number {
 }
 
 /** Terrain/protection bonus applied to the defender's defense force.
- *  `1 + reduction / 10`: own village (5) → ×1.5, walled village (+3 → ×1.8),
+ *  `1 + reduction / 10`: own village (+4) → ×1.4, walled village (+11 more) → ×2.5,
  *  temple protections (+10 → ×2.0). */
 export function defenseBonusFor(map: GameMap | null, unit: Unit, tile: MapTile): number {
   if (!map || unit.owner < 0) return 1;
   return 1 + damageReduction(map, unit, tile) / 10;
+}
+
+/** Damage reduction a land shield gains against a mounted land attacker. */
+function shieldCavalryDefense(attacker: Unit, defender: Unit): number {
+  return isShip(attacker) || isShip(defender) ? 0 : cavalryDefense(attacker.type, defender.type);
 }
 
 export interface CombatResolution {
@@ -64,6 +70,7 @@ export interface CombatResolution {
 /** Force-ratio resolution for one attack, pure (no mutation):
  *      attackForce  = attacker.attack  × attacker.hp / maxHp
  *      defenseForce = defender.defense × defender.hp / maxHp × defenseBonus
+ *      (a shield attacked by a rider or knight adds SHIELD_CAVALRY_DEFENSE to the reduction behind defenseBonus)
  *      total        = attackForce + defenseForce
  *      attackerDamage = round(attackForce / total × attacker.attack  × COMBAT_SCALE)
  *      counterDamage  = round(defenseForce / total × defender.defense × COMBAT_SCALE × COUNTER_SCALE)
@@ -81,7 +88,7 @@ export function resolveCombat(map: GameMap | null, attacker: Unit, target: MapTi
   const attackForce = ((shipAttack(attacker) + bonus) * (sneak ? SNEAK_ATTACK_MULT : 1) * attacker.hp) / unitMaxHp(attacker);
   const defenseForce =
     (def * defender.hp) / unitMaxHp(defender) *
-    defenseBonusFor(map, defender, target);
+    (defenseBonusFor(map, defender, target) + shieldCavalryDefense(attacker, defender) / 10);
   const total = attackForce + defenseForce;
   if (total <= 0) return { attackerDamage: 0, counterDamage: 0 };
   // The damage scale keeps the legacy "crew attack" term (attacker.attack)
@@ -326,6 +333,18 @@ export function isPoorTrapperTarget(attacker: Unit, target: Unit): boolean {
   return attackDamage(attacker) < target.hp;
 }
 
+/** A shield is a poor target for a rider or knight that would be struck back and cannot kill it. */
+function isPoorCavalryTarget(map: GameMap, attacker: Unit, targetTile: MapTile): boolean {
+  const target = targetTile.unit!;
+  if (shieldCavalryDefense(attacker, target) === 0 || !drawsCounter(attacker, target, 1)) return false;
+  return resolveCombat(map, attacker, targetTile).attackerDamage < target.hp;
+}
+
+/** Whether the AI should leave the unit on `targetTile` to its other units. */
+export function isPoorMeleeTarget(map: GameMap, attacker: Unit, targetTile: MapTile): boolean {
+  return isPoorTrapperTarget(attacker, targetTile.unit!) || isPoorCavalryTarget(map, attacker, targetTile);
+}
+
 export function chooseBestAttack(map: GameMap, unit: Unit, playerIndex = 0): MapTile | null {
   const targets = attackableTargets(map, unit, playerIndex);
   let best: MapTile | null = null;
@@ -335,7 +354,7 @@ export function chooseBestAttack(map: GameMap, unit: Unit, playerIndex = 0): Map
     // AI prefers unit targets, handling those in the fallback below.
     if (!t.unit) continue;
     const target = t.unit!;
-    if (isPoorTrapperTarget(unit, target)) continue;
+    if (isPoorMeleeTarget(map, unit, t)) continue;
     const dmg = attackDamage(unit);
     let s = 0;
     if (dmg >= target.hp) s += 500;

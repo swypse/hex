@@ -11,6 +11,7 @@ export type AiAction =
   | { type: AiActionType.CAPTURE; q: number; r: number; unitId: string }
   | { type: AiActionType.HEAL; unitId: string; q: number; r: number }
   | { type: AiActionType.BUILD; q: number; r: number; kind: BuildingKind }
+  | { type: AiActionType.BUILD_WALL; q: number; r: number }
   | { type: AiActionType.BUILD_ROAD; q: number; r: number }
   | { type: AiActionType.BUILD_BRIDGE; q: number; r: number }
   | { type: AiActionType.DESTROY_BUILDING; q: number; r: number }

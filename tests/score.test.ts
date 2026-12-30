@@ -20,6 +20,7 @@ import {
   RIDER_SCORE,
   scoreBreakdown,
   SKILL_SCORE,
+  TRADE_SCORE,
   totalScore,
   UPGRADE_SCORE,
   VILLAGE_SCORE,
@@ -81,7 +82,7 @@ describe('score constants', () => {
     expect(CAPTURE_SCORE).toBe(50);
     expect(PIRATE_KILL_SCORE).toBe(30);
     expect(SKILL_SCORE).toBe(15);
-    expect(EXPLORED_SCORE).toBe(3);
+    expect(EXPLORED_SCORE).toBe(1);
   });
 });
 
@@ -99,6 +100,11 @@ describe('boardScore', () => {
     expect(boardScore(map, 0)).toBe(
       VILLAGE_SCORE + WARRIOR_SCORE + RIDER_SCORE + ARCHER_SCORE + BUILDING_SCORE + BUILDING_SCORE,
     );
+  });
+
+  it('values the strong units above a warrior', () => {
+    const points = (type: UnitType): number => boardScore({ radius: 1, tiles: [tile(0, 0, null, null, unit(type, 0))], spawns: [] }, 0);
+    expect([UnitType.SWORDSMAN, UnitType.SHIELD, UnitType.CATAPULT, UnitType.KNIGHT].map(points)).toEqual([10, 8, 15, 14]);
   });
 
   it('ignores tiles owned by other players', () => {
@@ -172,7 +178,7 @@ describe('awardScore', () => {
 });
 
 describe('awardTempleScores', () => {
-  it('grants 10/15/20/25 by temple level at game end for own temples only', () => {
+  it('grants 30/60/90/120 by temple level at game end for own temples only', () => {
     const map: GameMap = { radius: 2, tiles: [], spawns: [] };
     map.tiles.push(
       tile(0, 0, 0, null, null, { kind: BuildingKind.TEMPLE, level: 1 }),
@@ -183,8 +189,8 @@ describe('awardTempleScores', () => {
     const p0 = player();
     const p1 = { ...player(), index: 1 };
     awardTempleScores(map, [p0, p1]);
-    expect(p0.score).toBe(10 + 15 + 25);
-    expect(p1.score).toBe(25);
+    expect(p0.score).toBe(30 + 60 + 120);
+    expect(p1.score).toBe(120);
   });
 
   it('awards end-game temple scores for forest temples', () => {
@@ -198,7 +204,7 @@ describe('awardTempleScores', () => {
     };
     const p = player();
     awardTempleScores(map, [p]);
-    expect(p.score).toBe(10 + 20);
+    expect(p.score).toBe(30 + 90);
   });
 });
 
@@ -223,7 +229,7 @@ describe('scoreBreakdown', () => {
     const p: Player = {
       index: 0, tribe: Tribe.Villagers, isHuman: true, name: 'p',
       resources: { wood: 0, stone: 0, money: 0, ore: 0, food: 20 },
-      score: 25 + 30 + 50 + 20 + 15 + 15 + 20 + 40,
+      score: 25 + 30 + 50 + 20 + 15 + 60 + 90 + 40,
       kills: 2, skills: [SkillId.SWORDSMAN], isActive: true,
       stats: { killedUnits: 3, pirateKills: 1, villagesCaptured: 1, villageUpgrades: 1, knightCombos: 0, enemyShipsKilled: 0, shipsCapturedByPirates: 0, bonusesCollected: 0, tribesEliminated: 0, skillsOpened: 0 },
     };
@@ -236,8 +242,8 @@ describe('scoreBreakdown', () => {
     expect(byLabel.get('Pirate kills')!.score).toBe(PIRATE_KILL_SCORE);
     expect(byLabel.get('Buildings')!.count).toBe(1);
     expect(byLabel.get('Buildings')!.score).toBe(BUILDING_SCORE);
-    expect(byLabel.get('WaterTemples')!.score).toBe(15);
-    expect(byLabel.get('ForestTemples')!.score).toBe(20);
+    expect(byLabel.get('WaterTemples')!.score).toBe(60);
+    expect(byLabel.get('ForestTemples')!.score).toBe(90);
     expect(byLabel.get('Captured villages')!.count).toBe(1);
     expect(byLabel.get('Captured villages')!.score).toBe(CAPTURE_SCORE);
     expect(byLabel.get('Village upgrades')!.count).toBe(1);
@@ -273,17 +279,17 @@ describe('gameOverRows', () => {
       index: 0, tribe: Tribe.Villagers, isHuman: true, name: 'p',
       resources: { wood: 0, stone: 0, money: 0, ore: 0, food: 20 },
       // Award-stock total: 2 normal kills + 1 pirate kill + 2 combos + 1 capture
-      // + 2 upgrades + 1 skill + temples (15 + 20).
-      score: 2 * KILL_SCORE + PIRATE_KILL_SCORE + 2 * COMBO_SCORE + CAPTURE_SCORE + 2 * UPGRADE_SCORE + SKILL_SCORE + 15 + 20,
+      // + 2 upgrades + 1 skill + temples (60 + 90) + 5 of 7 trades.
+      score: 2 * KILL_SCORE + PIRATE_KILL_SCORE + 2 * COMBO_SCORE + CAPTURE_SCORE + 2 * UPGRADE_SCORE + SKILL_SCORE + 60 + 90 + 5 * TRADE_SCORE,
       kills: 3, skills: [SkillId.SHIELDS], isActive: true,
-      stats: { killedUnits: 5, pirateKills: 1, villagesCaptured: 1, villageUpgrades: 2, knightCombos: 2, enemyShipsKilled: 0, shipsCapturedByPirates: 0, bonusesCollected: 0, tribesEliminated: 2, skillsOpened: 1 },
+      stats: { killedUnits: 5, pirateKills: 1, villagesCaptured: 1, villageUpgrades: 2, knightCombos: 2, enemyShipsKilled: 0, shipsCapturedByPirates: 0, bonusesCollected: 0, tribesEliminated: 2, skillsOpened: 1, trades: 7 },
     };
     const rows = gameOverRows(map, p, 0);
 
     expect(rows.map((r) => r.label)).toEqual([
       'Tribes destroyed', 'Kills', 'Pirate kills', 'Knight combos', 'Captured villages',
       'Village upgrades', 'Buildings', 'Bridges', 'WaterTemples', 'ForestTemples',
-      'Skills opened', 'Explored tiles', 'Villages', 'Units', 'Quick capture',
+      'Skills opened', 'Trades', 'Explored tiles', 'Villages', 'Units', 'Quick capture',
     ]);
     expect(rows[0]!.count).toBe(2);
     expect(rows[0]!.score).toBe(0);
@@ -302,19 +308,21 @@ describe('gameOverRows', () => {
     expect(rows[7]!.count).toBe(1);
     expect(rows[7]!.score).toBe(5);
     expect(rows[8]!.count).toBe(1);
-    expect(rows[8]!.score).toBe(15);
+    expect(rows[8]!.score).toBe(60);
     expect(rows[9]!.count).toBe(1);
-    expect(rows[9]!.score).toBe(20);
+    expect(rows[9]!.score).toBe(90);
     expect(rows[10]!.count).toBe(1);
     expect(rows[10]!.score).toBe(SKILL_SCORE);
-    expect(rows[11]!.count).toBe(6);
-    expect(rows[11]!.score).toBe(6 * EXPLORED_SCORE);
-    expect(rows[12]!.count).toBe(1);
-    expect(rows[12]!.score).toBe(VILLAGE_SCORE);
+    expect(rows[11]!.count).toBe(7);
+    expect(rows[11]!.score).toBe(5 * TRADE_SCORE);
+    expect(rows[12]!.count).toBe(6);
+    expect(rows[12]!.score).toBe(6 * EXPLORED_SCORE);
     expect(rows[13]!.count).toBe(1);
-    expect(rows[13]!.score).toBe(WARRIOR_SCORE);
-    expect(rows[14]!.count).toBe(0);
-    expect(rows[14]!.score).toBe(0);
+    expect(rows[13]!.score).toBe(VILLAGE_SCORE);
+    expect(rows[14]!.count).toBe(1);
+    expect(rows[14]!.score).toBe(WARRIOR_SCORE);
+    expect(rows[15]!.count).toBe(0);
+    expect(rows[15]!.score).toBe(0);
 
     // Every listed score is a real source, so the rows add up to totalScore.
     const sum = rows.reduce((acc, r) => acc + r.score, 0);

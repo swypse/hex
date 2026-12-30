@@ -7,6 +7,7 @@ import type { AiAction } from '../types/action';
 const SPENDING: ReadonlySet<AiActionType> = new Set([
   AiActionType.UPGRADE,
   AiActionType.BUILD,
+  AiActionType.BUILD_WALL,
   AiActionType.BUILD_ROAD,
   AiActionType.BUILD_BRIDGE,
   AiActionType.OPEN_SKILL,

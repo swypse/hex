@@ -5,14 +5,14 @@ import {
 import { type Building, type GameMap, type MapTile } from '../game/map/map-gen';
 import { granaryCapacity } from '../game/economy/food';
 import { buildingCapacity, heldInBuilding } from '../game/economy/building-stock';
-import { portDirection, buildingHp, buildingMaxHp, TOWER_AURA_DEFENSE } from '../game/economy/buildings';
+import { portDirection, buildingHp, buildingMaxHp } from '../game/economy/buildings';
 import { type Player } from '../game/players';
 import { type Selection } from '../game/units/selection';
 import { TRIBES, tribeById } from '../game/tribes';
 import { PIRATE_COLOR, unitMaxHp, type Unit } from '../game/units/units';
 import { unitCanAct } from '../game/units/unit-actions';
 import { attackBonus, berserkerRage } from '../game/units/abilities';
-import { nearOwnTower } from '../game/units/buffs';
+import { towerDefense } from '../game/units/buffs';
 import { isExploredFor } from '../game/map/explore';
 import { territoryColor } from '../game/discovery';
 import { villageCapacity, unitsInVillage } from '../game/economy/village';
@@ -502,7 +502,7 @@ export class MapView {
             label: `${hp}/${maxHp}${raging ? ' rage' : ''}`,
             dim: unit.owner === localPlayerIndex && (!localTurn || !canAct),
             bonus: attackBonus(unit, map),
-            defenseBonus: nearOwnTower(map, tile, unit.owner) ? TOWER_AURA_DEFENSE : 0,
+            defenseBonus: towerDefense(map, unit, tile),
             starving: unit.starving === true,
             veteran: unit.veteran === true,
             side: unit.owner === localPlayerIndex ? HpBarSide.OWN : HpBarSide.ENEMY,

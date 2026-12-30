@@ -17,13 +17,19 @@ export const PIRATE_KILL_SCORE = 30;
 export const COMBO_SCORE = 30;
 export const SKILL_SCORE = 15;
 export const TRADE_SCORE = 10;
-export const EXPLORED_SCORE = 3;
-const TEMPLE_SCORES: Record<number, number> = { 1: 10, 2: 15, 3: 20, 4: 25 };
+/** Only a player's first trades earn points, so friends cannot farm score by trading. */
+export const MAX_SCORED_TRADES = 5;
+export const EXPLORED_SCORE = 1;
+export const TEMPLE_SCORES: Record<number, number> = { 1: 30, 2: 60, 3: 90, 4: 120 };
 
 const UNIT_SCORE: Partial<Record<UnitType, number>> = {
   warrior: WARRIOR_SCORE,
   rider: RIDER_SCORE,
   archer: ARCHER_SCORE,
+  swordsman: 10,
+  shield: 8,
+  catapult: 15,
+  knight: 14,
   stalker: 9,
   builder: 7,
   banner: 8,
@@ -63,6 +69,15 @@ export function awardScore(player: Player, amount: number): void {
   player.score += amount;
 }
 
+/** Counts a settled trade of `player` and returns the points it earned. */
+export function awardTradeScore(player: Player): number {
+  const stats = (player.stats ??= { ...EMPTY_STATS });
+  stats.trades = (stats.trades ?? 0) + 1;
+  if (stats.trades > MAX_SCORED_TRADES) return 0;
+  awardScore(player, TRADE_SCORE);
+  return TRADE_SCORE;
+}
+
 export function totalScore(map: GameMap, player: Player): number {
   return player.score + boardScore(map, player.index);
 }
@@ -82,6 +97,8 @@ export interface PlayerStats {
   tribesEliminated: number;
   /** Skills paid for through the skill tree (excludes tribe start skills). */
   skillsOpened: number;
+  /** Settled trades, as buyer or seller. Missing in games saved before it was counted. */
+  trades?: number;
 }
 
 export const EMPTY_STATS: PlayerStats = {
@@ -96,6 +113,7 @@ export const EMPTY_STATS: PlayerStats = {
   bottlesCollected: 0,
   tribesEliminated: 0,
   skillsOpened: 0,
+  trades: 0,
 };
 
 interface ScoreBreakdownItem {
@@ -201,6 +219,7 @@ export function gameOverRows(map: GameMap, player: Player, fastBonus: number): G
   const kills = Math.max(0, player.kills - pirateKills);
   const skillsOpened = stats.skillsOpened ?? 0;
   const explored = map.tiles.filter((t) => isExploredFor(t, player.index)).length;
+  const trades = stats.trades ?? 0;
   const b = boardCounts(map, player);
   return [
     { label: t('stats.detailTribes'), count: stats.tribesEliminated ?? 0, score: 0 },
@@ -214,6 +233,7 @@ export function gameOverRows(map: GameMap, player: Player, fastBonus: number): G
     { label: t('ui.watertemples'), count: b.waterTemples, score: b.waterTempleScore },
     { label: t('ui.foresttemples'), count: b.forestTemples, score: b.forestTempleScore },
     { label: t('ui.skillsopened'), count: skillsOpened, score: skillsOpened * SKILL_SCORE },
+    { label: t('ui.trades'), count: trades, score: Math.min(trades, MAX_SCORED_TRADES) * TRADE_SCORE },
     { label: t('ui.exploredtiles'), count: explored, score: explored * EXPLORED_SCORE },
     { label: t('ui.villages'), count: b.villages, score: b.villages * VILLAGE_SCORE },
     { label: t('ui.units'), count: b.units, score: b.unitScore },

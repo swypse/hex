@@ -5,7 +5,7 @@ import { addStock, capitalOf, payAt, payerVillage, type Stock } from './economy/
 import { tileAt } from './map/tile-index';
 import type { MapTile } from './map/map-gen';
 import type { Player } from './players';
-import { TRADE_SCORE } from './score';
+import { awardTradeScore } from './score';
 import type { SimContext } from './sim-context';
 
 export const MAX_ORDER_QUANTITY = 10;
@@ -216,10 +216,10 @@ export class Trading {
     order.proposals = order.proposals.filter((p) => p !== proposal);
     this.state.settled = this.state.settled.filter((s) => s.turn === this.ctx.turn);
     this.state.settled.push({ a: buyer.index, b: seller, turn: this.ctx.turn });
-    buyer.score += TRADE_SCORE;
-    seller_.score += TRADE_SCORE;
-    this.ctx.emitScoreFly(buyer.index, TRADE_SCORE, delivery);
-    this.ctx.emitScoreFly(seller, TRADE_SCORE, receiving);
+    for (const [player, tile] of [[buyer, delivery], [seller_, receiving]] as const) {
+      const points = awardTradeScore(player);
+      if (points > 0) this.ctx.emitScoreFly(player.index, points, tile);
+    }
     this.ctx.emit({ type: GameEventType.TRADE_SETTLED, orderId, buyer: buyer.index, seller, resource: order.resource, quantity: order.quantity, payment: proposal.payment });
     this.close(order, TradeCloseReason.FILLED);
     return true;

@@ -70,8 +70,10 @@ describe('gameMode', () => {
 
   it('rates 30-turn games by score only', () => {
     // 3 players: 3★ needs >= 3400; 2★ needs >= 2600.
-    expect(starRating(3500, 3, GameMode.TURNS30, 30)).toBe(3);
-    expect(starRating(3000, 3, GameMode.TURNS30, 30)).toBe(2);
+    expect(starRating(1850, 3, GameMode.TURNS30, 30)).toBe(3);
+    expect(starRating(1849, 3, GameMode.TURNS30, 30)).toBe(2);
+    expect(starRating(1550, 3, GameMode.TURNS30, 30)).toBe(2);
+    expect(starRating(1549, 3, GameMode.TURNS30, 30)).toBe(1);
     expect(starRating(100, 3, GameMode.TURNS30, 30)).toBe(1);
   });
 

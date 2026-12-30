@@ -10,6 +10,13 @@ Add a line under *Unreleased* with every player-visible change. `npm version pat
 - Stone bridges: a new skill after Bridges. A stone bridge crosses two water tiles, works like two tiles of stone road, and earthquakes and fire cannot destroy it
 
 ### Changed
+- Terrain defense: units on a forest get +2 defense and on a mountain +4, except riders and knights. The panel of an empty hex shows it
+- Score rebalance: an explored tile gives 1 point instead of 3, temples give 30/60/90/120 by level instead of 10/15/20/25, swordsmen, shields, catapults and knights now give points, and only a player's first 5 trades do
+- 30 Turns star ratings fit the scores players really reach
+- The end screen lists points from trades
+- Shields stop cavalry: a shield gets +10 defense when a rider or knight attacks it. Computer players send riders and knights at a shield mostly to finish it off
+- Computer players build walls for villages they hold under attack
+- Village walls protect much better: units inside get +11 defense instead of +3. Village, wall, tower and terrain together give at most +15
 - The skill tree springs into place when it opens
 - The tribe icon in the centre of the skill tree is slightly larger
 - Earthquakes can now destroy regular roads
@@ -20,6 +27,11 @@ Add a line under *Unreleased* with every player-visible change. `npm version pat
 - New sword, capture, archer, shield and sawmill art
 - An earthquake shakes the ground before units lose HP
 - Map labels stay visible until hexes are smaller than 60 px
+
+### Fixed
+- Skill texts show the real prices of swordsmen, shields, catapults and knights, and say what Navigation and Forestry do
+- Tribe texts: Villagers start with +8 money, and Aqua people need the Water skill to build ports
+- Water and Forest Protection are described as +10 defense
 
 ## [0.1.2] - 2026-12-29
 

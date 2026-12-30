@@ -4,6 +4,7 @@ import { BUILDING_COSTS } from '../../economy/buildings';
 import { moneyCost, type Resources, villageUpgradeCost } from '../../economy/resources';
 import { ROAD_COST } from '../../economy/roads';
 import { payerVillage } from '../../economy/stock';
+import { WALL_COST } from '../../economy/village';
 import type { GameMap, MapTile } from '../../map/map-gen';
 import { tileAt } from '../../map/tile-index';
 import type { Player } from '../../players';
@@ -33,6 +34,8 @@ export function discretionaryCost(map: GameMap, player: Player, a: AiAction): Re
       return a.kind === BuildingKind.MINE || a.kind === BuildingKind.FARM || a.kind === BuildingKind.GRANARY || a.kind === BuildingKind.UNIVERSITY ? null : BUILDING_COSTS[a.kind];
     case AiActionType.SPAWN:
       return unitSpawnCost(a.unitType);
+    case AiActionType.BUILD_WALL:
+      return WALL_COST;
     case AiActionType.BUILD_ROAD:
       return ROAD_COST;
     case AiActionType.BUILD_BRIDGE:

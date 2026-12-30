@@ -1,7 +1,7 @@
 import { AiActionType,UnitType } from '@enums';
 import { hexDistance } from '../../../map/hex';
 import type { MapTile } from '../../../map/map-gen';
-import { attackableTargets,attackDamage,isPoorTrapperTarget,tradeIsFavorable } from '../../../units/combat';
+import { attackableTargets,attackDamage,isPoorMeleeTarget,tradeIsFavorable } from '../../../units/combat';
 import { unitMaxHp } from '../../../units/units';
 import { HIT_VILLAGE_BONUS } from '../../config/tuning';
 import { isHitVillage } from '../../military/hit-village';
@@ -32,8 +32,8 @@ export const HUNT_IDLE_ENEMY_PATTERN: AiPattern = {
         for (const e of situation.enemies) {
           const enemyTile = e.tile;
           if (!enemyTile.unit || enemyTile.unit.owner === player.index) continue;
-          // A trapper is left to archers and catapults; melee only finish it.
-          if (isPoorTrapperTarget(unit, enemyTile.unit)) continue;
+          // A trapper is left to archers and catapults, a shield is not charged by cavalry; they only finish it.
+          if (isPoorMeleeTarget(map, unit, enemyTile)) continue;
           // Naval enemies cannot be reached by land chases; ships handle them
           // in their own naval-hunt pattern.
           if (isNavalEnemy(e.unit)) continue;

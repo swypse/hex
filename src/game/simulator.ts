@@ -1516,6 +1516,9 @@ export class Simulator {
       case AiActionType.BUILD:
         ok = this.doBuild(a.q, a.r, a.kind);
         break;
+      case AiActionType.BUILD_WALL:
+        ok = this.doBuildWall(a.q, a.r);
+        break;
       case AiActionType.BUILD_ROAD:
         ok = this.doBuildRoad(a.q, a.r);
         break;

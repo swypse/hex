@@ -77,10 +77,10 @@ fresh unit waits until the next turn. Each tribe's special unit (last seven rows
 | Warrior                                     | 10   | 20     | 10      | 1     | 50 | 4 money                    | —             | 1 / 1                 | 5           |
 | Rider                                       | 40   | 22     | 8       | 1     | 45 | 6 money                    | Riding        | 2 / 1                 | 6           |
 | Archer                                      | 10   | 26     | 7       | 2     | 40 | 6 money                    | Archer        | 2 / 1                 | 6           |
-| Swordsman                                   | 10   | 40     | 16      | 1     | 80 | 10 money + 2 ore           | Swordsman     | 3 / 3                 | 0           |
-| Shield                                      | 10   | 7      | 20      | 1     | 80 | 8 money + 2 ore            | Shields       | 2 / 2                 | 0           |
-| Catapult                                    | 10   | 50     | 0       | 4     | 30 | 15 money + 10 wood + 3 ore | Catapult      | 5 / 3                 | 0           |
-| Knight                                      | 30   | 38     | 12      | 1     | 70 | 14 money + 5 ore           | Knights       | 4 / 3                 | 0           |
+| Swordsman                                   | 10   | 40     | 16      | 1     | 80 | 10 money + 2 ore           | Swordsman     | 3 / 3                 | 10          |
+| Shield                                      | 10   | 7      | 20      | 1     | 80 | 8 money + 2 ore            | Shields       | 2 / 2                 | 8           |
+| Catapult                                    | 10   | 50     | 0       | 4     | 30 | 15 money + 10 wood + 3 ore | Catapult      | 5 / 3                 | 15          |
+| Knight                                      | 30   | 38     | 12      | 1     | 70 | 14 money + 5 ore           | Knights       | 4 / 3                 | 14          |
 | [Stalker](tribes/Cats.md#stalker)           | 20   | 20     | 0       | 1     | 30 | 9 money + 2 ore            | Cats          | 3 / 3                 | 9           |
 | [Builder](tribes/Villagers.md#builder)      | 8    | 10     | 0       | 1     | 40 | 15 money                   | Villagers     | 2 / 3                 | 7           |
 | [Banner](tribes/Warriors.md#banner)         | 8    | 10     | 0       | 1     | 30 | 7 money + 2 ore            | Warriors      | 1 / 1                 | 8           |
@@ -93,6 +93,7 @@ fresh unit waits until the next turn. Each tribe's special unit (last seven rows
   it, only the cells next to an enemy that it walks into do (it ends its move on the first one).
 - **Shield** cannot attack in a turn in which it has moved (not applicable aboard a ship). Its counter-attack uses a
   lower multiplier than other units (see [Attack](#unit-actions)), but attacking one head-on still hurts.
+  It gets +10 defense when a rider or knight attacks it (×2 in the open; not when either is aboard a ship).
 - **Knight** may attack again after a kill; killing 3 units in one turn gives a 30-point **Combo kill**.
 - **Catapult** cannot attack after moving, never advances onto a killed enemy's tile
   and never counter-attacks on land (aboard a ship the crew fires the ship's cannon). It is the only **siege** unit: it
@@ -156,9 +157,10 @@ veterans.
   `attackForce = attack × hp / maxHp`; `defenseForce = defense × hp / maxHp × defenseBonus`; damage =
   `round(attackForce / (attackForce + defenseForce) × attack × 1.5)`. For a ship, `attackForce` uses the ship's attack
   and the final multiplier the crew's attack; defense and HP are the crew's.
-    - `defenseBonus = 1 + reduction / 10`: own village +4 (×1.4), a wall adds +3 (×1.7); with 3+ own water temples ships
-      get +10 (×2.0), with 3+ forest temples units on forest tiles get +10, on or next to an own tower +10. Reductions add
-      up.
+    - `defenseBonus = 1 + reduction / 10`: own village +4 (×1.4), a wall adds +11 (×2.5); with 3+ own water temples ships
+      get +10 (×2.0), with 3+ forest temples units on forest tiles get +10, on or next to an own tower +10. A forest hex gives +2
+      (×1.2) and a mountain +4 (×1.4), but not to riders and knights. Reductions add up, but village, wall, tower and terrain
+      together give at most +15 (×2.5). A shield attacked by a rider or knight gets +10 on top of all of them.
     - Each attack has a 10% miss chance (5% with *Science*); a miss still uses the attack.
     - A surviving target in range counter-attacks with
       `round(defenseForce / (attackForce + defenseForce) × defense × 1.5 × 2.25)` (`COUNTER_SCALE` 2.25; shields 2). A raging berserker takes none.
@@ -200,7 +202,7 @@ veterans.
   saves keep the radius their level gave (2-4 → 2, 5-9 → 3, 10+ → 4).
 - **Building slots** — a village supports as many buildings as its level. Farms, granaries and towers use no slot.
 - **Wall** — 20 money + 15 stone + 5 ore, needs *Defense*; costs 1 money upkeep per turn. A walled village gives its
-  units +3 defense and must be breached by siege before it can be downgraded.
+  units +11 defense (a tower adds nothing on top) and must be breached by siege before it can be downgraded.
 - **Tower** — 15 money + 10 stone + 5 ore, needs *Tower* (Shields → Defense → Tower); built on an own empty land or mountain cell. 150 HP,
   0 defense, never counter-attacks; any unit can attack it when no unit stands on it. Enemies cannot step onto it, yours
   can (except riders, knights and catapults, which cannot enter any tower cell). Own units on it or next to it get +10 defense. An archer on it has +1 attack range. A unit standing on it can spend its whole turn to repair +20 HP.
@@ -237,7 +239,7 @@ Players swap resources through orders.
 - The payment must be worth **0.7×-3×** the goods (money 1, food 1, wood 2, stone 3, ore 5) and cannot include the
   ordered resource.
 - The buyer accepts or declines on their turn. At most 2 trades per pair of players per round. Each trade gives both
-  sides **10 score**.
+  sides **10 score**, for a player's first 5 trades of the game.
 - An order stays open until filled or cancelled, or until its delivery village is lost or the buyer is eliminated.
 
 ## Skills
@@ -247,7 +249,7 @@ its parent first. Opening a skill scores 15. Skills marked † also need an own 
 
 | Skill         | Lvl | Parent      | Effect                                                                                       |
 |---------------|-----|-------------|----------------------------------------------------------------------------------------------|
-| Climbing      | 1   | —           | Units can enter mountains                                                                    |
+| Climbing      | 1   | —           | Units can enter mountains (+4 defense there, not for riders and knights)                     |
 | Smithery      | 2   | Climbing    | Mines on owned mountain tiles                                                                |
 | Swordsman     | 2   | Climbing    | Spawn swordsmen                                                                              |
 | Water         | 1   | —           | Ports on owned water tiles                                                                   |
@@ -426,17 +428,17 @@ bottles at the start of its turn.
 
 Total score = accumulated action score + current board score + temples and [achievements](#achievements) at game end. A game is rated 1-3 stars by the winner's score.
 
-**Board score** (what you have right now): explored tile 3 · village 50 · building 15 (temples give none) · bridge 5 ·
-your units by type, wherever they stand (see [Units](#units) and the tribe pages: warrior 5, rider 6, archer 6, specials 7-10). At game end each
-own water or forest temple scores 10 / 15 / 20 / 25 by level.
+**Board score** (what you have right now): explored tile 1 · village 50 · building 15 (temples give none) · bridge 5 ·
+your units by type, wherever they stand (see [Units](#units) and the tribe pages: warrior 5, rider 6, archer 6, shield 8, swordsman 10, knight 14, catapult 15, specials 7-10). At game end each
+own water or forest temple scores 30 / 60 / 90 / 120 by level.
 
 **Action score** (immediate): capture a village 50 · upgrade a village 20 · kill a unit 25 · kill a pirate 30 · combo
-kill 30 · open a skill 15 · trade 10 · quick capture win `players × 20`.
+kill 30 · open a skill 15 · trade 10 (a player's first 5) · quick capture win `players × 20`.
 
 **Stars:**
 
 - **Capture** — 3★: score ≥ `500 + 200 × players` within the quick-capture turns; 2★: ≥ `400 + 150 × players`.
-- **30 Turns** — 3★: score ≥ `1000 + 800 × players`; 2★: ≥ `800 + 600 × players`.
+- **30 Turns** — 3★: score ≥ `1550 + 100 × players`; 2★: ≥ `1250 + 100 × players`.
 
 ## Achievements
 

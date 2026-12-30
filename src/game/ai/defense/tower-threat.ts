@@ -15,8 +15,8 @@ export interface Threat {
   center: { q: number; r: number };
 }
 
-/** The visible enemy land units pressing on `village`, or null when too few. */
-export function towerThreat(map: GameMap, player: Player, village: MapTile): Threat | null {
+/** The visible enemy land units near `village`, or null when there are none. */
+export function enemiesNear(map: GameMap, player: Player, village: MapTile): Threat | null {
   let count = 0;
   let q = 0;
   let r = 0;
@@ -28,5 +28,11 @@ export function towerThreat(map: GameMap, player: Player, village: MapTile): Thr
     q += t.q;
     r += t.r;
   }
-  return count >= TOWER_THREAT_UNITS ? { count, center: { q: q / count, r: r / count } } : null;
+  return count > 0 ? { count, center: { q: q / count, r: r / count } } : null;
+}
+
+/** The enemies pressing on `village`, or null when too few for a tower. */
+export function towerThreat(map: GameMap, player: Player, village: MapTile): Threat | null {
+  const threat = enemiesNear(map, player, village);
+  return threat && threat.count >= TOWER_THREAT_UNITS ? threat : null;
 }

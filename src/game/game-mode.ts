@@ -34,8 +34,9 @@ export function starRating(score: number, playerCount: number, mode: GameMode, t
     if (score >= 400 + 150 * playerCount) return 2;
     return 1;
   }
-  if (score >= 1000 + 800 * playerCount) return 3;
-  if (score >= 800 + 600 * playerCount) return 2;
+  // From 360 hard AI games: about a fifth of the winners reach 2 stars, 1 in 25 reaches 3.
+  if (score >= 1550 + 100 * playerCount) return 3;
+  if (score >= 1250 + 100 * playerCount) return 2;
   return 1;
 }
 

@@ -1,3 +1,4 @@
+import { cavalryDefense } from '../units/cavalry';
 import { RAGE_BONUS, RAGE_THRESHOLD_PCT } from '../units/abilities';
 import { COMBAT_SCALE, COUNTER_SCALE, MISS_CHANCE, SHIELD_COUNTER_SCALE } from '../units/combat';
 import { SKILLS, skillCost } from '../skills';
@@ -139,7 +140,7 @@ export function strike(
   const attack = (att.attack + rage + (ctx.bonus ?? 0)) * (ctx.sneak ? 2 : 1);
   const defense = def.defense ?? 0;
   const attackForce = (attack * attHp) / att.maxHp;
-  const defenseForce = (defense * defHp) / def.maxHp;
+  const defenseForce = ((defense * defHp) / def.maxHp) * (1 + cavalryDefense(attType, defType) / 10);
   const total = attackForce + defenseForce;
   if (total <= 0) return { dmg: 0, counter: 0 };
   const dmg = Math.round((attackForce / total) * attack * COMBAT_SCALE);

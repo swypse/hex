@@ -170,7 +170,7 @@ describe('HudScore buff icons', () => {
     };
     walk(overlay);
     expect(popupTexts.join('\n')).toContain('Water Protection');
-    expect(popupTexts.join('\n')).toContain('take 10 less damage');
+    expect(popupTexts.join('\n')).toContain('get +10 defense');
     // A tap on the catcher outside the popup closes it.
     (overlay.children[0] as Container).emit('pointertap', {} as never);
     expect(overlay.children.length).toBe(0);

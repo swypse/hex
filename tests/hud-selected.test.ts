@@ -228,8 +228,8 @@ describe('HudSelected village building constraints', () => {
     const labels = texts();
     expect(labels).toContain('50/50');
     expect(labels).toContain('20');
-    // Unit defense 10 plus the village (4) and its wall (3), with their names.
-    expect(labels).toEqual(expect.arrayContaining(['10', '+7', 'village, village wall']));
+    // Unit defense 10 plus the village (4) and its wall (11), with their names.
+    expect(labels).toEqual(expect.arrayContaining(['10', '+15', 'village, village wall']));
     // Money upkeep.
     expect(labels).toContain('-1');
     expect(all).not.toContain('DEF');

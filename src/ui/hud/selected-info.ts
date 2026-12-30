@@ -1,11 +1,11 @@
 import type { OverlayState } from '../../store/game-store';
 import { t } from '../../i18n';
 import { TRIBES, tribeById, tribeUnitTypes } from '../../game/tribes';
-import { isForestType, isWaterType, TileType } from '../../game/map/tile-types';
+import { isWaterType, TileType } from '../../game/map/tile-types';
 import { UNIT_TYPE_NAMES, unitFoodEaten, unitMaintenance, unitMaxHp, type Unit } from '../../game/units/units';
 import { attackDamage } from '../../game/units/combat';
 import { berserkerRage } from '../../game/units/abilities';
-import { activeBuffs, nearOwnTower, VILLAGE_DEFENSE } from '../../game/units/buffs';
+import { defenseBuffs, terrainDefense } from '../../game/units/buffs';
 import { isShip } from '../../game/units/ship';
 import { lightningTurnsLeft } from '../../game/units/lightning';
 import { stormTurnsLeft } from '../../game/units/storm';
@@ -15,12 +15,12 @@ import { tileUpkeep, villageIncomeBreakdown } from '../../game/economy/capture';
 import { buildingCapacity, heldInBuilding } from '../../game/economy/building-stock';
 import { farmYield, granaryCapacity, STARVATION_DAMAGE, villageFood, villageGranaries } from '../../game/economy/food';
 import { villageUpgradeCost } from '../../game/economy/resources';
-import { BUILDING_NAMES, buildingHp, buildingMaxHp, buildingYield, TOWER_AURA_DEFENSE } from '../../game/economy/buildings';
+import { BUILDING_NAMES, buildingHp, buildingMaxHp, buildingYield } from '../../game/economy/buildings';
 import { hasBridge } from '../../game/economy/bridges';
 import { earthquakeProtected, stormProtected, weatherEffectsAt, WEATHER_RULES } from '../../game/weather/weather';
 import type { Player } from '../../game/players';
 import type { GameMap, MapTile } from '../../game/map/map-gen';
-import { BuffId, BuildingKind, InfoTone, OverlayKind, UnitType } from '@enums';
+import { BuildingKind, InfoTone, OverlayKind, UnitType } from '@enums';
 import { hasRoad, isStoneRoad } from '../../game/economy/road-kind';
 
 /** A short value, usually beside its icon. */
@@ -108,24 +108,12 @@ function unitHelpOverlay(unit: Unit, players: readonly Player[]): OverlayState {
   return { kind: OverlayKind.HELP, unit: { tribe, type: unit.type } };
 }
 
-function unitDefenseBuffs(map: GameMap, unit: Unit, tile: MapTile): { key: string; amount: number }[] {
-  const out: { key: string; amount: number }[] = [];
-  if (unit.owner < 0) return out;
-  const buffs = activeBuffs(map, unit.owner);
-  if (buffs.includes(BuffId.WATER_PROTECTION) && isShip(unit)) out.push({ key: 'hud.buff.waterProtection', amount: 10 });
-  if (buffs.includes(BuffId.FOREST_PROTECTION) && isForestType(tile.terrain)) out.push({ key: 'hud.buff.forestProtection', amount: 10 });
-  if (tile.settlement && tile.settlement.owner === unit.owner) out.push({ key: 'hud.buff.village', amount: VILLAGE_DEFENSE });
-  if (tile.settlement?.wall && tile.settlement.owner === unit.owner) out.push({ key: 'hud.buff.wall', amount: 3 });
-  if (nearOwnTower(map, tile, unit.owner)) out.push({ key: 'hud.buff.tower', amount: TOWER_AURA_DEFENSE });
-  return out;
-}
-
 function unitSection(ctx: SelectedInfoContext, unit: Unit): InfoSection {
   const { map, tile, human, players, turn } = ctx;
   const owner = ownerOf(ctx, unit.owner);
   const maxHp = unitMaxHp(unit);
   const rage = berserkerRage(unit);
-  const buffs = unitDefenseBuffs(map, unit, tile);
+  const buffs = defenseBuffs(map, unit, tile);
   const bonus = buffs.reduce((sum, b) => sum + b.amount, 0);
   const notes: InfoSection['notes'] = [];
 
@@ -157,7 +145,7 @@ function unitSection(ctx: SelectedInfoContext, unit: Unit): InfoSection {
           { icon: 'attack-32', text: String(attackDamage(unit)) },
           ...(rage > 0 ? [{ text: `+${rage}`, tone: InfoTone.GOOD }] : []),
           { icon: 'def-32', text: String(unit.defense ?? 0) },
-          ...(bonus > 0 ? [{ text: `+${bonus}`, tone: InfoTone.GOOD }, { text: buffs.map((b) => t(b.key)).join(', '), tone: InfoTone.DIM }] : []),
+          ...(bonus > 0 ? [{ text: `+${bonus}`, tone: InfoTone.GOOD }, { text: buffs.map((b) => t(`hud.buff.${b.source}`)).join(', '), tone: InfoTone.DIM }] : []),
           ...(unit.owner >= 0 ? [{ icon: 'skull-32', text: String(unit.kills ?? 0) }] : []),
           ...(unit.owner === human.index ? [...cost('gold-32', unitMaintenance(unit)), ...cost('food-32', unitFoodEaten(unit))] : []),
         ],
@@ -307,7 +295,8 @@ function groundSection(ctx: SelectedInfoContext): InfoSection {
       // A building or a village lists the hex's upkeep itself.
       ...(tile.building || tile.settlement ? [] : cost('gold-32', tileUpkeep(tile))),
     ],
-    rows: [],
+    // What the hex gives to a unit on foot; a unit standing here lists it itself.
+    rows: !tile.unit && terrainDefense(tile.terrain) > 0 ? [{ items: [{ icon: 'def-32', text: `+${terrainDefense(tile.terrain)}` }, { text: t('hud.selected.terrainDefense'), tone: InfoTone.DIM }] }] : [],
     notes,
     help: bridge ? { kind: OverlayKind.BRIDGE_HELP } : undefined,
   };

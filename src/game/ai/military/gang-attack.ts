@@ -1,7 +1,7 @@
 import { AiActionType,GarrisonGuardKind,UnitType } from '@enums';
 import type { GameMap,MapTile } from '../../map/map-gen';
 import type { Player } from '../../players';
-import { attackableTargets,attackDamage,isPoorTrapperTarget } from '../../units/combat';
+import { attackableTargets,attackDamage,isPoorMeleeTarget,isPoorTrapperTarget,resolveCombat } from '../../units/combat';
 import type { Unit } from '../../units/units';
 import { enemyCanReach } from '../situation/enemy-reach';
 import { idleUnits } from '../situation/idle-units';
@@ -43,6 +43,11 @@ export function attackersForTile(
     }
   }
   const target = targetTile.unit;
+  if (target?.type === UnitType.SHIELD) {
+    // Riders and knights charge a shield only when the whole group kills it.
+    const total = out.reduce((s, a) => s + resolveCombat(map, a.unit, targetTile).attackerDamage, 0);
+    return total >= target.hp ? out : out.filter((a) => !isPoorMeleeTarget(map, a.unit, targetTile));
+  }
   if (!target || target.type !== UnitType.TRAPPER) return out;
   // A trapper is worn down by ranged units; a melee unit joins only when it
   // finishes the job (so it takes no counter).

@@ -9,6 +9,7 @@ import { flagsFor } from '../../config/flags';
 import { personalityFor } from '../../config/personality';
 import { skillStyleFor, styledSkillOrder } from '../../config/skill-style';
 import { towerSkillWanted } from '../../defense/tower-skill-wanted';
+import { wallSkillWanted } from '../../defense/wall-wanted';
 import { openingSkillPending } from '../../economy/opening-skill-pending';
 import { AI_SKILL_ORDER, MILITARY_SKILL_ORDER } from '../../economy/skill-orders';
 import type { Candidate } from './candidate';
@@ -89,10 +90,10 @@ export function skillCandidates(ctx: CandidateContext, candidates: Candidate[]):
     }
   }
 
-  // Villages under pressure head for towers (Shields -> Defense -> Tower).
-  const towerSkill = towerSkillWanted(map, player);
-  if (towerSkill && !state.opened.has(towerSkill) && canOpenSkill(player, towerSkill, map)) {
-    candidates.push({ score: 330 + jitter(), action: { type: AiActionType.OPEN_SKILL, skill: towerSkill } });
+  // Villages under pressure head for walls (Defense, once Shields are open) and towers (Shields -> Defense -> Tower).
+  const fortSkill = wallSkillWanted(map, player) ? SkillId.DEFENSE : towerSkillWanted(map, player);
+  if (fortSkill && !state.opened.has(fortSkill) && canOpenSkill(player, fortSkill, map)) {
+    candidates.push({ score: 330 + jitter(), action: { type: AiActionType.OPEN_SKILL, skill: fortSkill } });
   }
 
   // The capital's opening is waiting for a skill: only that skill is bought, so cheaper skills of other plans do not eat its money.

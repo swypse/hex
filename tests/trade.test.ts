@@ -90,6 +90,24 @@ describe('trading', () => {
     expect(s.sim.drainEvents().some((e) => e.type === GameEventType.TRADE_SETTLED)).toBe(true);
   });
 
+  it('gives points for the first 5 trades of a player only', () => {
+    const s = scene();
+    s.players[0]!.stats!.trades = 4;
+    s.players[1]!.stats!.trades = 5;
+    s.sellerVillage.settlement!.stock!.stone = 5;
+    s.run(PLACE);
+    s.run({ type: CommandType.END_TURN });
+    const id = s.order()!.id;
+    s.run({ type: CommandType.PROPOSE, orderId: id, payment: pay({ money: 12 }) });
+    s.run({ type: CommandType.END_TURN });
+    s.players[0]!.resources.money = 12;
+    s.sim.drainEvents();
+    expect(s.run({ type: CommandType.ACCEPT_PROPOSAL, orderId: id, seller: 1 })).toBe(true);
+    expect([s.players[0]!.score, s.players[1]!.score]).toEqual([TRADE_SCORE, 0]);
+    expect([s.players[0]!.stats!.trades, s.players[1]!.stats!.trades]).toEqual([5, 6]);
+    expect(s.sim.drainEvents().filter((e) => e.type === GameEventType.SCORE_FLY)).toHaveLength(1);
+  });
+
   it('enforces the price floor and ceiling', () => {
     const s = scene();
     s.sellerVillage.settlement!.stock!.stone = 5;

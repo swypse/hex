@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { activeBuffs, damageReduction, BUFF_INFO, VILLAGE_DEFENSE } from '../src/game/units/buffs';
+import { activeBuffs, damageReduction, BUFF_INFO, FOREST_DEFENSE, MAX_FORTIFICATION, towerDefense, VILLAGE_DEFENSE } from '../src/game/units/buffs';
 import { type GameMap, type MapTile } from '../src/game/map/map-gen';
 import { TileType } from '../src/game/map/tile-types';
 import { type Unit } from '../src/game/units/units';
@@ -66,7 +66,7 @@ describe('damageReduction', () => {
   it('reduces forest-cell damage with forest protection', () => {
     const map = makeForestMap();
     const unit = makeUnit('u', 0, 0, 0, false);
-    expect(damageReduction(map, unit, tile(0, 0, TileType.GrasslandForest, 1))).toBe(10);
+    expect(damageReduction(map, unit, tile(0, 0, TileType.GrasslandForest, 1))).toBe(10 + FOREST_DEFENSE);
   });
 
   it('returns 0 for a protected player unit not on a forest tile', () => {
@@ -89,6 +89,22 @@ describe('damageReduction', () => {
     expect(damageReduction(map, unit, settlementTile)).toBe(VILLAGE_DEFENSE);
   });
 
+  it.each([
+    { wall: false, tower: false, total: VILLAGE_DEFENSE, towerPart: 0 },
+    { wall: true, tower: false, total: MAX_FORTIFICATION, towerPart: 0 },
+    { wall: false, tower: true, total: VILLAGE_DEFENSE + 10, towerPart: 10 },
+    { wall: true, tower: true, total: MAX_FORTIFICATION, towerPart: 0 },
+  ])('caps village, wall and tower defense (wall $wall, tower $tower)', ({ wall, tower, total, towerPart }) => {
+    const village = tile(0, 0, TileType.GrasslandLand, 0);
+    village.settlement = { owner: 0, level: 1, captureReady: false, wall };
+    const next = tile(1, 0, TileType.GrasslandLand, 0);
+    if (tower) next.building = { kind: BuildingKind.TOWER, level: 1 };
+    const map: GameMap = { radius: 2, tiles: [village, next], spawns: [] };
+    const unit = makeUnit('u', 0, 0, 0, false);
+    expect(damageReduction(map, unit, village)).toBe(total);
+    expect(towerDefense(map, unit, village)).toBe(towerPart);
+  });
+
   it('does not grant village defense to a unit in an enemy village', () => {
     const map = makeForestMap();
     const settlementTile = tile(0, 0, TileType.GrasslandLand, 1);
@@ -98,7 +114,7 @@ describe('damageReduction', () => {
   });
 
   it('defines the requested tooltip texts', () => {
-    expect(BUFF_INFO.waterProtection.tooltip).toBe('Water Protection: -10 dmg for ships');
-    expect(BUFF_INFO.forestProtection.tooltip).toBe('Forest Protection: -10 dmg for units in forest');
+    expect(BUFF_INFO.waterProtection.tooltip).toBe('Water Protection: +10 defense for ships');
+    expect(BUFF_INFO.forestProtection.tooltip).toBe('Forest Protection: +10 defense for units in forest');
   });
 });

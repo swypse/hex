@@ -2,8 +2,11 @@ import { AiActionType, AiStance, UnitType } from '@enums';
 import { hexDistance } from '../../../map/hex';
 import type { MapTile } from '../../../map/map-gen';
 import { attackableTargets, chooseBestAttack, tradeIsFavorable } from '../../../units/combat';
+import { terrainDefense } from '../../../units/buffs';
+import { isCavalry } from '../../../units/cavalry';
 import { isShip } from '../../../units/ship';
 import type { Unit } from '../../../units/units';
+import { flagsFor } from '../../config/flags';
 import { AI_TUNING, INCOMING_FORCE_WEIGHT, LETHAL_PENALTY } from '../../config/tuning';
 import { enemyCanAttackNext, enemyCanReach, incomingForceAt, isLikelyLethal } from '../../situation/enemy-reach';
 import { isFrontierTile } from '../../situation/frontier';
@@ -18,6 +21,9 @@ import { mustering } from './mustering';
 /** Strong penalty for idle land units standing where a naval enemy can hit. */
 const NAVAL_EXPOSURE_PENALTY = 400;
 
+/** Score per defense point of the hex an attacker strikes from: decides between equally near hexes, never outweighs a step. */
+const COVER_TIE_BREAK = 0.2;
+
 /** Offers the best move (optionally followed by an attack) for an idle unit that nothing better claimed. */
 export function moveCandidate(ctx: CandidateContext, t: MapTile, unit: Unit, candidates: Candidate[]): void {
   const { map, player, state, situation, difficulty, directives, jitter } = ctx;
@@ -26,10 +32,12 @@ export function moveCandidate(ctx: CandidateContext, t: MapTile, unit: Unit, can
   const targets = reachableCells(map, player, unit).filter(
     (c) => !state.occupied.has(key(c.q, c.r)) && !(c.settlement && c.settlement.owner === unit.owner),
   );
+  const usesCover = flagsFor(player).cover && !isCavalry(unit.type);
   let bestMove: MapTile | null = null;
   let bestMoveScore = -Infinity;
   let bestAttackAfter: MapTile | null = null;
   for (const c of targets) {
+    const cover = usesCover ? terrainDefense(c.terrain) : 0;
     const ghost: Unit = { ...unit, q: c.q, r: c.r };
     // Stepping onto a foreign village means claiming it for capture next turn
     // — never chain an attack after that move (a melee kill would advance the
@@ -37,7 +45,7 @@ export function moveCandidate(ctx: CandidateContext, t: MapTile, unit: Unit, can
     const foreignVillage = c.settlement !== null && c.settlement.owner !== unit.owner;
     const a = chooseBestAttack(map, ghost, unit.owner);
     if (a && !foreignVillage && (!difficulty || !difficulty.checkTrades || !mustering(directives) || tradeIsFavorable(ghost, a))) {
-      const s = 3000 - hexDistance(t, c);
+      const s = 3000 - hexDistance(t, c) + cover * COVER_TIE_BREAK;
       if (s > bestMoveScore) {
         bestMoveScore = s;
         bestMove = c;
@@ -57,7 +65,7 @@ export function moveCandidate(ctx: CandidateContext, t: MapTile, unit: Unit, can
         : 0
       : isLikelyLethal(map, c, player.index, unit)
         ? LETHAL_PENALTY
-        : incomingForceAt(map, c, player.index) * INCOMING_FORCE_WEIGHT;
+        : (incomingForceAt(map, c, player.index) * INCOMING_FORCE_WEIGHT) / (1 + cover / 10);
     const ownBonus = c.settlement && c.settlement.owner === unit.owner ? 40 : 0;
     const frontier = isFrontierTile(map, c, player.index) ? 20 : 0;
     const freeBonus = Number.isFinite(distToFree) ? Math.max(0, 60 - distToFree * 10) : 0;

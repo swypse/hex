@@ -6,12 +6,12 @@ import { UnitType } from '@enums';
 /** i18n keys for the short feature bullets shown for each land unit. */
 const LAND_KEYS: Record<UnitType, string[]> = {
   warrior: ['help.warrior.melee', 'help.warrior.advance'],
-  rider: ['help.rider.base', 'help.rider.postMove', 'help.warrior.advance', 'help.rider.skill'],
+  rider: ['help.rider.base', 'help.rider.postMove', 'help.cavalry.shield', 'help.cavalry.terrain', 'help.warrior.advance', 'help.rider.skill'],
   archer: ['help.archer.base', 'help.archer.noAdvance'],
   swordsman: ['help.swordsman.base', 'help.swordsman.skill', 'help.warrior.advance'],
-  shield: ['help.shield.base', 'help.shield.counter', 'help.shield.moveLock', 'help.shield.skill'],
+  shield: ['help.shield.base', 'help.shield.counter', 'help.shield.cavalry', 'help.shield.moveLock', 'help.shield.skill'],
   catapult: ['help.catapult.base', 'help.catapult.damage', 'help.catapult.siege', 'help.shield.moveLock', 'help.catapult.noAdvance', 'help.catapult.noCounter', 'help.catapult.skill'],
-  knight: ['help.knight.base', 'help.knight.rekill', 'help.knight.combo', 'help.warrior.advance', 'help.knight.skill'],
+  knight: ['help.knight.base', 'help.knight.rekill', 'help.knight.combo', 'help.cavalry.shield', 'help.cavalry.terrain', 'help.warrior.advance', 'help.knight.skill'],
   pirate: ['help.pirate.base', 'help.pirate.spawn', 'help.pirate.act', 'help.pirate.capture', 'help.pirate.steal', 'help.pirate.reward'],
   stalker: ['help.stalker.base', 'help.stalker.stealth', 'help.stalker.button', 'help.stalker.bump', 'help.stalker.attack', 'help.stalker.village'],
   builder: ['help.builder.base', 'help.builder.abuild'],

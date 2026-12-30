@@ -10,7 +10,7 @@ name is the function, type or pattern it holds.
 | `situation/` | Read-only queries on the board: `analyze-situation.ts`, enemy reach, distances, naval threats, idle units, reachable cells |
 | `strategy/` | Long-lived goals and the directives derived from them |
 | `military/` | Group attacks (`plan-gang-attack.ts`), garrison guard, squad operation, lightning target |
-| `defense/` | Garrison reserve and tower placement |
+| `defense/` | Garrison reserve, walls and tower placement |
 | `economy/` | Food and storage planning (`food/`), mines, ports, network links, opening build order, trade, skill order |
 | `spawn/` | Which unit to raise, whether it would survive, who holds a village |
 | `unit-roles/` | Support-unit and special-unit rules |
